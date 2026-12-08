@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import type {
   NotesResponse,
+  PlayerPosition,
   ScannedArtifact,
+  TrackerStatusResponse,
   WsEnvelope,
 } from "../types/api";
 
@@ -12,6 +14,8 @@ interface UseWebSocketOptions {
   onServerError?: (detail: string) => void;
   onArtifactScanned?: (artifact: ScannedArtifact) => void;
   onArtifactError?: (detail: string) => void;
+  onPlayerPosition?: (position: PlayerPosition) => void;
+  onTrackerStatus?: (status: TrackerStatusResponse) => void;
 }
 
 function resolveWsUrl(): string {
@@ -28,6 +32,8 @@ export function useWebSocket({
   onServerError,
   onArtifactScanned,
   onArtifactError,
+  onPlayerPosition,
+  onTrackerStatus,
 }: UseWebSocketOptions): {
   connectionState: WsConnectionState;
 } {
@@ -38,10 +44,14 @@ export function useWebSocket({
   const onErrorRef = useRef(onServerError);
   const onArtifactScannedRef = useRef(onArtifactScanned);
   const onArtifactErrorRef = useRef(onArtifactError);
+  const onPlayerPositionRef = useRef(onPlayerPosition);
+  const onTrackerStatusRef = useRef(onTrackerStatus);
   onNotesRef.current = onNotesUpdate;
   onErrorRef.current = onServerError;
   onArtifactScannedRef.current = onArtifactScanned;
   onArtifactErrorRef.current = onArtifactError;
+  onPlayerPositionRef.current = onPlayerPosition;
+  onTrackerStatusRef.current = onTrackerStatus;
 
   useEffect(() => {
     let disposed = false;
@@ -98,6 +108,10 @@ export function useWebSocket({
             parsed.payload?.detail
           ) {
             onArtifactErrorRef.current?.(parsed.payload.detail);
+          } else if (parsed.type === "player_position" && parsed.payload) {
+            onPlayerPositionRef.current?.(parsed.payload);
+          } else if (parsed.type === "tracker_status" && parsed.payload) {
+            onTrackerStatusRef.current?.(parsed.payload);
           } else if (parsed.type === "error" && parsed.payload?.detail) {
             onErrorRef.current?.(parsed.payload.detail);
           }

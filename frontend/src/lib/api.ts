@@ -7,13 +7,20 @@ import type {
   FarmingGoalUpdate,
   GoodExportResponse,
   HealthResponse,
+  MapConfigResponse,
+  MapPinCreate,
+  MapPinResponse,
+  MapPinUpdate,
   NotesResponse,
+  PinCategory,
   PlannerCatalogResponse,
   PlannerTodayResponse,
   ScannedArtifact,
   TimerCreate,
   TimerPreset,
   TimerResponse,
+  TrackerStartRequest,
+  TrackerStatusResponse,
 } from "../types/api";
 
 const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(
@@ -166,5 +173,68 @@ export const api = {
 
   getArtifactConfig(): Promise<ArtifactConfigInfo> {
     return request<ArtifactConfigInfo>("/api/artifacts/config");
+  },
+
+  getMapConfig(): Promise<MapConfigResponse> {
+    return request<MapConfigResponse>("/api/map/config");
+  },
+
+  getMapPins(filters?: {
+    category?: PinCategory;
+    collected?: boolean;
+    region?: string;
+  }): Promise<MapPinResponse[]> {
+    const params = new URLSearchParams();
+    if (filters?.category) {
+      params.set("category", filters.category);
+    }
+    if (typeof filters?.collected === "boolean") {
+      params.set("collected", String(filters.collected));
+    }
+    if (filters?.region) {
+      params.set("region", filters.region);
+    }
+    const qs = params.toString();
+    return request<MapPinResponse[]>(`/api/map/pins${qs ? `?${qs}` : ""}`);
+  },
+
+  createMapPin(payload: MapPinCreate): Promise<MapPinResponse> {
+    return request<MapPinResponse>("/api/map/pins", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateMapPin(
+    pinId: number,
+    payload: MapPinUpdate
+  ): Promise<MapPinResponse> {
+    return request<MapPinResponse>(`/api/map/pins/${pinId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  deleteMapPin(pinId: number): Promise<void> {
+    return request<void>(`/api/map/pins/${pinId}`, {
+      method: "DELETE",
+    });
+  },
+
+  getTrackerStatus(): Promise<TrackerStatusResponse> {
+    return request<TrackerStatusResponse>("/api/map/tracker/status");
+  },
+
+  startTracker(payload?: TrackerStartRequest): Promise<TrackerStatusResponse> {
+    return request<TrackerStatusResponse>("/api/map/tracker/start", {
+      method: "POST",
+      body: JSON.stringify(payload ?? {}),
+    });
+  },
+
+  stopTracker(): Promise<TrackerStatusResponse> {
+    return request<TrackerStatusResponse>("/api/map/tracker/stop", {
+      method: "POST",
+    });
   },
 };

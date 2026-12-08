@@ -8,6 +8,7 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from app.config import Settings
 from app.schemas.artifacts import ArtifactScanResponse
+from app.schemas.map import PlayerPosition, TrackerStatusResponse
 from app.schemas.notes import NotesResponse
 from app.services.hoyolab import HoyolabError, HoyolabService
 
@@ -66,6 +67,22 @@ class WebSocketHub:
             {
                 "type": "artifact_error",
                 "payload": {"detail": detail},
+            }
+        )
+
+    async def broadcast_player_position(self, position: PlayerPosition) -> None:
+        await self.broadcast_json(
+            {
+                "type": "player_position",
+                "payload": position.model_dump(mode="json"),
+            }
+        )
+
+    async def broadcast_tracker_status(self, tracker_status: TrackerStatusResponse) -> None:
+        await self.broadcast_json(
+            {
+                "type": "tracker_status",
+                "payload": tracker_status.model_dump(mode="json"),
             }
         )
 

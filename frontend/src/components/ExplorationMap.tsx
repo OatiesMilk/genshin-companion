@@ -1,0 +1,1208 @@
+import "leaflet/dist/leaflet.css";
+
+import L from "leaflet";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Compass,
+  Crosshair,
+  Eye,
+  EyeOff,
+  LocateFixed,
+  MapPin,
+  Minus,
+  Navigation,
+  Play,
+  Plus,
+  Search,
+  ShieldCheck,
+  Square,
+  Trash2,
+  X,
+} from "lucide-react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
+import { createPortal } from "react-dom";
+import type { WsConnectionState } from "../hooks/useWebSocket";
+import {
+  inferRegionFromWorld,
+  latLngToWorld,
+  MAP_BOUNDS,
+  MAX_BOUNDS,
+  normalizeAngle,
+  TEYVAT_REGIONS,
+  worldToLatLng,
+} from "../lib/mapCoords";
+import { createTeyvatGridLayer } from "../lib/teyvatTiles";
+import type {
+  MapConfigResponse,
+  MapPinCreate,
+  MapPinResponse,
+  MapPinUpdate,
+  PinCategory,
+  PlayerPosition,
+  TrackerStatusResponse,
+} from "../types/api";
+
+interface ExplorationMapProps {
+  sidebarCollapsed: boolean;
+  wsState: WsConnectionState;
+  serverDay?: string;
+  serverTimezone?: string;
+  pins: MapPinResponse[];
+  filteredPins: MapPinResponse[];
+  pinsLoading: boolean;
+  categoryFilter: PinCategory | "all";
+  onCategoryFilterChange: (category: PinCategory | "all") => void;
+  hideCollected: boolean;
+  onHideCollectedChange: (hide: boolean) => void;
+  searchQuery: string;
+  onSearchQueryChange: (query: string) => void;
+  trackerStatus: TrackerStatusResponse | null;
+  mapConfig?: MapConfigResponse | null;
+  trackerBusy: boolean;
+  playerPosition: PlayerPosition | null;
+  autoFollow: boolean;
+  onAutoFollowChange: (enabled: boolean) => void;
+  error: string | null;
+  onDismissError: () => void;
+  onToggleTracker: () => Promise<TrackerStatusResponse | null>;
+  onCreatePin: (payload: MapPinCreate) => Promise<MapPinResponse>;
+  onUpdatePin?: (
+    pinId: number,
+    payload: MapPinUpdate
+  ) => Promise<MapPinResponse | null>;
+  onTogglePinCollected: (pin: MapPinResponse) => Promise<MapPinResponse | null>;
+  onDeletePin: (pinId: number) => Promise<boolean>;
+}
+
+interface PinCategoryStyle {
+  label: string;
+  shortLabel: string;
+  color: string;
+  ring: string;
+  badgeClass: string;
+}
+
+const PIN_CATEGORY_STYLES: Record<PinCategory, PinCategoryStyle> = {
+  waypoint: {
+    label: "Waypoints",
+    shortLabel: "Waypoint",
+    color: "#4CC2F1",
+    ring: "rgba(76, 194, 241, 0.35)",
+    badgeClass: "bg-sky-500/15 text-sky-300 border-sky-500/35",
+  },
+  oculus: {
+    label: "Oculi",
+    shortLabel: "Oculus",
+    color: "#34D399",
+    ring: "rgba(52, 211, 153, 0.35)",
+    badgeClass: "bg-emerald-500/15 text-emerald-300 border-emerald-500/35",
+  },
+  chest: {
+    label: "Chests",
+    shortLabel: "Chest",
+    color: "#F0C75E",
+    ring: "rgba(240, 199, 94, 0.35)",
+    badgeClass: "bg-[#D4AF37]/15 text-[#F0C75E] border-[#D4AF37]/35",
+  },
+  specialty: {
+    label: "Specialties",
+    shortLabel: "Specialty",
+    color: "#A78BFA",
+    ring: "rgba(167, 139, 250, 0.35)",
+    badgeClass: "bg-violet-500/15 text-violet-300 border-violet-500/35",
+  },
+  boss: {
+    label: "Bosses",
+    shortLabel: "Boss",
+    color: "#F87171",
+    ring: "rgba(248, 113, 113, 0.35)",
+    badgeClass: "bg-rose-500/15 text-rose-300 border-rose-500/35",
+  },
+  domain: {
+    label: "Domains",
+    shortLabel: "Domain",
+    color: "#60A5FA",
+    ring: "rgba(96, 165, 250, 0.35)",
+    badgeClass: "bg-blue-500/15 text-blue-300 border-blue-500/35",
+  },
+  custom: {
+    label: "Custom",
+    shortLabel: "Custom",
+    color: "#FBBF24",
+    ring: "rgba(251, 191, 36, 0.35)",
+    badgeClass: "bg-amber-500/15 text-amber-300 border-amber-500/35",
+  },
+};
+
+const CATEGORY_FILTER_ORDER: (PinCategory | "all")[] = [
+  "all",
+  "waypoint",
+  "oculus",
+  "chest",
+  "specialty",
+  "boss",
+  "domain",
+  "custom",
+];
+
+function buildPinIconHtml(pin: MapPinResponse): string {
+  const style = PIN_CATEGORY_STYLES[pin.category];
+  const opacity = pin.collected ? "0.45" : "1";
+  const routeBadge =
+    pin.route_order !== null && Number.isFinite(pin.route_order)
+      ? `<span style="position:absolute;top:-6px;right:-7px;min-width:15px;height:15px;padding:0 3px;border-radius:9999px;background:#0B101B;border:1px solid ${style.color};color:#F0C75E;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;line-height:1;">${pin.route_order}</span>`
+      : "";
+  const collectedBadge = pin.collected
+    ? `<span style="position:absolute;bottom:-4px;right:-4px;width:12px;height:12px;border-radius:9999px;background:#10B981;border:1.5px solid #0B101B;color:#0B101B;font-size:8px;font-weight:900;display:flex;align-items:center;justify-content:center;line-height:1;">✓</span>`
+    : "";
+
+  return `
+    <div style="position:relative;width:24px;height:24px;display:flex;align-items:center;justify-content:center;opacity:${opacity};">
+      <div style="width:20px;height:20px;border-radius:9999px;background:#111827;border:2px solid ${style.color};box-shadow:0 0 10px ${style.ring};display:flex;align-items:center;justify-content:center;">
+        <div style="width:7px;height:7px;border-radius:9999px;background:${style.color};"></div>
+      </div>
+      ${routeBadge}
+      ${collectedBadge}
+    </div>
+  `;
+}
+
+function buildPlayerIconHtml(
+  angle: number,
+  running: boolean,
+  stale: boolean
+): string {
+  const safeAngle = normalizeAngle(angle);
+  const pulseRing =
+    running && !stale
+      ? `<div style="position:absolute;inset:2px;border-radius:9999px;border:1.5px solid rgba(76,194,241,0.55);background:rgba(76,194,241,0.12);"></div>`
+      : stale
+        ? `<div style="position:absolute;inset:2px;border-radius:9999px;border:1.5px dashed rgba(244,63,94,0.65);background:rgba(244,63,94,0.12);"></div>`
+        : "";
+  const opacity = stale ? "0.45" : "1";
+
+  return `
+    <div style="position:relative;width:36px;height:36px;display:flex;align-items:center;justify-content:center;opacity:${opacity};">
+      ${pulseRing}
+      <div class="teyvat-player-arrow" style="width:28px;height:28px;display:flex;align-items:center;justify-content:center;transform:rotate(${safeAngle}deg);transform-origin:center center;transition:transform 80ms linear;">
+        <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true" style="filter:drop-shadow(0 0 6px rgba(240,199,94,0.65));">
+          <polygon points="16,3 26,26 16,21 6,26" fill="#F0C75E" stroke="#0B101B" stroke-width="2" stroke-linejoin="round" />
+          <polygon points="16,6 21,21 16,18.5" fill="#4CC2F1" opacity="0.85" />
+        </svg>
+      </div>
+    </div>
+  `;
+}
+
+interface PendingPinDraft {
+  x: number;
+  y: number;
+  title: string;
+  category: PinCategory;
+  region: string;
+  notes: string;
+  routeOrder: string;
+}
+
+export function ExplorationMap({
+  sidebarCollapsed,
+  wsState,
+  serverDay,
+  serverTimezone,
+  pins,
+  filteredPins,
+  pinsLoading,
+  categoryFilter,
+  onCategoryFilterChange,
+  hideCollected,
+  onHideCollectedChange,
+  searchQuery,
+  onSearchQueryChange,
+  trackerStatus,
+  mapConfig,
+  trackerBusy,
+  playerPosition,
+  autoFollow,
+  onAutoFollowChange,
+  error,
+  onDismissError,
+  onToggleTracker,
+  onCreatePin,
+  onUpdatePin,
+  onTogglePinCollected,
+  onDeletePin,
+}: ExplorationMapProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const referenceOverlayRef = useRef<L.ImageOverlay | null>(null);
+  const pinsLayerRef = useRef<L.LayerGroup | null>(null);
+  const playerMarkerRef = useRef<L.Marker | null>(null);
+  const popupRef = useRef<L.Popup | null>(null);
+  const popupDomRef = useRef<HTMLDivElement | null>(null);
+  const prevPlayerVisualKeyRef = useRef<string | null>(null);
+
+  const [selectedPinId, setSelectedPinId] = useState<number | null>(null);
+  const [routeOrderDraft, setRouteOrderDraft] = useState<string>("");
+  const [addPinMode, setAddPinMode] = useState(false);
+  const [pendingPinDraft, setPendingPinDraft] =
+    useState<PendingPinDraft | null>(null);
+  const [creatingPin, setCreatingPin] = useState(false);
+  const [pinActionBusyId, setPinActionBusyId] = useState<number | null>(null);
+
+  const addPinModeRef = useRef(addPinMode);
+  const autoFollowRef = useRef(autoFollow);
+  const playerPositionRef = useRef(playerPosition);
+  const onAutoFollowChangeRef = useRef(onAutoFollowChange);
+
+  addPinModeRef.current = addPinMode;
+  autoFollowRef.current = autoFollow;
+  playerPositionRef.current = playerPosition;
+  onAutoFollowChangeRef.current = onAutoFollowChange;
+
+  const selectedPin = useMemo(
+    () => pins.find((item) => item.id === selectedPinId) ?? null,
+    [pins, selectedPinId]
+  );
+
+  // Initialize self-hosted Leaflet map once
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    if (!popupDomRef.current) {
+      popupDomRef.current = document.createElement("div");
+    }
+
+    const map = L.map(container, {
+      crs: L.CRS.Simple,
+      center: [0, 0],
+      zoom: 2,
+      minZoom: 0,
+      maxZoom: 5,
+      maxBounds: MAX_BOUNDS,
+      maxBoundsViscosity: 0.75,
+      zoomControl: false,
+      attributionControl: false,
+    });
+
+    createTeyvatGridLayer().addTo(map);
+    const pinsLayer = L.layerGroup().addTo(map);
+
+    const popup = L.popup({
+      className: "teyvat-leaflet-popup",
+      closeButton: true,
+      minWidth: 230,
+      maxWidth: 280,
+      offset: [0, -10],
+    }).setContent(popupDomRef.current);
+
+    map.on("dragstart", () => {
+      if (autoFollowRef.current) {
+        onAutoFollowChangeRef.current(false);
+      }
+    });
+
+    map.on("popupclose", () => {
+      setSelectedPinId(null);
+    });
+
+    map.on("click", (ev: L.LeafletMouseEvent) => {
+      if (!addPinModeRef.current) return;
+      const world = latLngToWorld(ev.latlng.lat, ev.latlng.lng);
+      setPendingPinDraft({
+        x: world.x,
+        y: world.y,
+        title: "",
+        category: "custom",
+        region: inferRegionFromWorld(world.x, world.y),
+        notes: "",
+        routeOrder: "",
+      });
+    });
+
+    const resizeObserver = new ResizeObserver(() => {
+      map.invalidateSize({ pan: false });
+    });
+    resizeObserver.observe(container);
+
+    mapRef.current = map;
+    pinsLayerRef.current = pinsLayer;
+    popupRef.current = popup;
+
+    return () => {
+      resizeObserver.disconnect();
+      map.remove();
+      mapRef.current = null;
+      pinsLayerRef.current = null;
+      playerMarkerRef.current = null;
+      popupRef.current = null;
+    };
+  }, []);
+
+  // Re-measure Leaflet viewport whenever sidebar collapses/expands (including after 300ms transition)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    map.invalidateSize({ pan: false });
+    const timer = window.setTimeout(() => {
+      map.invalidateSize({ pan: false });
+      if (autoFollowRef.current && playerPositionRef.current) {
+        const latLng = worldToLatLng(
+          playerPositionRef.current.x,
+          playerPositionRef.current.y
+        );
+        map.panTo(latLng, { animate: false });
+      }
+    }, 320);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [sidebarCollapsed]);
+
+  // Toggle crosshair cursor class while Add Pin mode is armed
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    container.classList.toggle("teyvat-add-pin-cursor", addPinMode);
+  }, [addPinMode]);
+
+  // Esc key cancels Add Pin mode or draft popover
+  useEffect(() => {
+    if (!addPinMode && !pendingPinDraft) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setPendingPinDraft(null);
+        setAddPinMode(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [addPinMode, pendingPinDraft]);
+
+  // Render filtered map pins onto Leaflet layer group
+  useEffect(() => {
+    const map = mapRef.current;
+    const layer = pinsLayerRef.current;
+    const popup = popupRef.current;
+    if (!map || !layer || !popup) return;
+
+    layer.clearLayers();
+
+    for (const pin of filteredPins) {
+      const marker = L.marker(worldToLatLng(pin.x, pin.y), {
+        title: pin.title,
+        icon: L.divIcon({
+          className: "teyvat-pin-icon",
+          html: buildPinIconHtml(pin),
+          iconSize: [24, 24],
+          iconAnchor: [12, 12],
+        }),
+      });
+
+      marker.on("click", () => {
+        if (addPinModeRef.current) return;
+        setSelectedPinId(pin.id);
+        popup.setLatLng(worldToLatLng(pin.x, pin.y));
+        popup.openOn(map);
+      });
+
+      marker.addTo(layer);
+    }
+  }, [filteredPins]);
+
+  // Close popup if selected pin was deleted or filtered out
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || selectedPinId === null) return;
+    if (!selectedPin) {
+      map.closePopup();
+      setSelectedPinId(null);
+    }
+  }, [selectedPin, selectedPinId]);
+
+  useEffect(() => {
+    setRouteOrderDraft(
+      selectedPin?.route_order !== null && selectedPin?.route_order !== undefined
+        ? String(selectedPin.route_order)
+        : ""
+    );
+  }, [selectedPin?.id, selectedPin?.route_order]);
+
+  // Mount shared backend reference Teyvat map overlay when configured (1:1 with MAX_BOUNDS)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (referenceOverlayRef.current) {
+      referenceOverlayRef.current.remove();
+      referenceOverlayRef.current = null;
+    }
+
+    if (mapConfig?.has_reference_map && mapConfig.reference_url) {
+      const overlay = L.imageOverlay(mapConfig.reference_url, MAP_BOUNDS, {
+        interactive: false,
+        opacity: 0.96,
+      }).addTo(map);
+      overlay.bringToBack();
+      referenceOverlayRef.current = overlay;
+    }
+
+    return () => {
+      if (referenceOverlayRef.current) {
+        referenceOverlayRef.current.remove();
+        referenceOverlayRef.current = null;
+      }
+    };
+  }, [mapConfig?.has_reference_map, mapConfig?.reference_url]);
+
+  // Update live rotating player arrow marker & auto-follow pan
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const running = Boolean(trackerStatus?.running);
+    const isStale = running && Boolean(trackerStatus?.fix_lost || playerPosition?.stale);
+    const visualKey = `${running}:${isStale}`;
+    if (!playerPosition) {
+      if (playerMarkerRef.current) {
+        playerMarkerRef.current.remove();
+        playerMarkerRef.current = null;
+      }
+      return;
+    }
+
+    const latLng = worldToLatLng(playerPosition.x, playerPosition.y);
+    const safeAngle = normalizeAngle(playerPosition.angle);
+
+    if (!playerMarkerRef.current) {
+      const marker = L.marker(latLng, {
+        interactive: false,
+        zIndexOffset: 1000,
+        icon: L.divIcon({
+          className: "teyvat-player-icon",
+          html: buildPlayerIconHtml(safeAngle, running, isStale),
+          iconSize: [36, 36],
+          iconAnchor: [18, 18],
+        }),
+      }).addTo(map);
+      playerMarkerRef.current = marker;
+      prevPlayerVisualKeyRef.current = visualKey;
+    } else {
+      playerMarkerRef.current.setLatLng(latLng);
+      const markerEl = playerMarkerRef.current.getElement();
+      const arrowEl = markerEl?.querySelector(
+        ".teyvat-player-arrow"
+      ) as HTMLElement | null;
+      if (arrowEl && prevPlayerVisualKeyRef.current === visualKey) {
+        arrowEl.style.transform = `rotate(${safeAngle}deg)`;
+      } else {
+        playerMarkerRef.current.setIcon(
+          L.divIcon({
+            className: "teyvat-player-icon",
+            html: buildPlayerIconHtml(safeAngle, running, isStale),
+            iconSize: [36, 36],
+            iconAnchor: [18, 18],
+          })
+        );
+        prevPlayerVisualKeyRef.current = visualKey;
+      }
+    }
+
+    if (autoFollow && !isStale) {
+      map.panTo(latLng, { animate: true, duration: 0.1, noMoveStart: true });
+    }
+  }, [playerPosition, autoFollow, trackerStatus?.running, trackerStatus?.fix_lost]);
+
+  const handleToggleAutoFollow = () => {
+    const next = !autoFollow;
+    onAutoFollowChange(next);
+    if (next && mapRef.current && playerPosition) {
+      const latLng = worldToLatLng(playerPosition.x, playerPosition.y);
+      mapRef.current.setView(
+        latLng,
+        Math.max(mapRef.current.getZoom(), 2),
+        { animate: true }
+      );
+    }
+  };
+
+  const handleCenterOnPlayerOrOrigin = () => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (playerPosition) {
+      map.setView(
+        worldToLatLng(playerPosition.x, playerPosition.y),
+        Math.max(map.getZoom(), 2),
+        { animate: true }
+      );
+    } else {
+      map.setView([0, 0], 2, { animate: true });
+    }
+  };
+
+  const handleSubmitPendingPin = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!pendingPinDraft) return;
+    const trimmedTitle = pendingPinDraft.title.trim();
+    if (!trimmedTitle) return;
+
+    setCreatingPin(true);
+    try {
+      const parsedOrder = pendingPinDraft.routeOrder.trim()
+        ? Number.parseInt(pendingPinDraft.routeOrder.trim(), 10)
+        : null;
+      const validRouteOrder =
+        parsedOrder !== null && Number.isInteger(parsedOrder) && parsedOrder >= 1 && parsedOrder <= 999
+          ? parsedOrder
+          : null;
+      const created = await onCreatePin({
+        title: trimmedTitle,
+        category: pendingPinDraft.category,
+        region: pendingPinDraft.region.trim() || "Teyvat",
+        x: pendingPinDraft.x,
+        y: pendingPinDraft.y,
+        notes: pendingPinDraft.notes.trim(),
+        is_custom: true,
+        route_order: validRouteOrder,
+      });
+      setPendingPinDraft(null);
+      setAddPinMode(false);
+      if (mapRef.current && popupRef.current) {
+        setSelectedPinId(created.id);
+        popupRef.current.setLatLng(worldToLatLng(created.x, created.y));
+        popupRef.current.openOn(mapRef.current);
+      }
+    } catch {
+      // error state is handled by useExplorationMap
+    } finally {
+      setCreatingPin(false);
+    }
+  };
+
+  const handleToggleCollected = async (pin: MapPinResponse) => {
+    setPinActionBusyId(pin.id);
+    try {
+      await onTogglePinCollected(pin);
+    } finally {
+      setPinActionBusyId(null);
+    }
+  };
+
+  const handleDeletePin = async (pin: MapPinResponse) => {
+    setPinActionBusyId(pin.id);
+    try {
+      const deleted = await onDeletePin(pin.id);
+      if (deleted) {
+        mapRef.current?.closePopup();
+        setSelectedPinId(null);
+      }
+    } finally {
+      setPinActionBusyId(null);
+    }
+  };
+
+  const handleUpdateRouteOrder = async (
+    pin: MapPinResponse,
+    nextOrder: number | null
+  ) => {
+    if (!onUpdatePin) return;
+    setPinActionBusyId(pin.id);
+    try {
+      await onUpdatePin(pin.id, { route_order: nextOrder });
+    } finally {
+      setPinActionBusyId(null);
+    }
+  };
+
+  const isRunning = Boolean(trackerStatus?.running);
+  const isFixLost =
+    isRunning && Boolean(trackerStatus?.fix_lost || playerPosition?.stale);
+  const confidencePct =
+    playerPosition !== null
+      ? Math.round(playerPosition.confidence * 100)
+      : null;
+  const confidenceThreshold = trackerStatus?.confidence_threshold ?? 0.55;
+  const confidenceToneClass = !isRunning
+    ? "bg-[#111827]/90 border-[#1E293B] text-slate-400"
+    : isFixLost
+      ? "bg-rose-500/15 border-rose-500/40 text-rose-300"
+      : playerPosition && playerPosition.confidence >= 0.75
+        ? "bg-emerald-500/15 border-emerald-500/35 text-emerald-300"
+        : playerPosition && playerPosition.confidence >= confidenceThreshold
+          ? "bg-amber-500/15 border-amber-500/35 text-amber-300"
+          : "bg-[#111827]/90 border-[#1E293B] text-slate-300";
+
+  return (
+    <section
+      aria-label="Teyvat Exploration Map"
+      className="relative flex-1 h-full overflow-hidden bg-[#0B101B] select-none transition-all duration-300"
+    >
+      {/* Self-hosted Leaflet Container */}
+      <div
+        ref={containerRef}
+        className="absolute inset-0 h-full w-full z-0"
+      />
+
+      {/* Top HUD Overlay */}
+      <div className="pointer-events-none absolute top-4 left-4 right-4 z-20 flex flex-col gap-2.5">
+        <div className="flex flex-wrap items-start justify-between gap-2.5">
+          {/* Left HUD Cluster */}
+          <div className="pointer-events-auto flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#111827]/92 border border-[#1E293B] shadow-xl backdrop-blur-md">
+              <Compass className="w-4 h-4 text-[#D4AF37]" />
+              <span className="text-xs font-semibold tracking-wider uppercase text-[#F0C75E]">
+                Teyvat Exploration Map
+              </span>
+              {trackerStatus?.mode === "mock" && (
+                <span className="rounded bg-[#D4AF37]/15 border border-[#D4AF37]/35 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-[#F0C75E]">
+                  MOCK
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#111827]/90 border border-[#1E293B] text-xs text-slate-300 tabular-nums shadow-lg backdrop-blur-md">
+              <MapPin className="w-3.5 h-3.5 text-[#4CC2F1]" />
+              <span>
+                {playerPosition
+                  ? `${playerPosition.x.toFixed(1)}, ${playerPosition.y.toFixed(1)}`
+                  : "0.0, 0.0"}
+              </span>
+              <span className="text-slate-600">|</span>
+              <span className="inline-flex items-center gap-1 text-[#F0C75E]">
+                <Navigation className="w-3 h-3" />
+                {playerPosition
+                  ? `${normalizeAngle(playerPosition.angle).toFixed(0)}°`
+                  : "0°"}
+              </span>
+              {serverDay && (
+                <>
+                  <span className="hidden xl:inline text-slate-600">|</span>
+                  <span className="hidden xl:inline text-slate-400">
+                    {serverTimezone ?? "UTC+8"} · {serverDay}
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Right HUD Cluster (offset when sidebar collapsed so it clears fixed Expand Panel button) */}
+          <div
+            className={`pointer-events-auto flex flex-wrap items-center gap-2 ${
+              sidebarCollapsed ? "mr-36" : ""
+            }`}
+          >
+            {/* Confidence / Signal Status Indicator */}
+            <div
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold tabular-nums shadow-lg backdrop-blur-md ${confidenceToneClass}`}
+            >
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  isFixLost
+                    ? "bg-rose-400"
+                    : isRunning
+                      ? "bg-emerald-400 animate-pulse"
+                      : "bg-slate-500"
+                }`}
+              />
+              <span>
+                {!isRunning
+                  ? "Tracker Idle"
+                  : isFixLost
+                    ? "Signal Lost (Stale)"
+                    : `Confidence: ${confidencePct !== null ? `${confidencePct}%` : "Syncing"}`}
+              </span>
+            </div>
+
+            {/* Start / Stop Minimap Tracker */}
+            <button
+              type="button"
+              onClick={() => void onToggleTracker()}
+              disabled={trackerBusy}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold shadow-lg backdrop-blur-md transition-colors disabled:opacity-50 ${
+                isRunning
+                  ? "bg-rose-500/15 hover:bg-rose-500/25 border-rose-500/40 text-rose-200"
+                  : "bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-500/40 text-emerald-200"
+              }`}
+            >
+              {isRunning ? (
+                <>
+                  <Square className="w-3.5 h-3.5 fill-current" />
+                  <span>{trackerBusy ? "Stopping..." : "Stop Tracker"}</span>
+                </>
+              ) : (
+                <>
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  <span>{trackerBusy ? "Starting..." : "Start Tracker"}</span>
+                </>
+              )}
+            </button>
+
+            {/* Auto-Follow Toggle */}
+            <button
+              type="button"
+              onClick={handleToggleAutoFollow}
+              aria-pressed={autoFollow}
+              title="Toggle Auto-Follow on player position"
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold shadow-lg backdrop-blur-md transition-colors ${
+                autoFollow
+                  ? "bg-[#4CC2F1]/15 border-[#4CC2F1]/45 text-[#4CC2F1]"
+                  : "bg-[#111827]/90 border-[#1E293B] text-slate-300 hover:text-slate-100"
+              }`}
+            >
+              <LocateFixed className="w-3.5 h-3.5" />
+              <span>Auto-Follow</span>
+            </button>
+
+            {/* Add Custom Pin Mode */}
+            <button
+              type="button"
+              onClick={() => {
+                setAddPinMode((prev) => !prev);
+                setPendingPinDraft(null);
+              }}
+              aria-pressed={addPinMode}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold shadow-lg backdrop-blur-md transition-colors ${
+                addPinMode
+                  ? "bg-[#D4AF37]/20 border-[#F0C75E]/60 text-[#F0C75E]"
+                  : "bg-[#111827]/90 border-[#1E293B] text-slate-200 hover:border-[#D4AF37]/40 hover:text-[#F0C75E]"
+              }`}
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>{addPinMode ? "Cancel Pin" : "Add Pin"}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Category Filter Pills + Hide Collected + Search */}
+        <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1 rounded-xl bg-[#111827]/90 border border-[#1E293B] p-1 shadow-lg backdrop-blur-md">
+            {CATEGORY_FILTER_ORDER.map((category) => {
+              const active = categoryFilter === category;
+              const label =
+                category === "all"
+                  ? "All"
+                  : PIN_CATEGORY_STYLES[category].label;
+              const dotColor =
+                category === "all" ? "#F0C75E" : PIN_CATEGORY_STYLES[category].color;
+
+              return (
+                <button
+                  key={category}
+                  type="button"
+                  onClick={() => onCategoryFilterChange(category)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium transition-colors ${
+                    active
+                      ? "bg-[#161F30] text-[#F0C75E] border border-[#D4AF37]/40"
+                      : "text-slate-400 hover:text-slate-200 border border-transparent"
+                  }`}
+                >
+                  <span
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{ backgroundColor: dotColor }}
+                  />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onHideCollectedChange(!hideCollected)}
+            aria-pressed={hideCollected}
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-medium shadow-lg backdrop-blur-md transition-colors ${
+              hideCollected
+                ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300"
+                : "bg-[#111827]/90 border-[#1E293B] text-slate-300 hover:text-slate-100"
+            }`}
+          >
+            {hideCollected ? (
+              <EyeOff className="w-3.5 h-3.5" />
+            ) : (
+              <Eye className="w-3.5 h-3.5" />
+            )}
+            <span>Hide Collected</span>
+          </button>
+
+          <div className="relative flex items-center">
+            <Search className="pointer-events-none absolute left-2.5 w-3.5 h-3.5 text-slate-500" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => onSearchQueryChange(e.target.value)}
+              placeholder="Filter pins..."
+              aria-label="Filter map pins"
+              className="w-36 focus:w-48 transition-all rounded-xl bg-[#111827]/90 border border-[#1E293B] focus:border-[#D4AF37]/50 pl-8 pr-7 py-1.5 text-[11px] text-slate-200 placeholder:text-slate-500 outline-none shadow-lg backdrop-blur-md"
+            />
+            {searchQuery.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onSearchQueryChange("")}
+                aria-label="Clear pin filter"
+                className="absolute right-2 text-slate-400 hover:text-slate-200"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Dismissible Error Banner */}
+        {error && (
+          <div
+            role="alert"
+            className="pointer-events-auto flex items-center justify-between gap-3 rounded-xl bg-rose-950/90 border border-rose-500/45 px-3.5 py-2 text-xs text-rose-100 shadow-xl backdrop-blur-md max-w-2xl"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+              <span className="truncate">{error}</span>
+            </div>
+            <button
+              type="button"
+              onClick={onDismissError}
+              aria-label="Dismiss map error"
+              className="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold text-rose-200 hover:bg-rose-500/20"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        {/* Armed Add Pin Instruction Pill */}
+        {addPinMode && !pendingPinDraft && (
+          <div className="pointer-events-none inline-flex items-center gap-2 self-start rounded-xl bg-[#111827]/95 border border-[#F0C75E]/45 px-3 py-1.5 text-xs text-[#F0C75E] shadow-xl backdrop-blur-md">
+            <Crosshair className="w-3.5 h-3.5" />
+            <span>Click anywhere on the map to place a pin (Esc to cancel)</span>
+          </div>
+        )}
+      </div>
+
+      {/* Inline Pin Creation Popover */}
+      {pendingPinDraft && (
+        <div className="absolute top-28 right-4 z-30 w-80 rounded-2xl bg-[#111827]/95 border border-[#D4AF37]/45 p-4 shadow-2xl backdrop-blur-md">
+          <div className="flex items-center justify-between mb-3">
+            <div>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#F0C75E]">
+                New Map Pin
+              </h3>
+              <p className="text-[11px] text-slate-400 tabular-nums mt-0.5">
+                World ({pendingPinDraft.x.toFixed(1)},{" "}
+                {pendingPinDraft.y.toFixed(1)})
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPendingPinDraft(null)}
+              aria-label="Close new pin form"
+              className="rounded-lg p-1 text-slate-400 hover:text-slate-100 hover:bg-[#161F30]"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <form onSubmit={(e) => void handleSubmitPendingPin(e)} className="space-y-2.5">
+            <div>
+              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                Title
+              </label>
+              <input
+                type="text"
+                required
+                maxLength={120}
+                autoFocus
+                value={pendingPinDraft.title}
+                onChange={(e) =>
+                  setPendingPinDraft((prev) =>
+                    prev ? { ...prev, title: e.target.value } : null
+                  )
+                }
+                placeholder="e.g. Philanemo Mushroom Route #1"
+                className="w-full rounded-lg bg-[#0B101B] border border-[#1E293B] focus:border-[#D4AF37]/60 px-2.5 py-1.5 text-xs text-slate-100 outline-none"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                  Category
+                </label>
+                <select
+                  value={pendingPinDraft.category}
+                  onChange={(e) =>
+                    setPendingPinDraft((prev) =>
+                      prev
+                        ? { ...prev, category: e.target.value as PinCategory }
+                        : null
+                    )
+                  }
+                  className="w-full rounded-lg bg-[#0B101B] border border-[#1E293B] focus:border-[#D4AF37]/60 px-2 py-1.5 text-xs text-slate-100 outline-none"
+                >
+                  {(Object.keys(PIN_CATEGORY_STYLES) as PinCategory[]).map(
+                    (cat) => (
+                      <option key={cat} value={cat}>
+                        {PIN_CATEGORY_STYLES[cat].shortLabel}
+                      </option>
+                    )
+                  )}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                  Region
+                </label>
+                <select
+                  value={pendingPinDraft.region}
+                  onChange={(e) =>
+                    setPendingPinDraft((prev) =>
+                      prev ? { ...prev, region: e.target.value } : null
+                    )
+                  }
+                  className="w-full rounded-lg bg-[#0B101B] border border-[#1E293B] focus:border-[#D4AF37]/60 px-2 py-1.5 text-xs text-slate-100 outline-none"
+                >
+                  {TEYVAT_REGIONS.map((region) => (
+                    <option key={region} value={region}>
+                      {region}
+                    </option>
+                  ))}
+                  <option value="Teyvat">Teyvat</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                Route Order # (optional, 1–999)
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={999}
+                value={pendingPinDraft.routeOrder}
+                onChange={(e) =>
+                  setPendingPinDraft((prev) =>
+                    prev ? { ...prev, routeOrder: e.target.value } : null
+                  )
+                }
+                placeholder="e.g. 1, 2, 3..."
+                className="w-full rounded-lg bg-[#0B101B] border border-[#1E293B] focus:border-[#D4AF37]/60 px-2.5 py-1.5 text-xs text-slate-100 outline-none tabular-nums"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                Notes (optional)
+              </label>
+              <textarea
+                rows={2}
+                maxLength={500}
+                value={pendingPinDraft.notes}
+                onChange={(e) =>
+                  setPendingPinDraft((prev) =>
+                    prev ? { ...prev, notes: e.target.value } : null
+                  )
+                }
+                placeholder="Cliff ledge, respawn notes..."
+                className="w-full rounded-lg bg-[#0B101B] border border-[#1E293B] focus:border-[#D4AF37]/60 px-2.5 py-1.5 text-xs text-slate-100 outline-none resize-none"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setPendingPinDraft(null)}
+                className="rounded-lg px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-[#161F30]"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={creatingPin || !pendingPinDraft.title.trim()}
+                className="rounded-lg bg-[#D4AF37] hover:bg-[#F0C75E] px-3 py-1.5 text-xs font-bold text-[#0B101B] disabled:opacity-50 transition-colors"
+              >
+                {creatingPin ? "Saving..." : "Save Pin"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Bottom Status & Zoom Controls */}
+      <div className="pointer-events-none absolute bottom-4 left-4 right-4 z-20 flex items-center justify-between gap-3">
+        <div className="pointer-events-auto flex items-center gap-2 rounded-xl bg-[#111827]/90 border border-[#1E293B] px-3 py-1.5 text-[11px] text-slate-400 shadow-lg backdrop-blur-md">
+          <span className="tabular-nums text-slate-300">
+            {pinsLoading
+              ? "Loading pins..."
+              : `Pins: ${filteredPins.length} / ${pins.length}`}
+          </span>
+          <span className="text-slate-600">·</span>
+          <span className="inline-flex items-center gap-1">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Passive Read-Only</span>
+          </span>
+          <span className="hidden sm:inline text-slate-600">·</span>
+          <span className="hidden sm:inline text-slate-400">
+            WS: {wsState === "live" ? "Live" : wsState === "reconnecting" ? "Syncing" : "Offline"}
+          </span>
+        </div>
+
+        <div className="pointer-events-auto flex items-center gap-1 rounded-xl bg-[#111827]/90 border border-[#1E293B] p-1 shadow-lg backdrop-blur-md">
+          <button
+            type="button"
+            onClick={() => mapRef.current?.zoomIn()}
+            aria-label="Zoom in"
+            title="Zoom in"
+            className="rounded-lg p-1.5 text-slate-300 hover:bg-[#161F30] hover:text-[#F0C75E] transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => mapRef.current?.zoomOut()}
+            aria-label="Zoom out"
+            title="Zoom out"
+            className="rounded-lg p-1.5 text-slate-300 hover:bg-[#161F30] hover:text-[#F0C75E] transition-colors"
+          >
+            <Minus className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={handleCenterOnPlayerOrOrigin}
+            aria-label="Center map"
+            title="Center on player"
+            className="rounded-lg p-1.5 text-slate-300 hover:bg-[#161F30] hover:text-[#4CC2F1] transition-colors"
+          >
+            <LocateFixed className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* React Portal inside Leaflet Popup for Safe Interactive Pin Actions */}
+      {selectedPin &&
+        popupDomRef.current &&
+        createPortal(
+          <div className="p-3.5 text-slate-200 space-y-2.5">
+            <div className="flex items-start justify-between gap-2 pr-4">
+              <div className="min-w-0">
+                <span
+                  className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                    PIN_CATEGORY_STYLES[selectedPin.category].badgeClass
+                  }`}
+                >
+                  {PIN_CATEGORY_STYLES[selectedPin.category].shortLabel}
+                </span>
+                <h4 className="mt-1.5 text-xs font-bold text-slate-100 leading-snug">
+                  {selectedPin.title}
+                </h4>
+              </div>
+            </div>
+
+            <div className="text-[11px] text-slate-400 tabular-nums flex items-center gap-2">
+              <span>{selectedPin.region}</span>
+              <span className="text-slate-600">·</span>
+              <span>
+                ({selectedPin.x.toFixed(1)}, {selectedPin.y.toFixed(1)})
+              </span>
+            </div>
+
+            {selectedPin.notes && (
+              <p className="text-[11px] leading-relaxed text-slate-300 bg-[#0B101B]/80 border border-[#1E293B] rounded-lg px-2.5 py-1.5">
+                {selectedPin.notes}
+              </p>
+            )}
+
+            {onUpdatePin && (
+              <div className="flex items-center gap-1.5 pt-0.5">
+                <label className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 shrink-0">
+                  Route #
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={999}
+                  value={routeOrderDraft}
+                  onChange={(e) => setRouteOrderDraft(e.target.value)}
+                  placeholder="None"
+                  aria-label="Pin route order"
+                  className="w-16 rounded-md bg-[#0B101B] border border-[#1E293B] focus:border-[#D4AF37]/60 px-2 py-1 text-[11px] text-slate-100 outline-none tabular-nums"
+                />
+                <button
+                  type="button"
+                  disabled={pinActionBusyId === selectedPin.id}
+                  onClick={() => {
+                    const trimmed = routeOrderDraft.trim();
+                    const parsed = trimmed ? Number.parseInt(trimmed, 10) : null;
+                    if (
+                      parsed === null ||
+                      (Number.isInteger(parsed) && parsed >= 1 && parsed <= 999)
+                    ) {
+                      void handleUpdateRouteOrder(selectedPin, parsed);
+                    }
+                  }}
+                  className="rounded-md bg-[#D4AF37]/15 hover:bg-[#D4AF37]/25 border border-[#D4AF37]/40 px-2 py-1 text-[10px] font-semibold text-[#F0C75E] disabled:opacity-50"
+                >
+                  Set
+                </button>
+                {selectedPin.route_order !== null && (
+                  <button
+                    type="button"
+                    disabled={pinActionBusyId === selectedPin.id}
+                    onClick={() => {
+                      setRouteOrderDraft("");
+                      void handleUpdateRouteOrder(selectedPin, null);
+                    }}
+                    className="rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-600 px-2 py-1 text-[10px] font-semibold text-slate-300 disabled:opacity-50"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+            )}
+
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                disabled={pinActionBusyId === selectedPin.id}
+                onClick={() => void handleToggleCollected(selectedPin)}
+                className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-colors disabled:opacity-50 ${
+                  selectedPin.collected
+                    ? "bg-slate-800/80 border-slate-600 text-slate-200 hover:bg-slate-700"
+                    : "bg-emerald-500/15 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25"
+                }`}
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>
+                  {selectedPin.collected ? "Unmark" : "Mark Collected"}
+                </span>
+              </button>
+
+              {selectedPin.is_custom && (
+                <button
+                  type="button"
+                  disabled={pinActionBusyId === selectedPin.id}
+                  onClick={() => void handleDeletePin(selectedPin)}
+                  aria-label="Delete custom pin"
+                  title="Delete custom pin"
+                  className="inline-flex items-center justify-center rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 p-1.5 text-rose-300 disabled:opacity-50 transition-colors"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>,
+          popupDomRef.current
+        )}
+    </section>
+  );
+}

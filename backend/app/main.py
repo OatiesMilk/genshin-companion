@@ -13,6 +13,7 @@ from app.routers import (
     WebSocketHub,
     artifacts_router,
     health_router,
+    map_router,
     notes_router,
     planner_router,
     timers_router,
@@ -21,6 +22,8 @@ from app.routers import (
 from app.routers.artifacts import run_hotkey_scan
 from app.services.hotkey import HotkeyListener
 from app.services.hoyolab import HoyolabService
+from app.services.map_pins import ensure_default_map_pins_seeded
+from app.services.minimap_cv import MinimapTrackerService
 from app.services.ocr_scorer import ArtifactService, warm_ocr_engine
 
 
@@ -37,11 +40,13 @@ def create_app(
     async def lifespan(application: FastAPI):
         db = Database(resolved_settings.resolved_database_path)
         await db.connect()
+        await ensure_default_map_pins_seeded(db.connection)
 
         ws_hub = WebSocketHub()
         notes_service = hoyolab_service or HoyolabService(resolved_settings)
         artifact_service = ArtifactService(resolved_settings)
         artifact_scan_lock = asyncio.Lock()
+        tracker_service = MinimapTrackerService(resolved_settings, ws_hub)
 
         application.state.settings = resolved_settings
         application.state.db = db
@@ -49,6 +54,7 @@ def create_app(
         application.state.hoyolab_service = notes_service
         application.state.artifact_service = artifact_service
         application.state.artifact_scan_lock = artifact_scan_lock
+        application.state.tracker_service = tracker_service
 
         should_enable_hotkey = (
             enable_hotkey
@@ -89,6 +95,7 @@ def create_app(
         try:
             yield
         finally:
+            await tracker_service.stop()
             if hotkey_listener is not None:
                 hotkey_listener.stop()
             ws_task.cancel()
@@ -98,8 +105,8 @@ def create_app(
 
     application = FastAPI(
         title="Genshin Companion API",
-        version="0.2.0",
-        description="Passive, read-only dual-monitor companion backend (Milestones 1 & 2).",
+        version="0.3.0",
+        description="Passive, read-only dual-monitor companion backend (Milestones 1, 2 & 3).",
         lifespan=lifespan,
     )
 
@@ -116,6 +123,7 @@ def create_app(
     application.include_router(planner_router)
     application.include_router(timers_router)
     application.include_router(artifacts_router)
+    application.include_router(map_router)
     application.include_router(ws_router)
 
     return application

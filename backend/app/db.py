@@ -61,6 +61,31 @@ CREATE TABLE IF NOT EXISTS scanned_artifacts (
 
 CREATE INDEX IF NOT EXISTS idx_scanned_artifacts_scanned_at
     ON scanned_artifacts (scanned_at DESC, id DESC);
+
+CREATE TABLE IF NOT EXISTS map_pins (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    category TEXT NOT NULL CHECK (
+        category IN ('waypoint', 'oculus', 'chest', 'specialty', 'boss', 'domain', 'custom')
+    ),
+    region TEXT NOT NULL,
+    x REAL NOT NULL CHECK (x BETWEEN -4096.0 AND 4096.0),
+    y REAL NOT NULL CHECK (y BETWEEN -4096.0 AND 4096.0),
+    notes TEXT NOT NULL DEFAULT '',
+    collected INTEGER NOT NULL DEFAULT 0 CHECK (collected IN (0, 1)),
+    is_custom INTEGER NOT NULL DEFAULT 1 CHECK (is_custom IN (0, 1)),
+    route_order INTEGER CHECK (route_order IS NULL OR route_order >= 1),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_map_pins_category_collected
+    ON map_pins (category, collected, id);
+
+CREATE TABLE IF NOT EXISTS app_meta (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
 """
 
 

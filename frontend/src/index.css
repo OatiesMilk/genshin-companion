@@ -32,3 +32,49 @@
 .teyvat-scroll::-webkit-scrollbar-thumb:hover {
   background: #334155;
 }
+
+/* Dark Teyvat Leaflet overrides (self-hosted CSS) */
+.leaflet-container {
+  background: #0b101b;
+  font-family: inherit;
+  outline: none;
+}
+
+.leaflet-container.teyvat-add-pin-cursor {
+  cursor: crosshair;
+}
+
+.teyvat-leaflet-popup .leaflet-popup-content-wrapper {
+  background: rgba(17, 24, 39, 0.96);
+  color: #e2e8f0;
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  border-radius: 0.75rem;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.65);
+  padding: 0;
+}
+
+.teyvat-leaflet-popup .leaflet-popup-content {
+  margin: 0;
+  min-width: 230px;
+}
+
+.teyvat-leaflet-popup .leaflet-popup-tip {
+  background: rgba(17, 24, 39, 0.96);
+  border: 1px solid rgba(212, 175, 55, 0.35);
+}
+
+.teyvat-leaflet-popup a.leaflet-popup-close-button {
+  color: #94a3b8;
+  padding: 6px 8px 0 0;
+  font-size: 16px;
+}
+
+.teyvat-leaflet-popup a.leaflet-popup-close-button:hover {
+  color: #f0c75e;
+}
+
+.teyvat-pin-icon,
+.teyvat-player-icon {
+  background: transparent;
+  border: none;
+}

@@ -58,6 +58,10 @@ class Settings(BaseSettings):
     ENABLE_HOTKEY: bool = True
     MONITOR_INDEX: int = Field(default=1, ge=1)
     ARTIFACTS_MOCK_FIXTURE: str = ""
+    MAP_TRACKER_HZ: float = Field(default=8.0, ge=5.0, le=10.0)
+    MAP_CONFIDENCE_THRESHOLD: float = Field(default=0.55, ge=0.0, le=1.0)
+    MAP_SMOOTHING_ALPHA: float = Field(default=0.35, gt=0.0, le=1.0)
+    MAP_REFERENCE_PATH: str = ""
 
     @field_validator("ARTIFACT_HOTKEY", mode="before")
     @classmethod

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { MapPlaceholder } from "./components/MapPlaceholder";
+import { ExplorationMap } from "./components/ExplorationMap";
 import { Sidebar, type SidebarTab } from "./components/Sidebar";
 import { useArtifacts } from "./hooks/useArtifacts";
+import { useExplorationMap } from "./hooks/useExplorationMap";
 import { useIntervalTick } from "./hooks/useIntervalTick";
 import { useWebSocket } from "./hooks/useWebSocket";
 import { api } from "./lib/api";
@@ -13,9 +14,11 @@ import type {
   NotesResponse,
   PlannerCatalogResponse,
   PlannerTodayResponse,
+  PlayerPosition,
   TimerCreate,
   TimerPreset,
   TimerResponse,
+  TrackerStatusResponse,
 } from "./types/api";
 
 export function App() {
@@ -69,12 +72,23 @@ export function App() {
     handleWsArtifactError,
   } = useArtifacts();
 
+  const playerPosHandlerRef = useRef<(pos: PlayerPosition) => void>(() => {});
+  const trackerStatusHandlerRef = useRef<(status: TrackerStatusResponse) => void>(
+    () => {}
+  );
+
   const { connectionState } = useWebSocket({
     onNotesUpdate: handleNotesUpdate,
     onServerError: handleWsServerError,
     onArtifactScanned: handleWsArtifact,
     onArtifactError: handleWsArtifactError,
+    onPlayerPosition: (pos) => playerPosHandlerRef.current(pos),
+    onTrackerStatus: (status) => trackerStatusHandlerRef.current(status),
   });
+
+  const explorationMap = useExplorationMap({ wsState: connectionState });
+  playerPosHandlerRef.current = explorationMap.handleWsPlayerPosition;
+  trackerStatusHandlerRef.current = explorationMap.handleWsTrackerStatus;
 
   const loadPlannerState = useCallback(async () => {
     const [todayRes, goalsRes] = await Promise.allSettled([
@@ -225,10 +239,33 @@ export function App() {
 
   return (
     <main className="h-screen w-screen overflow-hidden flex bg-[#0B101B] text-slate-200">
-      <MapPlaceholder
+      <ExplorationMap
+        sidebarCollapsed={sidebarCollapsed}
+        wsState={connectionState}
         serverDay={today?.server_day}
         serverTimezone={today?.server_timezone}
-        sidebarCollapsed={sidebarCollapsed}
+        pins={explorationMap.pins}
+        filteredPins={explorationMap.filteredPins}
+        pinsLoading={explorationMap.pinsLoading}
+        categoryFilter={explorationMap.categoryFilter}
+        onCategoryFilterChange={explorationMap.setCategoryFilter}
+        hideCollected={explorationMap.hideCollected}
+        onHideCollectedChange={explorationMap.setHideCollected}
+        searchQuery={explorationMap.searchQuery}
+        onSearchQueryChange={explorationMap.setSearchQuery}
+        trackerStatus={explorationMap.trackerStatus}
+        mapConfig={explorationMap.mapConfig}
+        trackerBusy={explorationMap.trackerBusy}
+        playerPosition={explorationMap.playerPosition}
+        autoFollow={explorationMap.autoFollow}
+        onAutoFollowChange={explorationMap.setAutoFollow}
+        error={explorationMap.error}
+        onDismissError={explorationMap.dismissError}
+        onToggleTracker={explorationMap.toggleTracker}
+        onCreatePin={explorationMap.createPin}
+        onUpdatePin={explorationMap.updatePin}
+        onTogglePinCollected={explorationMap.togglePinCollected}
+        onDeletePin={explorationMap.deletePin}
       />
 
       <Sidebar

@@ -248,6 +248,88 @@ export interface ArtifactConfigInfo {
   monitor_index: number;
 }
 
+export type PinCategory =
+  | "waypoint"
+  | "oculus"
+  | "chest"
+  | "specialty"
+  | "boss"
+  | "domain"
+  | "custom";
+
+export interface MapPinResponse {
+  id: number;
+  title: string;
+  category: PinCategory;
+  region: string;
+  x: number;
+  y: number;
+  notes: string;
+  collected: boolean;
+  is_custom: boolean;
+  route_order: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MapPinCreate {
+  title: string;
+  category?: PinCategory;
+  region?: string;
+  x: number;
+  y: number;
+  notes?: string;
+  collected?: boolean;
+  is_custom?: boolean;
+  route_order?: number | null;
+}
+
+export interface MapPinUpdate {
+  title?: string;
+  category?: PinCategory;
+  region?: string;
+  x?: number;
+  y?: number;
+  notes?: string;
+  collected?: boolean;
+  route_order?: number | null;
+}
+
+export type TrackerMode = "mock" | "live";
+
+export interface PlayerPosition {
+  x: number;
+  y: number;
+  angle: number;
+  confidence: number;
+  region: string;
+  stale?: boolean;
+}
+
+export interface TrackerStatusResponse {
+  running: boolean;
+  mode: TrackerMode;
+  hz: number;
+  confidence_threshold: number;
+  monitor_index: number;
+  last_position: PlayerPosition | null;
+  fix_lost?: boolean;
+  last_error: string | null;
+  started_at: string | null;
+}
+
+export interface MapConfigResponse {
+  has_reference_map: boolean;
+  reference_url: string | null;
+  world_min: number;
+  world_max: number;
+  map_scale: number;
+}
+
+export interface TrackerStartRequest {
+  region?: string;
+}
+
 export type WsEnvelope =
   | {
       type: "notes_update";
@@ -260,6 +342,14 @@ export type WsEnvelope =
   | {
       type: "artifact_error";
       payload: { detail: string };
+    }
+  | {
+      type: "player_position";
+      payload: PlayerPosition;
+    }
+  | {
+      type: "tracker_status";
+      payload: TrackerStatusResponse;
     }
   | {
       type: "error";

@@ -1,0 +1,178 @@
+from __future__ import annotations
+
+import math
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+PinCategory = Literal[
+    "waypoint",
+    "oculus",
+    "chest",
+    "specialty",
+    "boss",
+    "domain",
+    "custom",
+]
+
+TrackerMode = Literal["mock", "live"]
+
+WORLD_MIN = -4096.0
+WORLD_MAX = 4096.0
+
+_NON_NULLABLE_UPDATE_FIELDS = (
+    "title",
+    "category",
+    "region",
+    "x",
+    "y",
+    "notes",
+    "collected",
+)
+
+
+def _ensure_finite(value: float) -> float:
+    if not math.isfinite(value):
+        raise ValueError("Coordinate must be a finite number.")
+    return float(value)
+
+
+class MapPinCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    category: PinCategory = "custom"
+    region: str = Field(default="Teyvat", min_length=1, max_length=60)
+    x: float = Field(ge=WORLD_MIN, le=WORLD_MAX)
+    y: float = Field(ge=WORLD_MIN, le=WORLD_MAX)
+    notes: str = Field(default="", max_length=500)
+    collected: bool = False
+    is_custom: bool = True
+    route_order: int | None = Field(default=None, ge=1, le=999)
+
+    @field_validator("title", "region")
+    @classmethod
+    def _strip_required_text(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("Field must not be blank.")
+        return stripped
+
+    @field_validator("notes")
+    @classmethod
+    def _strip_notes(cls, value: str) -> str:
+        return value.strip()
+
+    @field_validator("x", "y")
+    @classmethod
+    def _validate_finite_coord(cls, value: float) -> float:
+        return _ensure_finite(value)
+
+
+class MapPinUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=120)
+    category: PinCategory | None = None
+    region: str | None = Field(default=None, min_length=1, max_length=60)
+    x: float | None = Field(default=None, ge=WORLD_MIN, le=WORLD_MAX)
+    y: float | None = Field(default=None, ge=WORLD_MIN, le=WORLD_MAX)
+    notes: str | None = Field(default=None, max_length=500)
+    collected: bool | None = None
+    route_order: int | None = Field(default=None, ge=1, le=999)
+
+    @field_validator("title", "region")
+    @classmethod
+    def _strip_optional_text(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("Field must not be blank.")
+        return stripped
+
+    @field_validator("notes")
+    @classmethod
+    def _strip_optional_notes(cls, value: str | None) -> str | None:
+        return value.strip() if value is not None else None
+
+    @field_validator("x", "y")
+    @classmethod
+    def _validate_optional_finite_coord(cls, value: float | None) -> float | None:
+        if value is None:
+            return None
+        return _ensure_finite(value)
+
+    @model_validator(mode="after")
+    def _reject_explicit_nulls_on_non_nullable_fields(self) -> MapPinUpdate:
+        for field_name in _NON_NULLABLE_UPDATE_FIELDS:
+            if field_name in self.model_fields_set and getattr(self, field_name) is None:
+                raise ValueError(f"Field '{field_name}' cannot be null.")
+        return self
+
+
+class MapPinResponse(BaseModel):
+    id: int
+    title: str
+    category: PinCategory
+    region: str
+    x: float
+    y: float
+    notes: str
+    collected: bool
+    is_custom: bool
+    route_order: int | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class PlayerPosition(BaseModel):
+    x: float = Field(ge=WORLD_MIN, le=WORLD_MAX)
+    y: float = Field(ge=WORLD_MIN, le=WORLD_MAX)
+    angle: float = Field(ge=0.0, lt=360.0)
+    confidence: float = Field(ge=0.0, le=1.0)
+    region: str = "teyvat"
+    stale: bool = False
+
+    @field_validator("x", "y", "confidence")
+    @classmethod
+    def _validate_finite_float(cls, value: float) -> float:
+        return _ensure_finite(value)
+
+    @field_validator("angle", mode="before")
+    @classmethod
+    def _normalize_angle(cls, value: float) -> float:
+        num = _ensure_finite(float(value))
+        norm = num % 360.0
+        if norm >= 360.0 or norm < 0.0:
+            norm = 0.0
+        return norm
+
+
+class TrackerStartRequest(BaseModel):
+    region: str = Field(default="teyvat", min_length=1, max_length=60)
+
+    @field_validator("region")
+    @classmethod
+    def _strip_region(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("region must not be blank.")
+        return stripped
+
+
+class TrackerStatusResponse(BaseModel):
+    running: bool
+    mode: TrackerMode
+    hz: float
+    confidence_threshold: float
+    monitor_index: int
+    last_position: PlayerPosition | None = None
+    fix_lost: bool = False
+    last_error: str | None = None
+    started_at: datetime | None = None
+
+
+class MapConfigResponse(BaseModel):
+    has_reference_map: bool
+    reference_url: str | None = None
+    world_min: float = WORLD_MIN
+    world_max: float = WORLD_MAX
+    map_scale: float = 1.0 / 16.0

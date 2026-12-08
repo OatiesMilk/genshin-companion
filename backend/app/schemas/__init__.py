@@ -13,6 +13,16 @@ from app.schemas.artifacts import (
     RollTier,
 )
 from app.schemas.health import HealthResponse
+from app.schemas.map import (
+    MapPinCreate,
+    MapPinResponse,
+    MapPinUpdate,
+    PinCategory,
+    PlayerPosition,
+    TrackerMode,
+    TrackerStartRequest,
+    TrackerStatusResponse,
+)
 from app.schemas.notes import ExpeditionInfo, NotesResponse
 from app.schemas.planner import (
     CatalogCharacter,
@@ -50,12 +60,20 @@ __all__ = [
     "GoodExportResponse",
     "GoodSubstat",
     "HealthResponse",
+    "MapPinCreate",
+    "MapPinResponse",
+    "MapPinUpdate",
     "NotesResponse",
+    "PinCategory",
     "PlannerCatalogResponse",
     "PlannerTodayResponse",
+    "PlayerPosition",
     "RollTier",
     "TimerCategory",
     "TimerCreate",
     "TimerPreset",
     "TimerResponse",
+    "TrackerMode",
+    "TrackerStartRequest",
+    "TrackerStatusResponse",
 ]
