@@ -1,0 +1,164 @@
+[
+  {
+    "name": "Bennett",
+    "element": "Pyro",
+    "region": "Mondstadt",
+    "talent_series": "Resistance",
+    "material_name": "Philosophies of Resistance",
+    "domain_name": "Forsaken Rift",
+    "open_days": ["Tuesday", "Friday", "Sunday"]
+  },
+  {
+    "name": "Fischl",
+    "element": "Electro",
+    "region": "Mondstadt",
+    "talent_series": "Ballad",
+    "material_name": "Philosophies of Ballad",
+    "domain_name": "Forsaken Rift",
+    "open_days": ["Wednesday", "Saturday", "Sunday"]
+  },
+  {
+    "name": "Venti",
+    "element": "Anemo",
+    "region": "Mondstadt",
+    "talent_series": "Ballad",
+    "material_name": "Philosophies of Ballad",
+    "domain_name": "Forsaken Rift",
+    "open_days": ["Wednesday", "Saturday", "Sunday"]
+  },
+  {
+    "name": "Yelan",
+    "element": "Hydro",
+    "region": "Liyue",
+    "talent_series": "Prosperity",
+    "material_name": "Philosophies of Prosperity",
+    "domain_name": "Taishan Mansion",
+    "open_days": ["Monday", "Thursday", "Sunday"]
+  },
+  {
+    "name": "Hu Tao",
+    "element": "Pyro",
+    "region": "Liyue",
+    "talent_series": "Diligence",
+    "material_name": "Philosophies of Diligence",
+    "domain_name": "Taishan Mansion",
+    "open_days": ["Tuesday", "Friday", "Sunday"]
+  },
+  {
+    "name": "Zhongli",
+    "element": "Geo",
+    "region": "Liyue",
+    "talent_series": "Gold",
+    "material_name": "Philosophies of Gold",
+    "domain_name": "Taishan Mansion",
+    "open_days": ["Wednesday", "Saturday", "Sunday"]
+  },
+  {
+    "name": "Yoimiya",
+    "element": "Pyro",
+    "region": "Inazuma",
+    "talent_series": "Transience",
+    "material_name": "Philosophies of Transience",
+    "domain_name": "Violet Court",
+    "open_days": ["Monday", "Thursday", "Sunday"]
+  },
+  {
+    "name": "Kamisato Ayaka",
+    "element": "Cryo",
+    "region": "Inazuma",
+    "talent_series": "Elegance",
+    "material_name": "Philosophies of Elegance",
+    "domain_name": "Violet Court",
+    "open_days": ["Tuesday", "Friday", "Sunday"]
+  },
+  {
+    "name": "Raiden Shogun",
+    "element": "Electro",
+    "region": "Inazuma",
+    "talent_series": "Light",
+    "material_name": "Philosophies of Light",
+    "domain_name": "Violet Court",
+    "open_days": ["Wednesday", "Saturday", "Sunday"]
+  },
+  {
+    "name": "Cyno",
+    "element": "Electro",
+    "region": "Sumeru",
+    "talent_series": "Admonition",
+    "material_name": "Philosophies of Admonition",
+    "domain_name": "Steeple of Ignorance",
+    "open_days": ["Monday", "Thursday", "Sunday"]
+  },
+  {
+    "name": "Nahida",
+    "element": "Dendro",
+    "region": "Sumeru",
+    "talent_series": "Ingenuity",
+    "material_name": "Philosophies of Ingenuity",
+    "domain_name": "Steeple of Ignorance",
+    "open_days": ["Tuesday", "Friday", "Sunday"]
+  },
+  {
+    "name": "Nilou",
+    "element": "Hydro",
+    "region": "Sumeru",
+    "talent_series": "Praxis",
+    "material_name": "Philosophies of Praxis",
+    "domain_name": "Steeple of Ignorance",
+    "open_days": ["Wednesday", "Saturday", "Sunday"]
+  },
+  {
+    "name": "Neuvillette",
+    "element": "Hydro",
+    "region": "Fontaine",
+    "talent_series": "Equity",
+    "material_name": "Philosophies of Equity",
+    "domain_name": "Pale Forgotten Glory",
+    "open_days": ["Monday", "Thursday", "Sunday"]
+  },
+  {
+    "name": "Furina",
+    "element": "Hydro",
+    "region": "Fontaine",
+    "talent_series": "Justice",
+    "material_name": "Philosophies of Justice",
+    "domain_name": "Pale Forgotten Glory",
+    "open_days": ["Tuesday", "Friday", "Sunday"]
+  },
+  {
+    "name": "Wriothesley",
+    "element": "Cryo",
+    "region": "Fontaine",
+    "talent_series": "Order",
+    "material_name": "Philosophies of Order",
+    "domain_name": "Pale Forgotten Glory",
+    "open_days": ["Wednesday", "Saturday", "Sunday"]
+  },
+  {
+    "name": "Mavuika",
+    "element": "Pyro",
+    "region": "Natlan",
+    "talent_series": "Contention",
+    "material_name": "Philosophies of Contention",
+    "domain_name": "Blazing Ruins",
+    "open_days": ["Monday", "Thursday", "Sunday"]
+  },
+  {
+    "name": "Xilonen",
+    "element": "Geo",
+    "region": "Natlan",
+    "talent_series": "Kindling",
+    "material_name": "Philosophies of Kindling",
+    "domain_name": "Blazing Ruins",
+    "open_days": ["Tuesday", "Friday", "Sunday"]
+  },
+  {
+    "name": "Chasca",
+    "element": "Anemo",
+    "region": "Natlan",
+    "talent_series": "Conflict",
+    "material_name": "Philosophies of Conflict",
+    "domain_name": "Blazing Ruins",
+    "open_days": ["Wednesday", "Saturday", "Sunday"]
+  }
+]

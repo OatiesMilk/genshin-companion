@@ -1,0 +1,75 @@
+# AGENTS.md — Genshin Companion (Dual-Monitor Dashboard)
+
+Shared engineering, safety, and multi-agent workflow rules for **Antigravity (Gemini)** and **ChatGPT / Codex**.
+
+---
+
+## 1. Non-Negotiable Safety Guardrails (Anti-Cheat & ToS)
+
+This app MUST remain **100% passive and read-only**:
+1. **NO memory reading or process attachment** — Never read `GenshinImpact.exe` process memory or enumerate internal game structures.
+2. **NO DLL injection or DirectX/Vulkan overlay hooking** — The UI runs exclusively in a standard browser window on Monitor 2.
+3. **NO simulated keyboard/mouse inputs or macros** — Never auto-click, auto-scroll inventory, auto-pickup, or send synthetic input to the game. Artifact scanning is triggered manually by a user hotkey (`F9`) and only *reads* the screen passively.
+4. **NO game file modifications or network/packet MITM proxies.**
+5. **Polite HoYoLAB API polling** — Poll Real-Time Notes via `genshin.py` at most once every 5–10 minutes (with local countdown interpolation in between). Never log, print, or commit HoYoLAB cookies (`ltuid`, `ltoken`, `ltmid_v2`, etc.).
+
+---
+
+## 2. Tech Stack & Repo Layout
+
+- **Backend:** Python 3.11, FastAPI, Uvicorn, Pydantic v2, SQLite (via `aiosqlite` or SQLAlchemy async), `genshin.py`, `mss` (passive screen capture), OpenCV / RapidOCR (or PaddleOCR/Tesseract) for CV & OCR.
+- **Frontend:** React 18+, TypeScript (strict), Vite, Tailwind CSS, Leaflet (for Milestone 3 map).
+- **Target Game Display (Monitor 1):** 16:9 (`1920x1080`, `2560x1440`, `3840x2160`), Borderless Windowed, English UI. Always express screen-capture crops as **relative % coordinates** of the Monitor 1 frame.
+- **Target Dashboard Display (Monitor 2):** Landscape **Map-First Split** (~65% left interactive map canvas, ~35% collapsible right sidebar), Dark Teyvat-inspired HUD (deep slate/navy surfaces, subtle gold/elemental accents, tabular numerals).
+
+```text
+D:\Genshin Companion\
+├── AGENTS.md
+├── PLAN.md
+├── .env.example          # Template for HoYoLAB cookies & settings (NEVER commit .env)
+├── backend/
+│   ├── app/
+│   │   ├── main.py       # FastAPI app + WebSocket hub
+│   │   ├── config.py     # Settings & env loading (with MOCK_MODE toggle)
+│   │   ├── db.py         # Local SQLite setup & migrations
+│   │   ├── routers/      # REST endpoints (notes, planner, artifacts, map)
+│   │   ├── services/     # hoyolab.py, planner.py, ocr_scorer.py, minimap_cv.py
+│   │   └── data/         # Static JSON datasets (domains, characters, build weights)
+│   ├── tests/            # pytest unit & API tests (MUST pass offline in MOCK_MODE)
+│   └── requirements.txt
+└── frontend/
+    ├── src/
+    │   ├── components/   # Layout, MapCanvas, Sidebar, ResinPanel, ArtifactPanel
+    │   ├── hooks/        # useWebSocket, useNotes, useArtifacts
+    │   ├── types/        # Shared TS interfaces matching backend Pydantic schemas
+    │   └── lib/          # API client, GOOD JSON export helpers
+    ├── package.json
+    └── vite.config.ts
+```
+
+---
+
+## 3. Deterministic Pre-Review Gates (Required Before Review or Commit)
+
+Every builder agent MUST run and pass these checks locally before handing off a diff to a reviewer:
+
+- **Backend:**
+  - `pytest` (must pass completely offline using `MOCK_MODE=true` and fixture screenshots—never require live HoYoLAB cookies or a running Genshin window in unit tests)
+  - `ruff check .` (if installed)
+- **Frontend:**
+  - `npm run build` (includes TypeScript `tsc --noEmit` check)
+  - `npm run lint` (when configured)
+  - `npm test` (when Vitest is configured)
+
+---
+
+## 4. Multi-Agent Workflow (Antigravity + ChatGPT/Codex)
+
+- Follow `PLAN.md` one milestone at a time (**M1 → M2 → M3**). Do not start M2/M3 scope during M1.
+- Keep parallel workers on **disjoint folders** (`backend/` vs `frontend/` vs `backend/app/data/`) bound to the shared API contract in `PLAN.md`.
+- **Cross-Model Review (Blocker-Only):**
+  - Reviewers inspect only `git diff`, `PLAN.md`, and directly touched files.
+  - Only **P0/P1 blockers** (correctness bugs, ToS/safety violations, leaked secrets, broken types/tests, missing wiring) trigger a fix round.
+  - Non-blocking style/naming nits do NOT trigger another loop. Max 2 review rounds per milestone.
+  - **Shared Handoff Channel (gitignored):** Builders write compact handoffs to `.agent-handoff/HANDOFF.md`; reviewers write full verdicts to `.agent-handoff/REVIEW.md`.
+- **No intermediate commits** until a milestone passes deterministic checks and review approval.

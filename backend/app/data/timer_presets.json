@@ -1,0 +1,114 @@
+[
+  {
+    "id": "specialty_philanemo_mushroom",
+    "label": "Philanemo Mushroom",
+    "category": "local_specialty",
+    "duration_seconds": 172800,
+    "region": "Mondstadt"
+  },
+  {
+    "id": "specialty_valberry",
+    "label": "Valberry",
+    "category": "local_specialty",
+    "duration_seconds": 172800,
+    "region": "Mondstadt"
+  },
+  {
+    "id": "specialty_cor_lapis",
+    "label": "Cor Lapis",
+    "category": "local_specialty",
+    "duration_seconds": 172800,
+    "region": "Liyue"
+  },
+  {
+    "id": "specialty_silk_flower",
+    "label": "Silk Flower",
+    "category": "local_specialty",
+    "duration_seconds": 172800,
+    "region": "Liyue"
+  },
+  {
+    "id": "specialty_sakura_bloom",
+    "label": "Sakura Bloom",
+    "category": "local_specialty",
+    "duration_seconds": 172800,
+    "region": "Inazuma"
+  },
+  {
+    "id": "specialty_scarab",
+    "label": "Scarab",
+    "category": "local_specialty",
+    "duration_seconds": 172800,
+    "region": "Sumeru"
+  },
+  {
+    "id": "specialty_lumidouce_bell",
+    "label": "Lumidouce Bell",
+    "category": "local_specialty",
+    "duration_seconds": 172800,
+    "region": "Fontaine"
+  },
+  {
+    "id": "specialty_brilliant_chrysanthemum",
+    "label": "Brilliant Chrysanthemum",
+    "category": "local_specialty",
+    "duration_seconds": 172800,
+    "region": "Natlan"
+  },
+  {
+    "id": "boss_anemo_hypostasis",
+    "label": "Anemo Hypostasis",
+    "category": "world_boss",
+    "duration_seconds": 180,
+    "region": "Mondstadt"
+  },
+  {
+    "id": "boss_cryo_regisvine",
+    "label": "Cryo Regisvine",
+    "category": "world_boss",
+    "duration_seconds": 180,
+    "region": "Mondstadt"
+  },
+  {
+    "id": "boss_primo_geovishap",
+    "label": "Primo Geovishap",
+    "category": "world_boss",
+    "duration_seconds": 180,
+    "region": "Liyue"
+  },
+  {
+    "id": "boss_maguu_kenki",
+    "label": "Maguu Kenki",
+    "category": "world_boss",
+    "duration_seconds": 180,
+    "region": "Inazuma"
+  },
+  {
+    "id": "boss_dendro_hypostasis",
+    "label": "Dendro Hypostasis",
+    "category": "world_boss",
+    "duration_seconds": 180,
+    "region": "Sumeru"
+  },
+  {
+    "id": "boss_hydro_tulpa",
+    "label": "Hydro Tulpa",
+    "category": "world_boss",
+    "duration_seconds": 180,
+    "region": "Fontaine"
+  },
+  {
+    "id": "boss_icewind_suite",
+    "label": "Icewind Suite",
+    "category": "world_boss",
+    "duration_seconds": 180,
+    "region": "Fontaine"
+  },
+  {
+    "id": "boss_secret_source_automaton",
+    "label": "Secret Source Automaton: Configuration Device",
+    "category": "world_boss",
+    "duration_seconds": 180,
+    "region": "Natlan"
+  }
+]

@@ -1,0 +1,128 @@
+[
+  {
+    "name": "Favonius Sword",
+    "weapon_type": "Sword",
+    "rarity": 4,
+    "material_series": "Decarabian",
+    "material_name": "Scattered Piece of Decarabian's Dream",
+    "domain_name": "Cecilia Garden",
+    "open_days": ["Monday", "Thursday", "Sunday"]
+  },
+  {
+    "name": "The Widsith",
+    "weapon_type": "Catalyst",
+    "rarity": 4,
+    "material_series": "Boreal Wolf",
+    "material_name": "Boreal Wolf's Nostalgia",
+    "domain_name": "Cecilia Garden",
+    "open_days": ["Tuesday", "Friday", "Sunday"]
+  },
+  {
+    "name": "Wolf's Gravestone",
+    "weapon_type": "Claymore",
+    "rarity": 5,
+    "material_series": "Dandelion Gladiator",
+    "material_name": "Dream of the Dandelion Gladiator",
+    "domain_name": "Cecilia Garden",
+    "open_days": ["Wednesday", "Saturday", "Sunday"]
+  },
+  {
+    "name": "Aqua Simulacra",
+    "weapon_type": "Bow",
+    "rarity": 5,
+    "material_series": "Guyun",
+    "material_name": "Divine Body from Guyun",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "open_days": ["Monday", "Thursday", "Sunday"]
+  },
+  {
+    "name": "Staff of Homa",
+    "weapon_type": "Polearm",
+    "rarity": 5,
+    "material_series": "Aerosiderite",
+    "material_name": "Chunk of Aerosiderite",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "open_days": ["Wednesday", "Saturday", "Sunday"]
+  },
+  {
+    "name": "Mistsplitter Reforged",
+    "weapon_type": "Sword",
+    "rarity": 5,
+    "material_series": "Distant Sea",
+    "material_name": "Golden Branch of a Distant Sea",
+    "domain_name": "Court of Flowing Sand",
+    "open_days": ["Monday", "Thursday", "Sunday"]
+  },
+  {
+    "name": "The Catch",
+    "weapon_type": "Polearm",
+    "rarity": 4,
+    "material_series": "Mask",
+    "material_name": "Mask of the Kijin",
+    "domain_name": "Court of Flowing Sand",
+    "open_days": ["Wednesday", "Saturday", "Sunday"]
+  },
+  {
+    "name": "Key of Khaj-Nisut",
+    "weapon_type": "Sword",
+    "rarity": 5,
+    "material_series": "Forest Dew",
+    "material_name": "Golden Talisman of the Forest Dew",
+    "domain_name": "Tower of Abject Pride",
+    "open_days": ["Monday", "Thursday", "Sunday"]
+  },
+  {
+    "name": "A Thousand Floating Dreams",
+    "weapon_type": "Catalyst",
+    "rarity": 5,
+    "material_series": "Oasis Garden",
+    "material_name": "Oasis Garden's Truth",
+    "domain_name": "Tower of Abject Pride",
+    "open_days": ["Tuesday", "Friday", "Sunday"]
+  },
+  {
+    "name": "Verdict",
+    "weapon_type": "Claymore",
+    "rarity": 5,
+    "material_series": "Ancient Chord",
+    "material_name": "Echo of an Ancient Chord",
+    "domain_name": "Echoes of the Deep Tides",
+    "open_days": ["Monday", "Thursday", "Sunday"]
+  },
+  {
+    "name": "Tome of the Eternal Flow",
+    "weapon_type": "Catalyst",
+    "rarity": 5,
+    "material_series": "Pure Sacred Dewdrop",
+    "material_name": "Essence of Pure Sacred Dewdrop",
+    "domain_name": "Echoes of the Deep Tides",
+    "open_days": ["Tuesday", "Friday", "Sunday"]
+  },
+  {
+    "name": "Splendor of Tranquil Waters",
+    "weapon_type": "Sword",
+    "rarity": 5,
+    "material_series": "Pure Sacred Dewdrop",
+    "material_name": "Essence of Pure Sacred Dewdrop",
+    "domain_name": "Echoes of the Deep Tides",
+    "open_days": ["Tuesday", "Friday", "Sunday"]
+  },
+  {
+    "name": "A Thousand Blazing Suns",
+    "weapon_type": "Claymore",
+    "rarity": 5,
+    "material_series": "Blazing Sacrificial Heart",
+    "material_name": "Blazing Sacrificial Heart's Splendor",
+    "domain_name": "Ancient Watchtower",
+    "open_days": ["Monday", "Thursday", "Sunday"]
+  },
+  {
+    "name": "Astral Vulture's Crimson Plumage",
+    "weapon_type": "Bow",
+    "rarity": 5,
+    "material_series": "Night-Wind's Mystic Consideration",
+    "material_name": "Night-Wind's Mystic Revelation",
+    "domain_name": "Ancient Watchtower",
+    "open_days": ["Wednesday", "Saturday", "Sunday"]
+  }
+]

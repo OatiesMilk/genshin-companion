@@ -1,0 +1,488 @@
+[
+  {
+    "id": "talent_mondstadt_freedom",
+    "domain_name": "Forsaken Rift",
+    "region": "Mondstadt",
+    "category": "talent",
+    "series_name": "Freedom",
+    "materials": [
+      "Teachings of Freedom",
+      "Guide to Freedom",
+      "Philosophies of Freedom"
+    ],
+    "schedule_days": ["Monday", "Thursday", "Sunday"]
+  },
+  {
+    "id": "talent_mondstadt_resistance",
+    "domain_name": "Forsaken Rift",
+    "region": "Mondstadt",
+    "category": "talent",
+    "series_name": "Resistance",
+    "materials": [
+      "Teachings of Resistance",
+      "Guide to Resistance",
+      "Philosophies of Resistance"
+    ],
+    "schedule_days": ["Tuesday", "Friday", "Sunday"]
+  },
+  {
+    "id": "talent_mondstadt_ballad",
+    "domain_name": "Forsaken Rift",
+    "region": "Mondstadt",
+    "category": "talent",
+    "series_name": "Ballad",
+    "materials": [
+      "Teachings of Ballad",
+      "Guide to Ballad",
+      "Philosophies of Ballad"
+    ],
+    "schedule_days": ["Wednesday", "Saturday", "Sunday"]
+  },
+  {
+    "id": "talent_liyue_prosperity",
+    "domain_name": "Taishan Mansion",
+    "region": "Liyue",
+    "category": "talent",
+    "series_name": "Prosperity",
+    "materials": [
+      "Teachings of Prosperity",
+      "Guide to Prosperity",
+      "Philosophies of Prosperity"
+    ],
+    "schedule_days": ["Monday", "Thursday", "Sunday"]
+  },
+  {
+    "id": "talent_liyue_diligence",
+    "domain_name": "Taishan Mansion",
+    "region": "Liyue",
+    "category": "talent",
+    "series_name": "Diligence",
+    "materials": [
+      "Teachings of Diligence",
+      "Guide to Diligence",
+      "Philosophies of Diligence"
+    ],
+    "schedule_days": ["Tuesday", "Friday", "Sunday"]
+  },
+  {
+    "id": "talent_liyue_gold",
+    "domain_name": "Taishan Mansion",
+    "region": "Liyue",
+    "category": "talent",
+    "series_name": "Gold",
+    "materials": [
+      "Teachings of Gold",
+      "Guide to Gold",
+      "Philosophies of Gold"
+    ],
+    "schedule_days": ["Wednesday", "Saturday", "Sunday"]
+  },
+  {
+    "id": "talent_inazuma_transience",
+    "domain_name": "Violet Court",
+    "region": "Inazuma",
+    "category": "talent",
+    "series_name": "Transience",
+    "materials": [
+      "Teachings of Transience",
+      "Guide to Transience",
+      "Philosophies of Transience"
+    ],
+    "schedule_days": ["Monday", "Thursday", "Sunday"]
+  },
+  {
+    "id": "talent_inazuma_elegance",
+    "domain_name": "Violet Court",
+    "region": "Inazuma",
+    "category": "talent",
+    "series_name": "Elegance",
+    "materials": [
+      "Teachings of Elegance",
+      "Guide to Elegance",
+      "Philosophies of Elegance"
+    ],
+    "schedule_days": ["Tuesday", "Friday", "Sunday"]
+  },
+  {
+    "id": "talent_inazuma_light",
+    "domain_name": "Violet Court",
+    "region": "Inazuma",
+    "category": "talent",
+    "series_name": "Light",
+    "materials": [
+      "Teachings of Light",
+      "Guide to Light",
+      "Philosophies of Light"
+    ],
+    "schedule_days": ["Wednesday", "Saturday", "Sunday"]
+  },
+  {
+    "id": "talent_sumeru_admonition",
+    "domain_name": "Steeple of Ignorance",
+    "region": "Sumeru",
+    "category": "talent",
+    "series_name": "Admonition",
+    "materials": [
+      "Teachings of Admonition",
+      "Guide to Admonition",
+      "Philosophies of Admonition"
+    ],
+    "schedule_days": ["Monday", "Thursday", "Sunday"]
+  },
+  {
+    "id": "talent_sumeru_ingenuity",
+    "domain_name": "Steeple of Ignorance",
+    "region": "Sumeru",
+    "category": "talent",
+    "series_name": "Ingenuity",
+    "materials": [
+      "Teachings of Ingenuity",
+      "Guide to Ingenuity",
+      "Philosophies of Ingenuity"
+    ],
+    "schedule_days": ["Tuesday", "Friday", "Sunday"]
+  },
+  {
+    "id": "talent_sumeru_praxis",
+    "domain_name": "Steeple of Ignorance",
+    "region": "Sumeru",
+    "category": "talent",
+    "series_name": "Praxis",
+    "materials": [
+      "Teachings of Praxis",
+      "Guide to Praxis",
+      "Philosophies of Praxis"
+    ],
+    "schedule_days": ["Wednesday", "Saturday", "Sunday"]
+  },
+  {
+    "id": "talent_fontaine_equity",
+    "domain_name": "Pale Forgotten Glory",
+    "region": "Fontaine",
+    "category": "talent",
+    "series_name": "Equity",
+    "materials": [
+      "Teachings of Equity",
+      "Guide to Equity",
+      "Philosophies of Equity"
+    ],
+    "schedule_days": ["Monday", "Thursday", "Sunday"]
+  },
+  {
+    "id": "talent_fontaine_justice",
+    "domain_name": "Pale Forgotten Glory",
+    "region": "Fontaine",
+    "category": "talent",
+    "series_name": "Justice",
+    "materials": [
+      "Teachings of Justice",
+      "Guide to Justice",
+      "Philosophies of Justice"
+    ],
+    "schedule_days": ["Tuesday", "Friday", "Sunday"]
+  },
+  {
+    "id": "talent_fontaine_order",
+    "domain_name": "Pale Forgotten Glory",
+    "region": "Fontaine",
+    "category": "talent",
+    "series_name": "Order",
+    "materials": [
+      "Teachings of Order",
+      "Guide to Order",
+      "Philosophies of Order"
+    ],
+    "schedule_days": ["Wednesday", "Saturday", "Sunday"]
+  },
+  {
+    "id": "talent_natlan_contention",
+    "domain_name": "Blazing Ruins",
+    "region": "Natlan",
+    "category": "talent",
+    "series_name": "Contention",
+    "materials": [
+      "Teachings of Contention",
+      "Guide to Contention",
+      "Philosophies of Contention"
+    ],
+    "schedule_days": ["Monday", "Thursday", "Sunday"]
+  },
+  {
+    "id": "talent_natlan_kindling",
+    "domain_name": "Blazing Ruins",
+    "region": "Natlan",
+    "category": "talent",
+    "series_name": "Kindling",
+    "materials": [
+      "Teachings of Kindling",
+      "Guide to Kindling",
+      "Philosophies of Kindling"
+    ],
+    "schedule_days": ["Tuesday", "Friday", "Sunday"]
+  },
+  {
+    "id": "talent_natlan_conflict",
+    "domain_name": "Blazing Ruins",
+    "region": "Natlan",
+    "category": "talent",
+    "series_name": "Conflict",
+    "materials": [
+      "Teachings of Conflict",
+      "Guide to Conflict",
+      "Philosophies of Conflict"
+    ],
+    "schedule_days": ["Wednesday", "Saturday", "Sunday"]
+  },
+  {
+    "id": "weapon_mondstadt_decarabian",
+    "domain_name": "Cecilia Garden",
+    "region": "Mondstadt",
+    "category": "weapon",
+    "series_name": "Decarabian",
+    "materials": [
+      "Tile of Decarabian's Tower",
+      "Debris of Decarabian's City",
+      "Fragment of Decarabian's Epic",
+      "Scattered Piece of Decarabian's Dream"
+    ],
+    "schedule_days": ["Monday", "Thursday", "Sunday"]
+  },
+  {
+    "id": "weapon_mondstadt_boreal_wolf",
+    "domain_name": "Cecilia Garden",
+    "region": "Mondstadt",
+    "category": "weapon",
+    "series_name": "Boreal Wolf",
+    "materials": [
+      "Boreal Wolf's Milk Tooth",
+      "Boreal Wolf's Cracked Tooth",
+      "Boreal Wolf's Broken Fang",
+      "Boreal Wolf's Nostalgia"
+    ],
+    "schedule_days": ["Tuesday", "Friday", "Sunday"]
+  },
+  {
+    "id": "weapon_mondstadt_dandelion_gladiator",
+    "domain_name": "Cecilia Garden",
+    "region": "Mondstadt",
+    "category": "weapon",
+    "series_name": "Dandelion Gladiator",
+    "materials": [
+      "Fetters of the Dandelion Gladiator",
+      "Chains of the Dandelion Gladiator",
+      "Shackles of the Dandelion Gladiator",
+      "Dream of the Dandelion Gladiator"
+    ],
+    "schedule_days": ["Wednesday", "Saturday", "Sunday"]
+  },
+  {
+    "id": "weapon_liyue_guyun",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "region": "Liyue",
+    "category": "weapon",
+    "series_name": "Guyun",
+    "materials": [
+      "Luminous Sands from Guyun",
+      "Lustrous Stone from Guyun",
+      "Relic from Guyun",
+      "Divine Body from Guyun"
+    ],
+    "schedule_days": ["Monday", "Thursday", "Sunday"]
+  },
+  {
+    "id": "weapon_liyue_mist_veiled_elixir",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "region": "Liyue",
+    "category": "weapon",
+    "series_name": "Mist Veiled Elixir",
+    "materials": [
+      "Mist Veiled Lead Elixir",
+      "Mist Veiled Mercury Elixir",
+      "Mist Veiled Gold Elixir",
+      "Mist Veiled Primo Elixir"
+    ],
+    "schedule_days": ["Tuesday", "Friday", "Sunday"]
+  },
+  {
+    "id": "weapon_liyue_aerosiderite",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "region": "Liyue",
+    "category": "weapon",
+    "series_name": "Aerosiderite",
+    "materials": [
+      "Grain of Aerosiderite",
+      "Piece of Aerosiderite",
+      "Bit of Aerosiderite",
+      "Chunk of Aerosiderite"
+    ],
+    "schedule_days": ["Wednesday", "Saturday", "Sunday"]
+  },
+  {
+    "id": "weapon_inazuma_distant_sea",
+    "domain_name": "Court of Flowing Sand",
+    "region": "Inazuma",
+    "category": "weapon",
+    "series_name": "Distant Sea",
+    "materials": [
+      "Coral Branch of a Distant Sea",
+      "Jeweled Branch of a Distant Sea",
+      "Jade Branch of a Distant Sea",
+      "Golden Branch of a Distant Sea"
+    ],
+    "schedule_days": ["Monday", "Thursday", "Sunday"]
+  },
+  {
+    "id": "weapon_inazuma_narukami",
+    "domain_name": "Court of Flowing Sand",
+    "region": "Inazuma",
+    "category": "weapon",
+    "series_name": "Narukami",
+    "materials": [
+      "Narukami's Wisdom",
+      "Narukami's Joy",
+      "Narukami's Affection",
+      "Narukami's Valor"
+    ],
+    "schedule_days": ["Tuesday", "Friday", "Sunday"]
+  },
+  {
+    "id": "weapon_inazuma_mask",
+    "domain_name": "Court of Flowing Sand",
+    "region": "Inazuma",
+    "category": "weapon",
+    "series_name": "Mask",
+    "materials": [
+      "Mask of the Wicked Lieutenant",
+      "Mask of the Tiger's Bite",
+      "Mask of the One-Horned",
+      "Mask of the Kijin"
+    ],
+    "schedule_days": ["Wednesday", "Saturday", "Sunday"]
+  },
+  {
+    "id": "weapon_sumeru_forest_dew",
+    "domain_name": "Tower of Abject Pride",
+    "region": "Sumeru",
+    "category": "weapon",
+    "series_name": "Forest Dew",
+    "materials": [
+      "Copper Talisman of the Forest Dew",
+      "Iron Talisman of the Forest Dew",
+      "Silver Talisman of the Forest Dew",
+      "Golden Talisman of the Forest Dew"
+    ],
+    "schedule_days": ["Monday", "Thursday", "Sunday"]
+  },
+  {
+    "id": "weapon_sumeru_oasis_garden",
+    "domain_name": "Tower of Abject Pride",
+    "region": "Sumeru",
+    "category": "weapon",
+    "series_name": "Oasis Garden",
+    "materials": [
+      "Oasis Garden's Reminiscence",
+      "Oasis Garden's Kindness",
+      "Oasis Garden's Mourning",
+      "Oasis Garden's Truth"
+    ],
+    "schedule_days": ["Tuesday", "Friday", "Sunday"]
+  },
+  {
+    "id": "weapon_sumeru_scorching_might",
+    "domain_name": "Tower of Abject Pride",
+    "region": "Sumeru",
+    "category": "weapon",
+    "series_name": "Scorching Might",
+    "materials": [
+      "Echo of Scorching Might",
+      "Remnant Glow of Scorching Might",
+      "Dream of Scorching Might",
+      "Olden Days of Scorching Might"
+    ],
+    "schedule_days": ["Wednesday", "Saturday", "Sunday"]
+  },
+  {
+    "id": "weapon_fontaine_ancient_chord",
+    "domain_name": "Echoes of the Deep Tides",
+    "region": "Fontaine",
+    "category": "weapon",
+    "series_name": "Ancient Chord",
+    "materials": [
+      "Fragment of an Ancient Chord",
+      "Chapter of an Ancient Chord",
+      "Movement of an Ancient Chord",
+      "Echo of an Ancient Chord"
+    ],
+    "schedule_days": ["Monday", "Thursday", "Sunday"]
+  },
+  {
+    "id": "weapon_fontaine_pure_sacred_dewdrop",
+    "domain_name": "Echoes of the Deep Tides",
+    "region": "Fontaine",
+    "category": "weapon",
+    "series_name": "Pure Sacred Dewdrop",
+    "materials": [
+      "Dross of Pure Sacred Dewdrop",
+      "Sublimation of Pure Sacred Dewdrop",
+      "Spring of Pure Sacred Dewdrop",
+      "Essence of Pure Sacred Dewdrop"
+    ],
+    "schedule_days": ["Tuesday", "Friday", "Sunday"]
+  },
+  {
+    "id": "weapon_fontaine_pristine_sea",
+    "domain_name": "Echoes of the Deep Tides",
+    "region": "Fontaine",
+    "category": "weapon",
+    "series_name": "Pristine Sea",
+    "materials": [
+      "Broken Goblet of the Pristine Sea",
+      "Wine Goblet of the Pristine Sea",
+      "Silver Goblet of the Pristine Sea",
+      "Golden Goblet of the Pristine Sea"
+    ],
+    "schedule_days": ["Wednesday", "Saturday", "Sunday"]
+  },
+  {
+    "id": "weapon_natlan_blazing_sacrificial_heart",
+    "domain_name": "Ancient Watchtower",
+    "region": "Natlan",
+    "category": "weapon",
+    "series_name": "Blazing Sacrificial Heart",
+    "materials": [
+      "Blazing Sacrificial Heart's Terror",
+      "Blazing Sacrificial Heart's Hesitance",
+      "Blazing Sacrificial Heart's Resolve",
+      "Blazing Sacrificial Heart's Splendor"
+    ],
+    "schedule_days": ["Monday", "Thursday", "Sunday"]
+  },
+  {
+    "id": "weapon_natlan_delirious_decadence",
+    "domain_name": "Ancient Watchtower",
+    "region": "Natlan",
+    "category": "weapon",
+    "series_name": "Delirious Decadence",
+    "materials": [
+      "Delirious Decadence of the Sacred Lord",
+      "Delirious Desolation of the Sacred Lord",
+      "Delirious Demeanor of the Sacred Lord",
+      "Delirious Divinity of the Sacred Lord"
+    ],
+    "schedule_days": ["Tuesday", "Friday", "Sunday"]
+  },
+  {
+    "id": "weapon_natlan_night_wind_mystic_consideration",
+    "domain_name": "Ancient Watchtower",
+    "region": "Natlan",
+    "category": "weapon",
+    "series_name": "Night-Wind's Mystic Consideration",
+    "materials": [
+      "Night-Wind's Mystic Consideration",
+      "Night-Wind's Mystic Premonition",
+      "Night-Wind's Mystic Augury",
+      "Night-Wind's Mystic Revelation"
+    ],
+    "schedule_days": ["Wednesday", "Saturday", "Sunday"]
+  }
+]
