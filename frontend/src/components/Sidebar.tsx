@@ -10,17 +10,19 @@ import {
 } from "lucide-react";
 import type { WsConnectionState } from "../hooks/useWebSocket";
 import type {
+  ArtifactScanRequest,
   FarmingGoalCreate,
   FarmingGoalResponse,
   FarmingGoalUpdate,
   NotesResponse,
   PlannerCatalogResponse,
   PlannerTodayResponse,
+  ScannedArtifact,
   TimerCreate,
   TimerPreset,
   TimerResponse,
 } from "../types/api";
-import { ArtifactPlaceholderPanel } from "./ArtifactPlaceholderPanel";
+import { ArtifactPanel } from "./ArtifactPanel";
 import { PlannerPanel } from "./PlannerPanel";
 import { ResinPanel } from "./ResinPanel";
 import { TimersPanel } from "./TimersPanel";
@@ -49,6 +51,18 @@ interface SidebarProps {
   presets: TimerPreset[];
   onCreateTimer: (payload: TimerCreate) => Promise<void>;
   onDeleteTimer: (timerId: number) => Promise<void>;
+  artifacts: ScannedArtifact[];
+  selectedArtifact: ScannedArtifact | null;
+  artifactsLoading: boolean;
+  artifactScanning: boolean;
+  artifactExporting: boolean;
+  artifactError: string | null;
+  artifactHotkeyLabel: string;
+  onSelectArtifact: (artifactId: number) => void;
+  onScanArtifact: (payload?: ArtifactScanRequest) => Promise<ScannedArtifact | null>;
+  onDeleteArtifact: (artifactId: number) => Promise<void>;
+  onClearArtifactHistory: () => Promise<void>;
+  onExportArtifactsGood: () => Promise<void>;
   nowMs: number;
 }
 
@@ -80,6 +94,18 @@ export function Sidebar({
   presets,
   onCreateTimer,
   onDeleteTimer,
+  artifacts,
+  selectedArtifact,
+  artifactsLoading,
+  artifactScanning,
+  artifactExporting,
+  artifactError,
+  artifactHotkeyLabel,
+  onSelectArtifact,
+  onScanArtifact,
+  onDeleteArtifact,
+  onClearArtifactHistory,
+  onExportArtifactsGood,
   nowMs,
 }: SidebarProps) {
   if (collapsed) {
@@ -224,7 +250,22 @@ export function Sidebar({
           </div>
         )}
 
-        {activeTab === "artifacts" && <ArtifactPlaceholderPanel />}
+        {activeTab === "artifacts" && (
+          <ArtifactPanel
+            artifacts={artifacts}
+            selectedArtifact={selectedArtifact}
+            loading={artifactsLoading}
+            scanning={artifactScanning}
+            exporting={artifactExporting}
+            error={artifactError}
+            hotkeyLabel={artifactHotkeyLabel}
+            onSelectArtifact={onSelectArtifact}
+            onScanNow={onScanArtifact}
+            onDeleteArtifact={onDeleteArtifact}
+            onClearHistory={onClearArtifactHistory}
+            onExportGood={onExportArtifactsGood}
+          />
+        )}
 
         {activeTab === "timers" && (
           <TimersPanel

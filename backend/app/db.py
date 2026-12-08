@@ -32,6 +32,35 @@ CREATE TABLE IF NOT EXISTS respawn_timers (
     started_at TEXT NOT NULL,
     expires_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS scanned_artifacts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    set_name TEXT NOT NULL,
+    set_key TEXT NOT NULL,
+    slot TEXT NOT NULL CHECK (slot IN ('flower', 'plume', 'sands', 'goblet', 'circlet')),
+    slot_label TEXT NOT NULL,
+    rarity INTEGER NOT NULL DEFAULT 5 CHECK (rarity BETWEEN 1 AND 5),
+    level INTEGER NOT NULL DEFAULT 0 CHECK (level BETWEEN 0 AND 20),
+    main_stat_key TEXT NOT NULL,
+    main_stat_label TEXT NOT NULL,
+    main_stat_value REAL NOT NULL,
+    main_stat_is_percent INTEGER NOT NULL DEFAULT 1 CHECK (main_stat_is_percent IN (0, 1)),
+    substats_json TEXT NOT NULL,
+    cv REAL NOT NULL,
+    rv_percent REAL NOT NULL,
+    projected_min_cv REAL NOT NULL,
+    projected_max_cv REAL NOT NULL,
+    projected_avg_cv REAL NOT NULL,
+    projected_min_rv REAL NOT NULL,
+    projected_max_rv REAL NOT NULL,
+    top_characters_json TEXT NOT NULL,
+    source_mode TEXT NOT NULL DEFAULT 'ocr' CHECK (source_mode IN ('ocr', 'mock', 'fixture')),
+    raw_ocr_text TEXT NOT NULL DEFAULT '',
+    scanned_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_scanned_artifacts_scanned_at
+    ON scanned_artifacts (scanned_at DESC, id DESC);
 """
 
 

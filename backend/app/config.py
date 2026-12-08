@@ -5,7 +5,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from pydantic import SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -54,6 +54,18 @@ class Settings(BaseSettings):
         "http://localhost:5173,http://127.0.0.1:5173,"
         "http://localhost:4173,http://127.0.0.1:4173"
     )
+    ARTIFACT_HOTKEY: str = "F9"
+    ENABLE_HOTKEY: bool = True
+    MONITOR_INDEX: int = Field(default=1, ge=1)
+    ARTIFACTS_MOCK_FIXTURE: str = ""
+
+    @field_validator("ARTIFACT_HOTKEY", mode="before")
+    @classmethod
+    def _normalize_hotkey(cls, value: Any) -> str:
+        if value is None:
+            return "F9"
+        normalized = str(value).strip().upper()
+        return normalized or "F9"
 
     @field_validator(
         "HOYOLAB_LTUID",

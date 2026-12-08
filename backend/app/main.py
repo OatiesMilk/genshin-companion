@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
@@ -10,13 +11,17 @@ from app.config import Settings, get_settings
 from app.db import Database
 from app.routers import (
     WebSocketHub,
+    artifacts_router,
     health_router,
     notes_router,
     planner_router,
     timers_router,
     ws_router,
 )
+from app.routers.artifacts import run_hotkey_scan
+from app.services.hotkey import HotkeyListener
 from app.services.hoyolab import HoyolabService
+from app.services.ocr_scorer import ArtifactService, warm_ocr_engine
 
 
 def create_app(
@@ -24,6 +29,7 @@ def create_app(
     *,
     hoyolab_service: HoyolabService | None = None,
     ws_interval_seconds: float = 60.0,
+    enable_hotkey: bool | None = None,
 ) -> FastAPI:
     resolved_settings = settings or get_settings()
 
@@ -34,11 +40,44 @@ def create_app(
 
         ws_hub = WebSocketHub()
         notes_service = hoyolab_service or HoyolabService(resolved_settings)
+        artifact_service = ArtifactService(resolved_settings)
+        artifact_scan_lock = asyncio.Lock()
 
         application.state.settings = resolved_settings
         application.state.db = db
         application.state.ws_hub = ws_hub
         application.state.hoyolab_service = notes_service
+        application.state.artifact_service = artifact_service
+        application.state.artifact_scan_lock = artifact_scan_lock
+
+        should_enable_hotkey = (
+            enable_hotkey
+            if enable_hotkey is not None
+            else (resolved_settings.ENABLE_HOTKEY and "PYTEST_CURRENT_TEST" not in os.environ)
+        )
+        hotkey_listener: HotkeyListener | None = None
+        if should_enable_hotkey:
+            loop = asyncio.get_running_loop()
+
+            async def _on_hotkey() -> None:
+                await run_hotkey_scan(
+                    artifact_service=artifact_service,
+                    scan_lock=artifact_scan_lock,
+                    db=db,
+                    ws_hub=ws_hub,
+                )
+
+            hotkey_listener = HotkeyListener(
+                resolved_settings.ARTIFACT_HOTKEY,
+                _on_hotkey,
+                loop,
+            )
+            hotkey_listener.start()
+
+        application.state.hotkey_listener = hotkey_listener
+
+        # Pre-initialize and warm up RapidOCR before advertising server readiness
+        await asyncio.to_thread(warm_ocr_engine)
 
         ws_task = asyncio.create_task(
             ws_hub.run_periodic_loop(
@@ -50,6 +89,8 @@ def create_app(
         try:
             yield
         finally:
+            if hotkey_listener is not None:
+                hotkey_listener.stop()
             ws_task.cancel()
             with suppress(asyncio.CancelledError):
                 await ws_task
@@ -57,8 +98,8 @@ def create_app(
 
     application = FastAPI(
         title="Genshin Companion API",
-        version="0.1.0",
-        description="Passive, read-only dual-monitor companion backend (Milestone 1).",
+        version="0.2.0",
+        description="Passive, read-only dual-monitor companion backend (Milestones 1 & 2).",
         lifespan=lifespan,
     )
 
@@ -74,6 +115,7 @@ def create_app(
     application.include_router(notes_router)
     application.include_router(planner_router)
     application.include_router(timers_router)
+    application.include_router(artifacts_router)
     application.include_router(ws_router)
 
     return application

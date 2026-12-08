@@ -1,11 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import type { NotesResponse, WsEnvelope } from "../types/api";
+import type {
+  NotesResponse,
+  ScannedArtifact,
+  WsEnvelope,
+} from "../types/api";
 
 export type WsConnectionState = "live" | "reconnecting" | "offline";
 
 interface UseWebSocketOptions {
   onNotesUpdate: (notes: NotesResponse) => void;
   onServerError?: (detail: string) => void;
+  onArtifactScanned?: (artifact: ScannedArtifact) => void;
+  onArtifactError?: (detail: string) => void;
 }
 
 function resolveWsUrl(): string {
@@ -20,6 +26,8 @@ function resolveWsUrl(): string {
 export function useWebSocket({
   onNotesUpdate,
   onServerError,
+  onArtifactScanned,
+  onArtifactError,
 }: UseWebSocketOptions): {
   connectionState: WsConnectionState;
 } {
@@ -28,8 +36,12 @@ export function useWebSocket({
 
   const onNotesRef = useRef(onNotesUpdate);
   const onErrorRef = useRef(onServerError);
+  const onArtifactScannedRef = useRef(onArtifactScanned);
+  const onArtifactErrorRef = useRef(onArtifactError);
   onNotesRef.current = onNotesUpdate;
   onErrorRef.current = onServerError;
+  onArtifactScannedRef.current = onArtifactScanned;
+  onArtifactErrorRef.current = onArtifactError;
 
   useEffect(() => {
     let disposed = false;
@@ -79,6 +91,13 @@ export function useWebSocket({
           const parsed = JSON.parse(event.data) as WsEnvelope;
           if (parsed.type === "notes_update" && parsed.payload) {
             onNotesRef.current(parsed.payload);
+          } else if (parsed.type === "artifact_scanned" && parsed.payload) {
+            onArtifactScannedRef.current?.(parsed.payload);
+          } else if (
+            parsed.type === "artifact_error" &&
+            parsed.payload?.detail
+          ) {
+            onArtifactErrorRef.current?.(parsed.payload.detail);
           } else if (parsed.type === "error" && parsed.payload?.detail) {
             onErrorRef.current?.(parsed.payload.detail);
           }

@@ -7,6 +7,7 @@ import logging
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from app.config import Settings
+from app.schemas.artifacts import ArtifactScanResponse
 from app.schemas.notes import NotesResponse
 from app.services.hoyolab import HoyolabError, HoyolabService
 
@@ -49,6 +50,22 @@ class WebSocketHub:
             {
                 "type": "notes_update",
                 "payload": notes.model_dump(mode="json"),
+            }
+        )
+
+    async def broadcast_artifact_scanned(self, artifact: ArtifactScanResponse) -> None:
+        await self.broadcast_json(
+            {
+                "type": "artifact_scanned",
+                "payload": artifact.model_dump(mode="json"),
+            }
+        )
+
+    async def broadcast_artifact_error(self, detail: str) -> None:
+        await self.broadcast_json(
+            {
+                "type": "artifact_error",
+                "payload": {"detail": detail},
             }
         )
 

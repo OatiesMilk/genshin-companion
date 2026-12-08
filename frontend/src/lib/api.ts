@@ -1,11 +1,16 @@
 import type {
+  ArtifactConfigInfo,
+  ArtifactHistoryResponse,
+  ArtifactScanRequest,
   FarmingGoalCreate,
   FarmingGoalResponse,
   FarmingGoalUpdate,
+  GoodExportResponse,
   HealthResponse,
   NotesResponse,
   PlannerCatalogResponse,
   PlannerTodayResponse,
+  ScannedArtifact,
   TimerCreate,
   TimerPreset,
   TimerResponse,
@@ -124,5 +129,42 @@ export const api = {
     return request<void>(`/api/timers/${timerId}`, {
       method: "DELETE",
     });
+  },
+
+  scanArtifact(payload?: ArtifactScanRequest): Promise<ScannedArtifact> {
+    return request<ScannedArtifact>("/api/artifacts/scan", {
+      method: "POST",
+      body: JSON.stringify(payload ?? {}),
+    });
+  },
+
+  getArtifactHistory(limit = 50, offset = 0): Promise<ArtifactHistoryResponse> {
+    const params = new URLSearchParams({
+      limit: String(limit),
+      offset: String(offset),
+    });
+    return request<ArtifactHistoryResponse>(
+      `/api/artifacts/history?${params.toString()}`
+    );
+  },
+
+  deleteArtifact(artifactId: number): Promise<void> {
+    return request<void>(`/api/artifacts/history/${artifactId}`, {
+      method: "DELETE",
+    });
+  },
+
+  clearArtifactHistory(): Promise<void> {
+    return request<void>("/api/artifacts/history", {
+      method: "DELETE",
+    });
+  },
+
+  exportArtifactsGood(): Promise<GoodExportResponse> {
+    return request<GoodExportResponse>("/api/artifacts/export/good");
+  },
+
+  getArtifactConfig(): Promise<ArtifactConfigInfo> {
+    return request<ArtifactConfigInfo>("/api/artifacts/config");
   },
 };

@@ -159,10 +159,107 @@ export interface TimerPreset {
   region: string;
 }
 
+export type ArtifactSlot = "flower" | "plume" | "sands" | "goblet" | "circlet";
+
+export type RollTier = "low" | "mid" | "high" | "max";
+
+export type ArtifactSourceMode = "ocr" | "mock" | "fixture";
+
+export interface ArtifactSubstat {
+  key: string;
+  label: string;
+  value: number;
+  is_percent: boolean;
+  rv_percent: number;
+  estimated_rolls: number;
+  roll_tier: RollTier;
+}
+
+export interface CharacterBuildMatch {
+  name: string;
+  element: string;
+  score: number;
+  reasons: string[];
+}
+
+export interface ArtifactScanRequest {
+  image_base64?: string | null;
+  fixture_name?: string | null;
+}
+
+export interface ScannedArtifact {
+  id: number;
+  set: string;
+  set_key: string;
+  slot: ArtifactSlot;
+  slot_label: string;
+  rarity: number;
+  level: number;
+  main_stat: string;
+  main_stat_key: string;
+  main_stat_value: number;
+  main_stat_is_percent: boolean;
+  substats: ArtifactSubstat[];
+  cv: number;
+  rv_percent: number;
+  projected_min_cv: number;
+  projected_max_cv: number;
+  projected_avg_cv: number;
+  projected_min_rv: number;
+  projected_max_rv: number;
+  top_characters: CharacterBuildMatch[];
+  source_mode: ArtifactSourceMode;
+  scanned_at: string;
+}
+
+export interface ArtifactHistoryResponse {
+  items: ScannedArtifact[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface GoodSubstat {
+  key: string;
+  value: number;
+}
+
+export interface GoodArtifact {
+  setKey: string;
+  slotKey: ArtifactSlot;
+  level: number;
+  rarity: number;
+  mainStatKey: string;
+  location: string;
+  lock: boolean;
+  substats: GoodSubstat[];
+}
+
+export interface GoodExportResponse {
+  format: "GOOD";
+  version: 2;
+  source: "Genshin Companion";
+  artifacts: GoodArtifact[];
+}
+
+export interface ArtifactConfigInfo {
+  hotkey: string;
+  hotkey_enabled: boolean;
+  monitor_index: number;
+}
+
 export type WsEnvelope =
   | {
       type: "notes_update";
       payload: NotesResponse;
+    }
+  | {
+      type: "artifact_scanned";
+      payload: ScannedArtifact;
+    }
+  | {
+      type: "artifact_error";
+      payload: { detail: string };
     }
   | {
       type: "error";

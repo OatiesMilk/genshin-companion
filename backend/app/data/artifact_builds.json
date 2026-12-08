@@ -1,0 +1,491 @@
+[
+  {
+    "name": "Bennett",
+    "element": "Pyro",
+    "preferred_sets": ["Noblesse Oblige"],
+    "acceptable_sets": ["Emblem of Severed Fate", "Instructor", "The Exile"],
+    "preferred_main_stats": {
+      "sands": ["enerRech_", "hp_"],
+      "goblet": ["hp_", "pyro_dmg_"],
+      "circlet": ["heal_", "hp_"]
+    },
+    "substat_weights": {
+      "enerRech_": 1.0,
+      "hp_": 0.85,
+      "hp": 0.4,
+      "critRate_": 0.35,
+      "critDMG_": 0.3,
+      "eleMas": 0.25,
+      "atk_": 0.2
+    }
+  },
+  {
+    "name": "Fischl",
+    "element": "Electro",
+    "preferred_sets": ["Golden Troupe", "Thundering Fury"],
+    "acceptable_sets": ["Gilded Dreams", "Gladiator's Finale", "Shimenawa's Reminiscence"],
+    "preferred_main_stats": {
+      "sands": ["atk_", "eleMas"],
+      "goblet": ["electro_dmg_", "atk_"],
+      "circlet": ["critRate_", "critDMG_"]
+    },
+    "substat_weights": {
+      "critRate_": 1.0,
+      "critDMG_": 1.0,
+      "atk_": 0.8,
+      "eleMas": 0.65,
+      "enerRech_": 0.45,
+      "atk": 0.25
+    }
+  },
+  {
+    "name": "Venti",
+    "element": "Anemo",
+    "preferred_sets": ["Viridescent Venerer"],
+    "acceptable_sets": ["Emblem of Severed Fate", "Noblesse Oblige", "Wanderer's Troupe"],
+    "preferred_main_stats": {
+      "sands": ["eleMas", "enerRech_", "atk_"],
+      "goblet": ["eleMas", "anemo_dmg_"],
+      "circlet": ["eleMas", "critRate_", "critDMG_"]
+    },
+    "substat_weights": {
+      "eleMas": 1.0,
+      "enerRech_": 0.85,
+      "critRate_": 0.6,
+      "critDMG_": 0.6,
+      "atk_": 0.5
+    }
+  },
+  {
+    "name": "Yelan",
+    "element": "Hydro",
+    "preferred_sets": ["Emblem of Severed Fate"],
+    "acceptable_sets": ["Tenacity of the Millelith", "Heart of Depth", "Nymph's Dream", "Noblesse Oblige"],
+    "preferred_main_stats": {
+      "sands": ["hp_", "enerRech_"],
+      "goblet": ["hydro_dmg_", "hp_"],
+      "circlet": ["critRate_", "critDMG_", "hp_"]
+    },
+    "substat_weights": {
+      "critRate_": 1.0,
+      "critDMG_": 1.0,
+      "enerRech_": 0.85,
+      "hp_": 0.85,
+      "hp": 0.3,
+      "eleMas": 0.2
+    }
+  },
+  {
+    "name": "Hu Tao",
+    "element": "Pyro",
+    "preferred_sets": ["Crimson Witch of Flames", "Marechaussee Hunter", "Shimenawa's Reminiscence"],
+    "acceptable_sets": ["Gilded Dreams", "Wanderer's Troupe"],
+    "preferred_main_stats": {
+      "sands": ["eleMas", "hp_"],
+      "goblet": ["pyro_dmg_", "hp_"],
+      "circlet": ["critRate_", "critDMG_"]
+    },
+    "substat_weights": {
+      "critRate_": 1.0,
+      "critDMG_": 1.0,
+      "eleMas": 0.85,
+      "hp_": 0.8,
+      "atk_": 0.35,
+      "hp": 0.25
+    }
+  },
+  {
+    "name": "Zhongli",
+    "element": "Geo",
+    "preferred_sets": ["Tenacity of the Millelith", "Archaic Petra"],
+    "acceptable_sets": ["Noblesse Oblige", "Scroll of the Hero of Cinder City"],
+    "preferred_main_stats": {
+      "sands": ["hp_", "enerRech_"],
+      "goblet": ["hp_", "geo_dmg_"],
+      "circlet": ["hp_", "critRate_"]
+    },
+    "substat_weights": {
+      "hp_": 1.0,
+      "hp": 0.5,
+      "enerRech_": 0.65,
+      "critRate_": 0.6,
+      "critDMG_": 0.5,
+      "atk_": 0.2
+    }
+  },
+  {
+    "name": "Yoimiya",
+    "element": "Pyro",
+    "preferred_sets": ["Shimenawa's Reminiscence", "Crimson Witch of Flames"],
+    "acceptable_sets": ["Echoes of an Offering", "Marechaussee Hunter", "Gladiator's Finale"],
+    "preferred_main_stats": {
+      "sands": ["atk_", "eleMas"],
+      "goblet": ["pyro_dmg_", "atk_"],
+      "circlet": ["critRate_", "critDMG_"]
+    },
+    "substat_weights": {
+      "critRate_": 1.0,
+      "critDMG_": 1.0,
+      "atk_": 0.8,
+      "eleMas": 0.65,
+      "atk": 0.25
+    }
+  },
+  {
+    "name": "Kamisato Ayaka",
+    "element": "Cryo",
+    "preferred_sets": ["Blizzard Strayer"],
+    "acceptable_sets": ["Marechaussee Hunter", "Emblem of Severed Fate", "Noblesse Oblige"],
+    "preferred_main_stats": {
+      "sands": ["atk_", "enerRech_"],
+      "goblet": ["cryo_dmg_", "atk_"],
+      "circlet": ["critDMG_", "critRate_", "atk_"]
+    },
+    "substat_weights": {
+      "critDMG_": 1.0,
+      "critRate_": 0.85,
+      "atk_": 0.85,
+      "enerRech_": 0.75,
+      "atk": 0.25
+    }
+  },
+  {
+    "name": "Raiden Shogun",
+    "element": "Electro",
+    "preferred_sets": ["Emblem of Severed Fate"],
+    "acceptable_sets": ["Gilded Dreams", "Flower of Paradise Lost", "Noblesse Oblige"],
+    "preferred_main_stats": {
+      "sands": ["enerRech_", "atk_"],
+      "goblet": ["electro_dmg_", "atk_"],
+      "circlet": ["critRate_", "critDMG_"]
+    },
+    "substat_weights": {
+      "critRate_": 1.0,
+      "critDMG_": 1.0,
+      "enerRech_": 0.9,
+      "atk_": 0.75,
+      "atk": 0.25,
+      "eleMas": 0.25
+    }
+  },
+  {
+    "name": "Cyno",
+    "element": "Electro",
+    "preferred_sets": ["Thundering Fury", "Gilded Dreams"],
+    "acceptable_sets": ["Gladiator's Finale", "Marechaussee Hunter"],
+    "preferred_main_stats": {
+      "sands": ["eleMas", "atk_"],
+      "goblet": ["electro_dmg_", "eleMas"],
+      "circlet": ["critRate_", "critDMG_"]
+    },
+    "substat_weights": {
+      "critRate_": 1.0,
+      "critDMG_": 1.0,
+      "eleMas": 0.85,
+      "enerRech_": 0.7,
+      "atk_": 0.6
+    }
+  },
+  {
+    "name": "Nahida",
+    "element": "Dendro",
+    "preferred_sets": ["Deepwood Memories", "Gilded Dreams"],
+    "acceptable_sets": ["Golden Troupe", "Wanderer's Troupe"],
+    "preferred_main_stats": {
+      "sands": ["eleMas", "enerRech_"],
+      "goblet": ["eleMas", "dendro_dmg_"],
+      "circlet": ["eleMas", "critRate_", "critDMG_"]
+    },
+    "substat_weights": {
+      "eleMas": 1.0,
+      "critRate_": 0.85,
+      "critDMG_": 0.85,
+      "enerRech_": 0.55,
+      "atk_": 0.3
+    }
+  },
+  {
+    "name": "Nilou",
+    "element": "Hydro",
+    "preferred_sets": ["Tenacity of the Millelith", "Vourukasha's Glow"],
+    "acceptable_sets": ["Flower of Paradise Lost", "Gilded Dreams"],
+    "preferred_main_stats": {
+      "sands": ["hp_", "eleMas"],
+      "goblet": ["hp_", "eleMas"],
+      "circlet": ["hp_", "eleMas"]
+    },
+    "substat_weights": {
+      "hp_": 1.0,
+      "hp": 0.65,
+      "eleMas": 0.85,
+      "enerRech_": 0.45
+    }
+  },
+  {
+    "name": "Neuvillette",
+    "element": "Hydro",
+    "preferred_sets": ["Marechaussee Hunter"],
+    "acceptable_sets": ["Heart of Depth", "Wanderer's Troupe", "Nymph's Dream"],
+    "preferred_main_stats": {
+      "sands": ["hp_", "enerRech_"],
+      "goblet": ["hydro_dmg_", "hp_"],
+      "circlet": ["critDMG_", "critRate_", "hp_"]
+    },
+    "substat_weights": {
+      "critDMG_": 1.0,
+      "critRate_": 0.95,
+      "hp_": 0.9,
+      "enerRech_": 0.6,
+      "hp": 0.35
+    }
+  },
+  {
+    "name": "Furina",
+    "element": "Hydro",
+    "preferred_sets": ["Golden Troupe"],
+    "acceptable_sets": ["Tenacity of the Millelith", "Marechaussee Hunter", "Heart of Depth"],
+    "preferred_main_stats": {
+      "sands": ["hp_", "enerRech_"],
+      "goblet": ["hp_", "hydro_dmg_"],
+      "circlet": ["critRate_", "critDMG_", "hp_"]
+    },
+    "substat_weights": {
+      "critRate_": 1.0,
+      "critDMG_": 1.0,
+      "hp_": 0.9,
+      "enerRech_": 0.85,
+      "hp": 0.35
+    }
+  },
+  {
+    "name": "Wriothesley",
+    "element": "Cryo",
+    "preferred_sets": ["Marechaussee Hunter"],
+    "acceptable_sets": ["Blizzard Strayer", "Shimenawa's Reminiscence"],
+    "preferred_main_stats": {
+      "sands": ["atk_", "eleMas"],
+      "goblet": ["cryo_dmg_", "atk_"],
+      "circlet": ["critDMG_", "critRate_"]
+    },
+    "substat_weights": {
+      "critDMG_": 1.0,
+      "critRate_": 0.9,
+      "atk_": 0.8,
+      "eleMas": 0.6,
+      "enerRech_": 0.35
+    }
+  },
+  {
+    "name": "Mavuika",
+    "element": "Pyro",
+    "preferred_sets": ["Obsidian Codex", "Scroll of the Hero of Cinder City"],
+    "acceptable_sets": ["Golden Troupe", "Crimson Witch of Flames", "Marechaussee Hunter"],
+    "preferred_main_stats": {
+      "sands": ["atk_", "eleMas"],
+      "goblet": ["pyro_dmg_", "atk_"],
+      "circlet": ["critDMG_", "critRate_"]
+    },
+    "substat_weights": {
+      "critDMG_": 1.0,
+      "critRate_": 0.95,
+      "atk_": 0.85,
+      "eleMas": 0.75,
+      "atk": 0.25
+    }
+  },
+  {
+    "name": "Xilonen",
+    "element": "Geo",
+    "preferred_sets": ["Scroll of the Hero of Cinder City"],
+    "acceptable_sets": ["Archaic Petra", "Husk of Opulent Dreams", "Noblesse Oblige"],
+    "preferred_main_stats": {
+      "sands": ["def_", "enerRech_"],
+      "goblet": ["def_", "geo_dmg_"],
+      "circlet": ["heal_", "def_", "critRate_"]
+    },
+    "substat_weights": {
+      "def_": 1.0,
+      "enerRech_": 0.9,
+      "critRate_": 0.55,
+      "def": 0.45,
+      "critDMG_": 0.3
+    }
+  },
+  {
+    "name": "Chasca",
+    "element": "Anemo",
+    "preferred_sets": ["Obsidian Codex"],
+    "acceptable_sets": ["Viridescent Venerer", "Marechaussee Hunter", "Shimenawa's Reminiscence"],
+    "preferred_main_stats": {
+      "sands": ["atk_", "eleMas"],
+      "goblet": ["atk_", "anemo_dmg_"],
+      "circlet": ["critDMG_", "critRate_"]
+    },
+    "substat_weights": {
+      "critDMG_": 1.0,
+      "critRate_": 0.9,
+      "atk_": 0.9,
+      "eleMas": 0.55,
+      "enerRech_": 0.4
+    }
+  },
+  {
+    "name": "Kaedehara Kazuha",
+    "element": "Anemo",
+    "preferred_sets": ["Viridescent Venerer"],
+    "acceptable_sets": ["Gilded Dreams", "Instructor"],
+    "preferred_main_stats": {
+      "sands": ["eleMas", "enerRech_"],
+      "goblet": ["eleMas", "anemo_dmg_"],
+      "circlet": ["eleMas", "critRate_"]
+    },
+    "substat_weights": {
+      "eleMas": 1.0,
+      "enerRech_": 0.9,
+      "critRate_": 0.45,
+      "atk_": 0.3
+    }
+  },
+  {
+    "name": "Xiangling",
+    "element": "Pyro",
+    "preferred_sets": ["Emblem of Severed Fate"],
+    "acceptable_sets": ["Crimson Witch of Flames", "Gilded Dreams"],
+    "preferred_main_stats": {
+      "sands": ["enerRech_", "eleMas", "atk_"],
+      "goblet": ["pyro_dmg_", "atk_"],
+      "circlet": ["critRate_", "critDMG_"]
+    },
+    "substat_weights": {
+      "critRate_": 1.0,
+      "critDMG_": 1.0,
+      "enerRech_": 0.95,
+      "eleMas": 0.8,
+      "atk_": 0.7
+    }
+  },
+  {
+    "name": "Xingqiu",
+    "element": "Hydro",
+    "preferred_sets": ["Emblem of Severed Fate"],
+    "acceptable_sets": ["Noblesse Oblige", "Heart of Depth"],
+    "preferred_main_stats": {
+      "sands": ["atk_", "enerRech_"],
+      "goblet": ["hydro_dmg_", "atk_"],
+      "circlet": ["critRate_", "critDMG_"]
+    },
+    "substat_weights": {
+      "critRate_": 1.0,
+      "critDMG_": 1.0,
+      "enerRech_": 0.9,
+      "atk_": 0.75
+    }
+  },
+  {
+    "name": "Sangonomiya Kokomi",
+    "element": "Hydro",
+    "preferred_sets": ["Ocean-Hued Clam", "Tenacity of the Millelith"],
+    "acceptable_sets": ["Maiden Beloved", "Song of Days Past", "Flower of Paradise Lost"],
+    "preferred_main_stats": {
+      "sands": ["hp_", "enerRech_", "eleMas"],
+      "goblet": ["hp_", "hydro_dmg_", "eleMas"],
+      "circlet": ["heal_", "hp_"]
+    },
+    "substat_weights": {
+      "hp_": 1.0,
+      "enerRech_": 0.9,
+      "hp": 0.55,
+      "eleMas": 0.45,
+      "atk_": 0.2
+    }
+  },
+  {
+    "name": "Alhaitham",
+    "element": "Dendro",
+    "preferred_sets": ["Gilded Dreams", "Deepwood Memories"],
+    "acceptable_sets": ["Marechaussee Hunter", "Wanderer's Troupe"],
+    "preferred_main_stats": {
+      "sands": ["eleMas", "atk_"],
+      "goblet": ["dendro_dmg_", "eleMas"],
+      "circlet": ["critRate_", "critDMG_"]
+    },
+    "substat_weights": {
+      "critRate_": 1.0,
+      "critDMG_": 1.0,
+      "eleMas": 0.9,
+      "enerRech_": 0.65,
+      "atk_": 0.55
+    }
+  },
+  {
+    "name": "Arlecchino",
+    "element": "Pyro",
+    "preferred_sets": ["Fragment of Harmonic Whimsy", "Gladiator's Finale"],
+    "acceptable_sets": ["Shimenawa's Reminiscence", "Crimson Witch of Flames"],
+    "preferred_main_stats": {
+      "sands": ["atk_", "eleMas"],
+      "goblet": ["pyro_dmg_", "atk_"],
+      "circlet": ["critRate_", "critDMG_"]
+    },
+    "substat_weights": {
+      "critRate_": 1.0,
+      "critDMG_": 1.0,
+      "atk_": 0.85,
+      "eleMas": 0.65,
+      "atk": 0.25
+    }
+  },
+  {
+    "name": "Navia",
+    "element": "Geo",
+    "preferred_sets": ["Nighttime Whispers in the Echoing Woods"],
+    "acceptable_sets": ["Golden Troupe", "Marechaussee Hunter", "Archaic Petra"],
+    "preferred_main_stats": {
+      "sands": ["atk_", "enerRech_"],
+      "goblet": ["geo_dmg_", "atk_"],
+      "circlet": ["critRate_", "critDMG_"]
+    },
+    "substat_weights": {
+      "critRate_": 1.0,
+      "critDMG_": 1.0,
+      "atk_": 0.85,
+      "enerRech_": 0.6,
+      "atk": 0.25
+    }
+  },
+  {
+    "name": "Kuki Shinobu",
+    "element": "Electro",
+    "preferred_sets": ["Flower of Paradise Lost", "Gilded Dreams"],
+    "acceptable_sets": ["Tenacity of the Millelith", "Deepwood Memories"],
+    "preferred_main_stats": {
+      "sands": ["eleMas", "hp_"],
+      "goblet": ["eleMas", "hp_"],
+      "circlet": ["eleMas", "heal_", "hp_"]
+    },
+    "substat_weights": {
+      "eleMas": 1.0,
+      "hp_": 0.75,
+      "hp": 0.35,
+      "enerRech_": 0.4
+    }
+  },
+  {
+    "name": "Clorinde",
+    "element": "Electro",
+    "preferred_sets": ["Fragment of Harmonic Whimsy", "Thundering Fury"],
+    "acceptable_sets": ["Gladiator's Finale", "Marechaussee Hunter"],
+    "preferred_main_stats": {
+      "sands": ["atk_", "eleMas"],
+      "goblet": ["electro_dmg_", "atk_"],
+      "circlet": ["critDMG_", "critRate_"]
+    },
+    "substat_weights": {
+      "critDMG_": 1.0,
+      "critRate_": 0.95,
+      "atk_": 0.85,
+      "eleMas": 0.55,
+      "atk": 0.25
+    }
+  }
+]

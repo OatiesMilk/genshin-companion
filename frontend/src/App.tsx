@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MapPlaceholder } from "./components/MapPlaceholder";
 import { Sidebar, type SidebarTab } from "./components/Sidebar";
+import { useArtifacts } from "./hooks/useArtifacts";
 import { useIntervalTick } from "./hooks/useIntervalTick";
 import { useWebSocket } from "./hooks/useWebSocket";
 import { api } from "./lib/api";
@@ -51,9 +52,28 @@ export function App() {
     setNotesLoading(false);
   }, []);
 
+  const {
+    artifacts,
+    selectedArtifact,
+    loading: artifactsLoading,
+    scanning: artifactScanning,
+    exporting: artifactExporting,
+    error: artifactError,
+    hotkeyLabel: artifactHotkeyLabel,
+    setSelectedId: setSelectedArtifactId,
+    scanNow: handleScanArtifact,
+    deleteItem: handleDeleteArtifact,
+    clearHistory: handleClearArtifactHistory,
+    exportGood: handleExportArtifactsGood,
+    handleWsArtifact,
+    handleWsArtifactError,
+  } = useArtifacts();
+
   const { connectionState } = useWebSocket({
     onNotesUpdate: handleNotesUpdate,
     onServerError: handleWsServerError,
+    onArtifactScanned: handleWsArtifact,
+    onArtifactError: handleWsArtifactError,
   });
 
   const loadPlannerState = useCallback(async () => {
@@ -233,6 +253,18 @@ export function App() {
         presets={presets}
         onCreateTimer={handleCreateTimer}
         onDeleteTimer={handleDeleteTimer}
+        artifacts={artifacts}
+        selectedArtifact={selectedArtifact}
+        artifactsLoading={artifactsLoading}
+        artifactScanning={artifactScanning}
+        artifactExporting={artifactExporting}
+        artifactError={artifactError}
+        artifactHotkeyLabel={artifactHotkeyLabel}
+        onSelectArtifact={setSelectedArtifactId}
+        onScanArtifact={handleScanArtifact}
+        onDeleteArtifact={handleDeleteArtifact}
+        onClearArtifactHistory={handleClearArtifactHistory}
+        onExportArtifactsGood={handleExportArtifactsGood}
         nowMs={nowMs}
       />
     </main>
