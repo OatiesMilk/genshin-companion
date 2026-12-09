@@ -358,13 +358,16 @@ class ReferenceMap:
             if candidate.is_file():
                 loaded = cv2.imread(str(candidate), cv2.IMREAD_COLOR)
                 if loaded is not None and loaded.size > 0:
-                    # High-res real Teyvat map (>=2048px): keep 4K detail & 112-unit span
-                    if max(loaded.shape[:2]) >= 2048:
+                    # High-res real Teyvat map (>=2048px): keep up to 6K detail & 2K coarse search
+                    max_side = max(loaded.shape[:2])
+                    if max_side >= 2048:
+                        target_dim = min(6144, max_side)
+                        coarse_scale = min(0.5, 2048.0 / float(target_dim))
                         return cls.from_bgr(
                             loaded,
-                            max_dim=4096,
+                            max_dim=target_dim,
                             minimap_world_span=112.0,
-                            coarse_scale=0.5,
+                            coarse_scale=coarse_scale,
                         )
                     return cls.from_bgr(loaded)
             if not settings.MOCK_MODE:
@@ -511,15 +514,55 @@ def _orb_verify_patch(
     return min(1.0, len(good) / 16.0)
 
 
+def _build_camera_cone_mask(minimap_bgr: np.ndarray) -> np.ndarray:
+    """Detect and mask only the translucent radial cyan camera-FOV cone near minimap center.
+
+    Restricts masking strictly to the inner radial band (10%..36% of diameter) and the
+    dominant angular wedge (+/-42 deg) so outer-ring lakes and oceans stay unmasked.
+    """
+    h, w = minimap_bgr.shape[:2]
+    cy, cx = h / 2.0, w / 2.0
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    dx = xx - cx
+    dy = yy - cy
+    rr = np.hypot(dx, dy)
+
+    inner_r = 0.10 * h
+    outer_r = 0.36 * h
+    in_band = (rr >= inner_r) & (rr <= outer_r)
+
+    hsv = cv2.cvtColor(minimap_bgr, cv2.COLOR_BGR2HSV)
+    cyan_cone = (
+        in_band
+        & (hsv[:, :, 0] >= 88)
+        & (hsv[:, :, 0] <= 114)
+        & (hsv[:, :, 1] >= 65)
+        & (hsv[:, :, 2] >= 155)
+    )
+    if int(np.count_nonzero(cyan_cone)) < 24:
+        return np.zeros((h, w), dtype=np.uint8)
+
+    angles = np.arctan2(dy[cyan_cone], dx[cyan_cone])
+    mean_angle = float(np.arctan2(np.mean(np.sin(angles)), np.mean(np.cos(angles))))
+    all_angles = np.arctan2(dy, dx)
+    ang_diff = np.abs(np.arctan2(np.sin(all_angles - mean_angle), np.cos(all_angles - mean_angle)))
+
+    wedge = in_band & (ang_diff <= math.radians(42.0))
+    mask = (wedge & cyan_cone).astype(np.uint8) * 255
+    return cv2.dilate(mask, np.ones((5, 5), np.uint8), iterations=1)
+
+
 def _build_ui_icon_free_mask(minimap_bgr: np.ndarray, base_ring_mask: np.ndarray) -> np.ndarray:
-    """Exclude dark shop-icon circles and bright white UI overlays from minimap matching."""
+    """Exclude dark shop-icon circles, bright white UI strokes, and radial camera-FOV cone."""
     hsv = cv2.cvtColor(minimap_bgr, cv2.COLOR_BGR2HSV)
     ui_pixels = ((hsv[:, :, 2] < 65) | ((hsv[:, :, 1] < 30) & (hsv[:, :, 2] > 220))).astype(
         np.uint8
     ) * 255
     ui_pixels = cv2.dilate(ui_pixels, np.ones((5, 5), np.uint8), iterations=1)
-    combined = cv2.bitwise_and(base_ring_mask, 255 - ui_pixels)
-    # Keep base ring mask if icon masking removed too much area
+    cone_pixels = _build_camera_cone_mask(minimap_bgr)
+    excluded = cv2.bitwise_or(ui_pixels, cone_pixels)
+    combined = cv2.bitwise_and(base_ring_mask, 255 - excluded)
+    # Keep base ring mask if icon/cone masking removed too much area
     if int(np.count_nonzero(combined)) < int(np.count_nonzero(base_ring_mask) * 0.25):
         return base_ring_mask
     return combined
@@ -614,18 +657,25 @@ def match_minimap_to_world(
     # 1. Fast local ROI refinement around previous tracked coordinate
     if prev_world_pos is not None:
         prev_px, prev_py = reference_map.world_to_atlas_px(*prev_world_pos)
-        local_half = 144 if use_blur else 112
+        res_ratio = reference_map.width / 4096.0
+        local_half = max(96, int(round(144 * res_ratio))) if use_blur else 112
         local_accept = 0.50 if use_blur else 0.72
-        wx, wy, score = _refine_in_roi(prev_px, prev_py, roi_half=local_half)
+        wx, wy, score = _refine_in_roi(
+            prev_px,
+            prev_py,
+            roi_half=local_half,
+            use_icon_mask=use_blur,
+        )
         if score >= local_accept:
             return wx, wy, score
 
         # 1b. City-zoom fallback: Genshin zooms the minimap ~2x in cities & adds shop icons
         if use_blur:
+            city_half = max(48, int(round(56 * res_ratio)))
             cwx, cwy, cscore = _refine_in_roi(
                 prev_px,
                 prev_py,
-                roi_half=56,
+                roi_half=city_half,
                 search_scales=(0.38, 0.44, 0.52),
                 use_icon_mask=True,
             )

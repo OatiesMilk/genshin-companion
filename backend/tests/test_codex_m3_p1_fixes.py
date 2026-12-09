@@ -257,3 +257,32 @@ async def test_blank_frames_rejected_and_recover_even_when_confidence_threshold_
     assert st_rec.last_position is not None
     assert st_rec.last_position.stale is False
     assert st_rec.last_position.confidence > 0.0
+
+
+def test_camera_cone_mask_excludes_inner_cyan_wedge_but_preserves_outer_lake() -> None:
+    canvas = np.full((256, 256, 3), (60, 110, 70), dtype=np.uint8)
+    # Paint a bright cyan camera-FOV wedge to the North-East inside inner radial band (r=30..80)
+    cone_pts = np.array([[128, 128], [160, 62], [194, 96]], dtype=np.int32)
+    cv2.fillPoly(canvas, [cone_pts], (240, 220, 90))  # bright cyan in BGR
+    # Paint a deep-teal lake in the outer ring to the South-West (r > 95)
+    cv2.circle(canvas, (52, 200), 22, (130, 105, 45), -1)
+
+    cone_mask = minimap_cv._build_camera_cone_mask(canvas)
+    # Inner cyan cone pixel should be masked (255)
+    assert cone_mask[92, 160] == 255
+    # Outer lake pixel must remain unmasked (0)
+    assert cone_mask[200, 52] == 0
+
+
+def test_reference_map_6k_keeps_coarse_bounded_at_2k() -> None:
+    dummy_6k = np.full((6144, 6144, 3), 80, dtype=np.uint8)
+    ref = ReferenceMap.from_bgr(
+        dummy_6k,
+        max_dim=6144,
+        minimap_world_span=112.0,
+        coarse_scale=2048.0 / 6144.0,
+    )
+    assert ref.width == 6144
+    assert ref.height == 6144
+    assert 2040 <= ref.coarse_bgr.shape[1] <= 2056
+    assert 2040 <= ref.coarse_bgr.shape[0] <= 2056
