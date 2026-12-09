@@ -21,6 +21,8 @@ export const TEYVAT_REGIONS = [
   "Sumeru",
   "Fontaine",
   "Natlan",
+  "Nod-Krai",
+  "Snezhnaya",
 ] as const;
 
 export function clampWorldCoord(value: number): number {
@@ -94,11 +96,14 @@ export function filterMapPins(
 }
 
 export function inferRegionFromWorld(x: number, y: number): string {
-  if (x >= 1800 && y <= -800) return "Inazuma";
-  if (x >= 150 && y >= 550) return "Mondstadt";
-  if (x >= -1300 && x < 1100 && y >= -1200 && y < 700) return "Liyue";
-  if (x < -900 && y >= 450 && x >= -2700) return "Fontaine";
-  if (x < -800 && y < 450 && x >= -2800) return "Sumeru";
-  if (x < -2500) return "Natlan";
+  // Calibrated to HoYoLAB detail_v2 2026 Teyvat map (incl. Natlan, Nod-Krai & Snezhnaya)
+  if (y >= 1500 && x >= -1600 && x <= 1400) return "Snezhnaya";
+  if (x >= 1800 && y <= -1350) return "Inazuma";
+  if (x >= 1600 && y >= -420 && y <= 650) return "Mondstadt";
+  if (x >= 880 && x < 2350 && y >= -1350 && y < 350) return "Liyue";
+  if (x >= -300 && x < 880 && y >= -420 && y < 1500) return "Fontaine";
+  if (x >= -2400 && x < -900 && y >= -380 && y < 1550) return "Nod-Krai";
+  if (x >= -850 && x <= 1150 && y >= -2200 && y < -420) return "Sumeru";
+  if (x < -800 && y >= -2300 && y < -380) return "Natlan";
   return "Teyvat";
 }

@@ -78,13 +78,15 @@ describe("M3 acceptance: coordinate projection & region invariants", () => {
   });
 
   it("infers all six Teyvat regions and central fallback from world coords", () => {
-    expect(inferRegionFromWorld(920, 1180)).toBe("Mondstadt");
-    expect(inferRegionFromWorld(200, -400)).toBe("Liyue");
-    expect(inferRegionFromWorld(2200, -1400)).toBe("Inazuma");
-    expect(inferRegionFromWorld(-1500, -600)).toBe("Sumeru");
-    expect(inferRegionFromWorld(-1600, 1100)).toBe("Fontaine");
-    expect(inferRegionFromWorld(-3100, 200)).toBe("Natlan");
-    expect(inferRegionFromWorld(1500, 200)).toBe("Teyvat");
+    expect(inferRegionFromWorld(2044, -26)).toBe("Mondstadt");
+    expect(inferRegionFromWorld(1523, -577)).toBe("Liyue");
+    expect(inferRegionFromWorld(2818, -2219)).toBe("Inazuma");
+    expect(inferRegionFromWorld(224, -1185)).toBe("Sumeru");
+    expect(inferRegionFromWorld(318, 385)).toBe("Fontaine");
+    expect(inferRegionFromWorld(-1761, -1272)).toBe("Natlan");
+    expect(inferRegionFromWorld(-1644, 497)).toBe("Nod-Krai");
+    expect(inferRegionFromWorld(-240, 2395)).toBe("Snezhnaya");
+    expect(inferRegionFromWorld(3600, 3600)).toBe("Teyvat");
   });
 });
 
