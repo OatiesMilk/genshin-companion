@@ -511,6 +511,20 @@ def _orb_verify_patch(
     return min(1.0, len(good) / 16.0)
 
 
+def _build_ui_icon_free_mask(minimap_bgr: np.ndarray, base_ring_mask: np.ndarray) -> np.ndarray:
+    """Exclude dark shop-icon circles and bright white UI overlays from minimap matching."""
+    hsv = cv2.cvtColor(minimap_bgr, cv2.COLOR_BGR2HSV)
+    ui_pixels = ((hsv[:, :, 2] < 65) | ((hsv[:, :, 1] < 30) & (hsv[:, :, 2] > 220))).astype(
+        np.uint8
+    ) * 255
+    ui_pixels = cv2.dilate(ui_pixels, np.ones((5, 5), np.uint8), iterations=1)
+    combined = cv2.bitwise_and(base_ring_mask, 255 - ui_pixels)
+    # Keep base ring mask if icon masking removed too much area
+    if int(np.count_nonzero(combined)) < int(np.count_nonzero(base_ring_mask) * 0.25):
+        return base_ring_mask
+    return combined
+
+
 def match_minimap_to_world(
     minimap_bgr: np.ndarray,
     reference_map: ReferenceMap,
@@ -541,11 +555,15 @@ def match_minimap_to_world(
     # Light 3x3 blur on high-res real maps suppresses sharp minimap UI icons (shops/quests)
     use_blur = reference_map.width >= 2048
     bgr_match = cv2.GaussianBlur(bgr, (3, 3), 0) if use_blur else bgr
+    icon_free_mask_256 = _build_ui_icon_free_mask(bgr, mask_256) if use_blur else mask_256
 
     def _refine_in_roi(
         center_px: float,
         center_py: float,
         roi_half: int,
+        *,
+        search_scales: tuple[float, ...] = scales,
+        use_icon_mask: bool = False,
     ) -> tuple[float, float, float]:
         x0 = max(0, int(round(center_px - roi_half)))
         y0 = max(0, int(round(center_py - roi_half)))
@@ -555,17 +573,20 @@ def match_minimap_to_world(
         if use_blur and roi_bgr.size > 0:
             roi_bgr = cv2.GaussianBlur(roi_bgr, (3, 3), 0)
 
+        active_mask = icon_free_mask_256 if use_icon_mask else mask_256
         best_score = 0.0
         best_cx = center_px
         best_cy = center_py
         best_tpl_size = base_tpl
 
-        for scale in scales:
+        for scale in search_scales:
             tpl_size = max(16, int(round(base_tpl * scale)))
             if roi_bgr.shape[0] < tpl_size or roi_bgr.shape[1] < tpl_size:
                 continue
             tpl_bgr = cv2.resize(bgr_match, (tpl_size, tpl_size), interpolation=cv2.INTER_AREA)
-            tpl_mask = cv2.resize(mask_256, (tpl_size, tpl_size), interpolation=cv2.INTER_NEAREST)
+            tpl_mask = cv2.resize(
+                active_mask, (tpl_size, tpl_size), interpolation=cv2.INTER_NEAREST
+            )
             score, loc_x, loc_y = _run_masked_template_match(roi_bgr, tpl_bgr, tpl_mask)
             if score > best_score:
                 best_score = score
@@ -598,6 +619,19 @@ def match_minimap_to_world(
         wx, wy, score = _refine_in_roi(prev_px, prev_py, roi_half=local_half)
         if score >= local_accept:
             return wx, wy, score
+
+        # 1b. City-zoom fallback: Genshin zooms the minimap ~2x in cities & adds shop icons
+        if use_blur:
+            cwx, cwy, cscore = _refine_in_roi(
+                prev_px,
+                prev_py,
+                roi_half=56,
+                search_scales=(0.38, 0.44, 0.52),
+                use_icon_mask=True,
+            )
+            if cscore >= 0.35:
+                # Calibrate city-zoom confidence into [0.58, 0.85] so tracker stays locked in cities
+                return cwx, cwy, min(0.85, max(0.58, cscore + 0.22))
 
     # 2. Coarse pass across downsampled BGR atlas -> refine top-6 peaks at full resolution
     coarse_base = max(12, int(round(base_tpl * reference_map.coarse_scale)))
