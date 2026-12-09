@@ -17,6 +17,10 @@ import type {
   TimerResponse,
 } from "../types/api";
 import {
+  formatGroupedNodeCount,
+  isGroupedMaterialTimer,
+} from "../lib/m4Helpers";
+import {
   formatDurationDHMS,
   formatHMS,
   getRemainingSecondsToIso,
@@ -390,12 +394,17 @@ export function TimersPanel({
                         {timer.label}
                       </span>
                     </div>
-                    <div className="mt-1 flex items-center gap-1.5">
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
                       <span
                         className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${meta.badgeClass}`}
                       >
                         {meta.label}
                       </span>
+                      {isGroupedMaterialTimer(timer) && (
+                        <span className="rounded border border-[#D4AF37]/40 bg-[#D4AF37]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#F0C75E] tabular-nums">
+                          {formatGroupedNodeCount(timer.harvested_count)}
+                        </span>
+                      )}
                     </div>
                   </div>
 

@@ -14,11 +14,14 @@ from app.schemas.map import (
     MapPinCreate,
     MapPinResponse,
     MapPinUpdate,
+    MaterialNodeActionResponse,
+    MaterialOverlayResponse,
     PinCategory,
     TrackerStartRequest,
     TrackerStatusResponse,
 )
 from app.services import map_pins as map_pins_service
+from app.services import material_spawns as material_spawns_service
 from app.services.minimap_cv import MinimapCaptureError, MinimapTrackerService, ReferenceMap
 
 logger = logging.getLogger(__name__)
@@ -161,3 +164,67 @@ async def stop_tracker(request: Request) -> TrackerStatusResponse:
 
     tracker_service: MinimapTrackerService = request.app.state.tracker_service
     return await tracker_service.stop()
+
+
+@router.get("/materials/{material_key}", response_model=MaterialOverlayResponse)
+async def get_material_overlay(
+    material_key: str,
+    db: aiosqlite.Connection = Depends(get_db),
+) -> MaterialOverlayResponse:
+    try:
+        return await material_spawns_service.get_material_overlay(db, material_key)
+    except material_spawns_service.UnknownMaterialError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+
+
+@router.post(
+    "/materials/{material_key}/nodes/{node_id}/collect",
+    response_model=MaterialNodeActionResponse,
+)
+async def collect_material_node(
+    material_key: str,
+    node_id: str,
+    db: aiosqlite.Connection = Depends(get_db),
+) -> MaterialNodeActionResponse:
+    try:
+        return await material_spawns_service.collect_material_node(
+            db,
+            material_key,
+            node_id,
+        )
+    except (
+        material_spawns_service.UnknownMaterialError,
+        material_spawns_service.UnknownMaterialNodeError,
+    ) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+
+
+@router.post(
+    "/materials/{material_key}/nodes/{node_id}/uncollect",
+    response_model=MaterialNodeActionResponse,
+)
+async def uncollect_material_node(
+    material_key: str,
+    node_id: str,
+    db: aiosqlite.Connection = Depends(get_db),
+) -> MaterialNodeActionResponse:
+    try:
+        return await material_spawns_service.uncollect_material_node(
+            db,
+            material_key,
+            node_id,
+        )
+    except (
+        material_spawns_service.UnknownMaterialError,
+        material_spawns_service.UnknownMaterialNodeError,
+    ) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc

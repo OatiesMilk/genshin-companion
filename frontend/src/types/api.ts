@@ -149,6 +149,8 @@ export interface TimerResponse {
   duration_seconds: number;
   started_at: string;
   expires_at: string;
+  material_key: string | null;
+  harvested_count: number;
 }
 
 export interface TimerPreset {
@@ -328,6 +330,211 @@ export interface MapConfigResponse {
 
 export interface TrackerStartRequest {
   region?: string;
+}
+
+export type MaterialTier = "core" | "extra";
+
+export type MaterialCategory =
+  | "local_specialty"
+  | "world_boss"
+  | "talent_book_t2"
+  | "talent_book_t3"
+  | "talent_book_t4"
+  | "weekly_boss"
+  | "crown"
+  | "gem_sliver"
+  | "gem_fragment"
+  | "gem_chunk"
+  | "gem_gemstone"
+  | "mob_t1"
+  | "mob_t2"
+  | "mob_t3"
+  | "mora"
+  | "exp_wit";
+
+export interface MaterialRequirementItem {
+  key: string;
+  name: string;
+  category: MaterialCategory;
+  tier: MaterialTier;
+  required: number;
+  owned: number;
+  map_material_key: string | null;
+}
+
+export type RosterSource = "mock" | "hoyolab" | "cache" | "catalog_fallback";
+
+export interface RosterCharacter {
+  key: string;
+  name: string;
+  element: string;
+  rarity: number;
+  weapon_type: string;
+  region: string;
+  owned: boolean;
+  current_level: number;
+  talent_series: string;
+  talent_domain: string;
+  open_days: DayOfWeek[];
+  open_today: boolean;
+  specialty_key: string;
+  specialty_name: string;
+  boss_drop_key: string | null;
+  boss_drop_name: string | null;
+  boss_key: string | null;
+  boss_name: string | null;
+  weekly_boss_key: string;
+  weekly_boss_name: string;
+  weekly_boss_domain: string;
+  gem_prefix: string;
+  talent_books: string[];
+  mob_drop_series: string[];
+}
+
+export interface PlannerRosterResponse {
+  characters: RosterCharacter[];
+  owned_count: number;
+  total_count: number;
+  is_mock: boolean;
+  stale: boolean;
+  roster_source: RosterSource;
+  fetched_at: string;
+  error: string | null;
+}
+
+export interface AscensionCalculateRequest {
+  character_key: string;
+  current_level?: number;
+  current_ascended?: boolean;
+  target_level?: number;
+  normal_current?: number;
+  normal_target?: number;
+  skill_current?: number;
+  skill_target?: number;
+  burst_current?: number;
+  burst_target?: number;
+}
+
+export interface AscensionCalculateResponse {
+  character_key: string;
+  character_name: string;
+  element: string;
+  rarity: number;
+  region: string;
+  talent_series: string;
+  talent_domain: string;
+  open_days: DayOfWeek[];
+  open_today: boolean;
+  current_level: number;
+  current_ascended: boolean;
+  target_level: number;
+  normal_current: number;
+  normal_target: number;
+  skill_current: number;
+  skill_target: number;
+  burst_current: number;
+  burst_target: number;
+  core_materials: MaterialRequirementItem[];
+  extra_materials: MaterialRequirementItem[];
+  estimated_resin: number;
+  total_mora: number;
+  total_exp: number;
+}
+
+export interface CharacterBuildCreate {
+  character_key: string;
+  is_prefarm?: boolean;
+  current_level?: number;
+  current_ascended?: boolean;
+  target_level?: number;
+  normal_current?: number;
+  normal_target?: number;
+  skill_current?: number;
+  skill_target?: number;
+  burst_current?: number;
+  burst_target?: number;
+  progress?: Record<string, number>;
+}
+
+export interface CharacterBuildUpdate {
+  is_prefarm?: boolean;
+  current_level?: number;
+  current_ascended?: boolean;
+  target_level?: number;
+  normal_current?: number;
+  normal_target?: number;
+  skill_current?: number;
+  skill_target?: number;
+  burst_current?: number;
+  burst_target?: number;
+  completed?: boolean;
+}
+
+export interface BuildMaterialProgressUpdate {
+  owned_count: number;
+}
+
+export interface CharacterBuildResponse {
+  id: number;
+  character_key: string;
+  character_name: string;
+  element: string;
+  rarity: number;
+  region: string;
+  is_prefarm: boolean;
+  current_level: number;
+  current_ascended: boolean;
+  target_level: number;
+  normal_current: number;
+  normal_target: number;
+  skill_current: number;
+  skill_target: number;
+  burst_current: number;
+  burst_target: number;
+  talent_series: string;
+  talent_domain: string;
+  open_days: DayOfWeek[];
+  open_today: boolean;
+  core_materials: MaterialRequirementItem[];
+  extra_materials: MaterialRequirementItem[];
+  estimated_resin: number;
+  completed: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export type MaterialCategoryType = "local_specialty" | "world_boss";
+
+export interface MaterialSpawnNode {
+  node_id: string;
+  material_key: string;
+  x: number;
+  y: number;
+  region: string;
+  description: string;
+  collected: boolean;
+  collected_at: string | null;
+  respawn_at: string | null;
+}
+
+export interface MaterialOverlayResponse {
+  material_key: string;
+  material_name: string;
+  category: MaterialCategoryType;
+  respawn_seconds: number;
+  total_count: number;
+  remaining_count: number;
+  collected_count: number;
+  active_timer: TimerResponse | null;
+  nodes: MaterialSpawnNode[];
+}
+
+export interface MaterialNodeActionResponse {
+  node: MaterialSpawnNode;
+  overlay: MaterialOverlayResponse;
+  timer: TimerResponse | null;
+  updated_build_ids: number[];
+  already_collected: boolean;
 }
 
 export type WsEnvelope =

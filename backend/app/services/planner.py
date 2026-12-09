@@ -5,10 +5,22 @@ from datetime import UTC, datetime
 
 import aiosqlite
 
+from app.db import get_connection_lock
 from app.schemas.planner import (
+    CharacterBuildCreate,
+    CharacterBuildResponse,
+    CharacterBuildUpdate,
+    DayOfWeek,
     FarmingGoalCreate,
     FarmingGoalResponse,
     FarmingGoalUpdate,
+    _validate_target_bounds,
+)
+from app.services.ascension import (
+    CharacterFullRecord,
+    compute_ascension_materials,
+    get_character_full_or_none,
+    get_character_material_keys,
 )
 
 
@@ -149,6 +161,291 @@ async def delete_goal(
     async with conn.execute(
         "DELETE FROM farming_goals WHERE id = ?",
         (goal_id,),
+    ) as cursor:
+        deleted = cursor.rowcount > 0
+    await conn.commit()
+    return deleted
+
+
+class UnknownCharacterError(Exception):
+    """Raised when a character_key does not exist in characters_full.json."""
+
+
+class UnknownBuildMaterialError(Exception):
+    """Raised when a material_key does not belong to the build character's material set."""
+
+
+def _utc_now_iso() -> str:
+    return datetime.now(UTC).isoformat().replace("+00:00", "Z")
+
+
+def _row_to_build(
+    row: aiosqlite.Row,
+    *,
+    server_day: DayOfWeek,
+) -> CharacterBuildResponse:
+    char: CharacterFullRecord | None = get_character_full_or_none(row["character_key"])
+    if char is None:
+        raise UnknownCharacterError(f"Unknown character_key '{row['character_key']}'")
+
+    progress_raw = json.loads(row["progress_json"] or "{}")
+    progress: dict[str, int] = {
+        str(k): max(0, int(v)) for k, v in progress_raw.items()
+    }
+
+    current_level = int(row["current_level"])
+    current_ascended = bool(row["current_ascended"])
+    target_level = int(row["target_level"])
+    normal_current = int(row["normal_current"])
+    normal_target = int(row["normal_target"])
+    skill_current = int(row["skill_current"])
+    skill_target = int(row["skill_target"])
+    burst_current = int(row["burst_current"])
+    burst_target = int(row["burst_target"])
+
+    computed = compute_ascension_materials(
+        char,
+        current_level=current_level,
+        current_ascended=current_ascended,
+        target_level=target_level,
+        normal_current=normal_current,
+        normal_target=normal_target,
+        skill_current=skill_current,
+        skill_target=skill_target,
+        burst_current=burst_current,
+        burst_target=burst_target,
+        progress=progress,
+    )
+    open_today = server_day == "Sunday" or server_day in char.open_days
+
+    return CharacterBuildResponse(
+        id=int(row["id"]),
+        character_key=char.key,
+        character_name=char.name,
+        element=char.element,
+        rarity=char.rarity,
+        region=char.region,
+        is_prefarm=bool(row["is_prefarm"]),
+        current_level=current_level,
+        current_ascended=current_ascended,
+        target_level=target_level,
+        normal_current=normal_current,
+        normal_target=normal_target,
+        skill_current=skill_current,
+        skill_target=skill_target,
+        burst_current=burst_current,
+        burst_target=burst_target,
+        talent_series=char.talent_series,
+        talent_domain=char.talent_domain,
+        open_days=char.open_days,
+        open_today=open_today,
+        core_materials=computed.core_materials,
+        extra_materials=computed.extra_materials,
+        estimated_resin=computed.estimated_resin,
+        completed=bool(row["completed"]),
+        created_at=datetime.fromisoformat(row["created_at"]),
+        updated_at=datetime.fromisoformat(row["updated_at"]),
+    )
+
+
+async def list_builds(
+    conn: aiosqlite.Connection,
+    *,
+    completed: bool | None = None,
+    server_day: DayOfWeek,
+) -> list[CharacterBuildResponse]:
+    if completed is None:
+        query = "SELECT * FROM character_builds ORDER BY completed ASC, id ASC"
+        params: tuple = ()
+    else:
+        query = (
+            "SELECT * FROM character_builds "
+            "WHERE completed = ? "
+            "ORDER BY completed ASC, id ASC"
+        )
+        params = (1 if completed else 0,)
+
+    async with conn.execute(query, params) as cursor:
+        rows = await cursor.fetchall()
+    return [_row_to_build(row, server_day=server_day) for row in rows]
+
+
+async def get_build_by_id(
+    conn: aiosqlite.Connection,
+    build_id: int,
+    *,
+    server_day: DayOfWeek,
+) -> CharacterBuildResponse | None:
+    async with conn.execute(
+        "SELECT * FROM character_builds WHERE id = ?",
+        (build_id,),
+    ) as cursor:
+        row = await cursor.fetchone()
+    return _row_to_build(row, server_day=server_day) if row is not None else None
+
+
+async def create_build(
+    conn: aiosqlite.Connection,
+    payload: CharacterBuildCreate,
+    *,
+    server_day: DayOfWeek,
+) -> CharacterBuildResponse:
+    char = get_character_full_or_none(payload.character_key)
+    if char is None:
+        raise UnknownCharacterError(f"Unknown character '{payload.character_key}'.")
+
+    valid_keys = get_character_material_keys(char)
+    filtered_progress = {
+        k: max(0, int(v)) for k, v in payload.progress.items() if k in valid_keys
+    }
+    now_iso = _utc_now_iso()
+
+    async with conn.execute(
+        """
+        INSERT INTO character_builds (
+            character_key, character_name, element, is_prefarm,
+            current_level, current_ascended, target_level,
+            normal_current, normal_target,
+            skill_current, skill_target,
+            burst_current, burst_target,
+            progress_json, completed, created_at, updated_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+        """,
+        (
+            char.key,
+            char.name,
+            char.element,
+            1 if payload.is_prefarm else 0,
+            payload.current_level,
+            1 if payload.current_ascended else 0,
+            payload.target_level,
+            payload.normal_current,
+            payload.normal_target,
+            payload.skill_current,
+            payload.skill_target,
+            payload.burst_current,
+            payload.burst_target,
+            json.dumps(filtered_progress),
+            now_iso,
+            now_iso,
+        ),
+    ) as cursor:
+        build_id = cursor.lastrowid
+    await conn.commit()
+
+    created = await get_build_by_id(conn, int(build_id), server_day=server_day)
+    assert created is not None
+    return created
+
+
+async def update_build(
+    conn: aiosqlite.Connection,
+    build_id: int,
+    payload: CharacterBuildUpdate,
+    *,
+    server_day: DayOfWeek,
+) -> CharacterBuildResponse | None:
+    async with get_connection_lock(conn):
+        async with conn.execute(
+            "SELECT * FROM character_builds WHERE id = ?",
+            (build_id,),
+        ) as cursor:
+            row = await cursor.fetchone()
+        if row is None:
+            return None
+
+        updates = payload.model_dump(exclude_unset=True)
+        if not updates:
+            return _row_to_build(row, server_day=server_day)
+
+        merged_current_level = int(updates.get("current_level", row["current_level"]))
+        merged_target_level = int(updates.get("target_level", row["target_level"]))
+        merged_normal_cur = int(updates.get("normal_current", row["normal_current"]))
+        merged_normal_tgt = int(updates.get("normal_target", row["normal_target"]))
+        merged_skill_cur = int(updates.get("skill_current", row["skill_current"]))
+        merged_skill_tgt = int(updates.get("skill_target", row["skill_target"]))
+        merged_burst_cur = int(updates.get("burst_current", row["burst_current"]))
+        merged_burst_tgt = int(updates.get("burst_target", row["burst_target"]))
+
+        _validate_target_bounds(
+            merged_current_level,
+            merged_target_level,
+            merged_normal_cur,
+            merged_normal_tgt,
+            merged_skill_cur,
+            merged_skill_tgt,
+            merged_burst_cur,
+            merged_burst_tgt,
+        )
+
+        column_values: dict[str, object] = {}
+        for field_name, value in updates.items():
+            if field_name in ("is_prefarm", "current_ascended", "completed"):
+                column_values[field_name] = 1 if value else 0
+            else:
+                column_values[field_name] = value
+
+        column_values["updated_at"] = _utc_now_iso()
+        set_clause = ", ".join(f"{col} = ?" for col in column_values)
+        params = [*column_values.values(), build_id]
+
+        await conn.execute(
+            f"UPDATE character_builds SET {set_clause} WHERE id = ?",
+            params,
+        )
+        await conn.commit()
+        return await get_build_by_id(conn, build_id, server_day=server_day)
+
+
+async def update_build_material_progress(
+    conn: aiosqlite.Connection,
+    build_id: int,
+    material_key: str,
+    owned_count: int,
+    *,
+    server_day: DayOfWeek,
+) -> CharacterBuildResponse | None:
+    async with get_connection_lock(conn):
+        async with conn.execute(
+            "SELECT * FROM character_builds WHERE id = ?",
+            (build_id,),
+        ) as cursor:
+            row = await cursor.fetchone()
+        if row is None:
+            return None
+
+        char = get_character_full_or_none(row["character_key"])
+        if char is None:
+            raise UnknownCharacterError(f"Unknown character '{row['character_key']}'.")
+
+        normalized_key = material_key.strip().lower()
+        valid_keys = get_character_material_keys(char)
+        if normalized_key not in valid_keys:
+            raise UnknownBuildMaterialError(
+                f"Material '{material_key}' is not part of {char.name}'s "
+                "ascension/talent materials."
+            )
+
+        progress_raw = json.loads(row["progress_json"] or "{}")
+        progress = {str(k): max(0, int(v)) for k, v in progress_raw.items()}
+        progress[normalized_key] = max(0, int(owned_count))
+
+        await conn.execute(
+            "UPDATE character_builds SET progress_json = ?, updated_at = ? WHERE id = ?",
+            (json.dumps(progress), _utc_now_iso(), build_id),
+        )
+        await conn.commit()
+        return await get_build_by_id(conn, build_id, server_day=server_day)
+
+
+async def delete_build(
+    conn: aiosqlite.Connection,
+    build_id: int,
+) -> bool:
+    async with conn.execute(
+        "DELETE FROM character_builds WHERE id = ?",
+        (build_id,),
     ) as cursor:
         deleted = cursor.rowcount > 0
     await conn.commit()

@@ -12,6 +12,7 @@ from app.schemas.timers import TimerCreate, TimerPreset, TimerResponse
 
 
 def _row_to_timer(row: aiosqlite.Row) -> TimerResponse:
+    keys = row.keys()
     return TimerResponse(
         id=row["id"],
         label=row["label"],
@@ -19,6 +20,8 @@ def _row_to_timer(row: aiosqlite.Row) -> TimerResponse:
         duration_seconds=row["duration_seconds"],
         started_at=datetime.fromisoformat(row["started_at"]),
         expires_at=datetime.fromisoformat(row["expires_at"]),
+        material_key=row["material_key"] if "material_key" in keys else None,
+        harvested_count=int(row["harvested_count"]) if "harvested_count" in keys else 1,
     )
 
 
@@ -33,7 +36,14 @@ def load_timer_presets(data_dir: Path = DATA_DIR) -> list[TimerPreset]:
     return [TimerPreset.model_validate(item) for item in data]
 
 
-async def list_timers(conn: aiosqlite.Connection) -> list[TimerResponse]:
+async def list_timers(
+    conn: aiosqlite.Connection,
+    *,
+    now: datetime | None = None,
+) -> list[TimerResponse]:
+    from app.services.material_spawns import reconcile_all_grouped_timers
+
+    await reconcile_all_grouped_timers(conn, now=now)
     async with conn.execute(
         "SELECT * FROM respawn_timers ORDER BY expires_at ASC, id ASC"
     ) as cursor:

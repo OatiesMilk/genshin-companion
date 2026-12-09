@@ -2,6 +2,12 @@ import type {
   ArtifactConfigInfo,
   ArtifactHistoryResponse,
   ArtifactScanRequest,
+  AscensionCalculateRequest,
+  AscensionCalculateResponse,
+  BuildMaterialProgressUpdate,
+  CharacterBuildCreate,
+  CharacterBuildResponse,
+  CharacterBuildUpdate,
   FarmingGoalCreate,
   FarmingGoalResponse,
   FarmingGoalUpdate,
@@ -11,9 +17,12 @@ import type {
   MapPinCreate,
   MapPinResponse,
   MapPinUpdate,
+  MaterialNodeActionResponse,
+  MaterialOverlayResponse,
   NotesResponse,
   PinCategory,
   PlannerCatalogResponse,
+  PlannerRosterResponse,
   PlannerTodayResponse,
   ScannedArtifact,
   TimerCreate,
@@ -113,6 +122,64 @@ export const api = {
 
   deleteGoal(goalId: number): Promise<void> {
     return request<void>(`/api/planner/goals/${goalId}`, {
+      method: "DELETE",
+    });
+  },
+
+  getRoster(refresh = false): Promise<PlannerRosterResponse> {
+    const query = refresh ? "?refresh=true" : "";
+    return request<PlannerRosterResponse>(`/api/planner/roster${query}`);
+  },
+
+  calculateAscension(
+    payload: AscensionCalculateRequest
+  ): Promise<AscensionCalculateResponse> {
+    return request<AscensionCalculateResponse>("/api/planner/calculate", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getBuilds(completed?: boolean): Promise<CharacterBuildResponse[]> {
+    const query =
+      typeof completed === "boolean" ? `?completed=${String(completed)}` : "";
+    return request<CharacterBuildResponse[]>(`/api/planner/builds${query}`);
+  },
+
+  createBuild(payload: CharacterBuildCreate): Promise<CharacterBuildResponse> {
+    return request<CharacterBuildResponse>("/api/planner/builds", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateBuild(
+    buildId: number,
+    payload: CharacterBuildUpdate
+  ): Promise<CharacterBuildResponse> {
+    return request<CharacterBuildResponse>(`/api/planner/builds/${buildId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateBuildMaterial(
+    buildId: number,
+    materialKey: string,
+    ownedCount: number
+  ): Promise<CharacterBuildResponse> {
+    const body: BuildMaterialProgressUpdate = { owned_count: ownedCount };
+    return request<CharacterBuildResponse>(
+      `/api/planner/builds/${buildId}/materials/${encodeURIComponent(materialKey)}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(body),
+      }
+    );
+  },
+
+  deleteBuild(buildId: number): Promise<void> {
+    return request<void>(`/api/planner/builds/${buildId}`, {
       method: "DELETE",
     });
   },
@@ -236,5 +303,31 @@ export const api = {
     return request<TrackerStatusResponse>("/api/map/tracker/stop", {
       method: "POST",
     });
+  },
+
+  getMaterialOverlay(materialKey: string): Promise<MaterialOverlayResponse> {
+    return request<MaterialOverlayResponse>(
+      `/api/map/materials/${encodeURIComponent(materialKey)}`
+    );
+  },
+
+  collectMaterialNode(
+    materialKey: string,
+    nodeId: string
+  ): Promise<MaterialNodeActionResponse> {
+    return request<MaterialNodeActionResponse>(
+      `/api/map/materials/${encodeURIComponent(materialKey)}/nodes/${encodeURIComponent(nodeId)}/collect`,
+      { method: "POST" }
+    );
+  },
+
+  uncollectMaterialNode(
+    materialKey: string,
+    nodeId: string
+  ): Promise<MaterialNodeActionResponse> {
+    return request<MaterialNodeActionResponse>(
+      `/api/map/materials/${encodeURIComponent(materialKey)}/nodes/${encodeURIComponent(nodeId)}/uncollect`,
+      { method: "POST" }
+    );
   },
 };

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
+from weakref import WeakKeyDictionary
 
 import aiosqlite
 from fastapi import Request
@@ -30,7 +32,9 @@ CREATE TABLE IF NOT EXISTS respawn_timers (
     category TEXT NOT NULL CHECK (category IN ('local_specialty', 'world_boss', 'custom')),
     duration_seconds INTEGER NOT NULL CHECK (duration_seconds >= 1),
     started_at TEXT NOT NULL,
-    expires_at TEXT NOT NULL
+    expires_at TEXT NOT NULL,
+    material_key TEXT,
+    harvested_count INTEGER NOT NULL DEFAULT 1 CHECK (harvested_count >= 1)
 );
 
 CREATE TABLE IF NOT EXISTS scanned_artifacts (
@@ -86,7 +90,73 @@ CREATE TABLE IF NOT EXISTS app_meta (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS character_builds (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    character_key TEXT NOT NULL,
+    character_name TEXT NOT NULL,
+    element TEXT NOT NULL,
+    is_prefarm INTEGER NOT NULL DEFAULT 0 CHECK (is_prefarm IN (0, 1)),
+    current_level INTEGER NOT NULL DEFAULT 1 CHECK (current_level BETWEEN 1 AND 90),
+    current_ascended INTEGER NOT NULL DEFAULT 0 CHECK (current_ascended IN (0, 1)),
+    target_level INTEGER NOT NULL DEFAULT 90 CHECK (target_level BETWEEN 1 AND 90),
+    normal_current INTEGER NOT NULL DEFAULT 1 CHECK (normal_current BETWEEN 1 AND 10),
+    normal_target INTEGER NOT NULL DEFAULT 9 CHECK (normal_target BETWEEN 1 AND 10),
+    skill_current INTEGER NOT NULL DEFAULT 1 CHECK (skill_current BETWEEN 1 AND 10),
+    skill_target INTEGER NOT NULL DEFAULT 9 CHECK (skill_target BETWEEN 1 AND 10),
+    burst_current INTEGER NOT NULL DEFAULT 1 CHECK (burst_current BETWEEN 1 AND 10),
+    burst_target INTEGER NOT NULL DEFAULT 9 CHECK (burst_target BETWEEN 1 AND 10),
+    progress_json TEXT NOT NULL DEFAULT '{}',
+    completed INTEGER NOT NULL DEFAULT 0 CHECK (completed IN (0, 1)),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_character_builds_completed_id
+    ON character_builds (completed ASC, id ASC);
+
+CREATE TABLE IF NOT EXISTS material_node_states (
+    material_key TEXT NOT NULL,
+    node_id TEXT NOT NULL,
+    collected_at TEXT NOT NULL,
+    respawn_at TEXT NOT NULL,
+    credited_builds_json TEXT NOT NULL DEFAULT '[]',
+    PRIMARY KEY (material_key, node_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_material_node_states_respawn
+    ON material_node_states (material_key, respawn_at);
 """
+
+
+async def _migrate_respawn_timers(conn: aiosqlite.Connection) -> None:
+    """Idempotently add M4 columns and index to pre-existing respawn_timers tables."""
+    async with conn.execute("PRAGMA table_info(respawn_timers);") as cursor:
+        rows = await cursor.fetchall()
+    columns = {row[1] for row in rows}
+    if "material_key" not in columns:
+        await conn.execute("ALTER TABLE respawn_timers ADD COLUMN material_key TEXT;")
+    if "harvested_count" not in columns:
+        await conn.execute(
+            "ALTER TABLE respawn_timers ADD COLUMN harvested_count "
+            "INTEGER NOT NULL DEFAULT 1 CHECK (harvested_count >= 1);"
+        )
+    await conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_respawn_timers_material_key "
+        "ON respawn_timers (material_key);"
+    )
+
+
+async def _migrate_material_node_states(conn: aiosqlite.Connection) -> None:
+    """Idempotently add credited_builds_json column to pre-existing material_node_states tables."""
+    async with conn.execute("PRAGMA table_info(material_node_states);") as cursor:
+        rows = await cursor.fetchall()
+    columns = {row[1] for row in rows}
+    if "credited_builds_json" not in columns:
+        await conn.execute(
+            "ALTER TABLE material_node_states ADD COLUMN credited_builds_json "
+            "TEXT NOT NULL DEFAULT '[]';"
+        )
 
 
 class Database:
@@ -108,6 +178,8 @@ class Database:
         conn.row_factory = aiosqlite.Row
         await conn.execute("PRAGMA foreign_keys = ON;")
         await conn.executescript(SCHEMA_SQL)
+        await _migrate_respawn_timers(conn)
+        await _migrate_material_node_states(conn)
         await conn.commit()
         self._conn = conn
         return conn
@@ -127,3 +199,15 @@ class Database:
 async def get_db(request: Request) -> aiosqlite.Connection:
     db: Database = request.app.state.db
     return await db.connect()
+
+
+_CONNECTION_LOCKS: WeakKeyDictionary[aiosqlite.Connection, asyncio.Lock] = WeakKeyDictionary()
+
+
+def get_connection_lock(conn: aiosqlite.Connection) -> asyncio.Lock:
+    """Return a per-connection asyncio.Lock so read-modify-write transactions serialize cleanly."""
+    lock = _CONNECTION_LOCKS.get(conn)
+    if lock is None:
+        lock = asyncio.Lock()
+        _CONNECTION_LOCKS[conn] = lock
+    return lock

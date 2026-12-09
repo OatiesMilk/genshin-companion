@@ -6,13 +6,23 @@ import { useExplorationMap } from "./hooks/useExplorationMap";
 import { useIntervalTick } from "./hooks/useIntervalTick";
 import { useWebSocket } from "./hooks/useWebSocket";
 import { api } from "./lib/api";
+import {
+  getGroupedTimerExpiryTriggerKey,
+  getOverlayExpiryTriggerKey,
+  refreshOverlayThenTimers,
+} from "./lib/m4Helpers";
 import { shouldTriggerPlannerRollover } from "./lib/resin";
 import type {
+  AscensionCalculateRequest,
+  CharacterBuildCreate,
+  CharacterBuildResponse,
+  CharacterBuildUpdate,
   FarmingGoalCreate,
   FarmingGoalResponse,
   FarmingGoalUpdate,
   NotesResponse,
   PlannerCatalogResponse,
+  PlannerRosterResponse,
   PlannerTodayResponse,
   PlayerPosition,
   TimerCreate,
@@ -35,6 +45,9 @@ export function App() {
   const [today, setToday] = useState<PlannerTodayResponse | null>(null);
   const [catalog, setCatalog] = useState<PlannerCatalogResponse | null>(null);
   const [goals, setGoals] = useState<FarmingGoalResponse[]>([]);
+  const [roster, setRoster] = useState<PlannerRosterResponse | null>(null);
+  const [rosterLoading, setRosterLoading] = useState(true);
+  const [builds, setBuilds] = useState<CharacterBuildResponse[]>([]);
   const [plannerLoading, setPlannerLoading] = useState(true);
 
   const [timers, setTimers] = useState<TimerResponse[]>([]);
@@ -43,6 +56,10 @@ export function App() {
   const lastRolloverKeyRef = useRef<string | null>(null);
   const rolloverInFlightRef = useRef(false);
   const rolloverRetryAfterRef = useRef(0);
+  const lastOverlayExpiryKeyRef = useRef<string | null>(null);
+  const overlayExpiryInFlightRef = useRef(false);
+  const lastGroupedTimerExpiryKeyRef = useRef<string | null>(null);
+  const groupedTimerExpiryInFlightRef = useRef(false);
 
   const handleNotesUpdate = useCallback((nextNotes: NotesResponse) => {
     setNotes(nextNotes);
@@ -86,20 +103,41 @@ export function App() {
     onTrackerStatus: (status) => trackerStatusHandlerRef.current(status),
   });
 
-  const explorationMap = useExplorationMap({ wsState: connectionState });
+  const handleMaterialNodeChanged = useCallback(async () => {
+    const [buildsRes, timersRes] = await Promise.allSettled([
+      api.getBuilds(),
+      api.getTimers(),
+    ]);
+    if (buildsRes.status === "fulfilled") {
+      setBuilds(buildsRes.value);
+    }
+    if (timersRes.status === "fulfilled") {
+      setTimers(timersRes.value);
+    }
+  }, []);
+
+  const explorationMap = useExplorationMap({
+    wsState: connectionState,
+    onMaterialNodeChanged: handleMaterialNodeChanged,
+  });
+  const { activeMaterialOverlay, refreshMaterialOverlay } = explorationMap;
   playerPosHandlerRef.current = explorationMap.handleWsPlayerPosition;
   trackerStatusHandlerRef.current = explorationMap.handleWsTrackerStatus;
 
   const loadPlannerState = useCallback(async () => {
-    const [todayRes, goalsRes] = await Promise.allSettled([
+    const [todayRes, goalsRes, buildsRes] = await Promise.allSettled([
       api.getPlannerToday(),
       api.getGoals(),
+      api.getBuilds(),
     ]);
     if (todayRes.status === "fulfilled") {
       setToday(todayRes.value);
     }
     if (goalsRes.status === "fulfilled") {
       setGoals(goalsRes.value);
+    }
+    if (buildsRes.status === "fulfilled") {
+      setBuilds(buildsRes.value);
     }
   }, []);
 
@@ -112,6 +150,8 @@ export function App() {
         todayRes,
         catalogRes,
         goalsRes,
+        rosterRes,
+        buildsRes,
         timersRes,
         presetsRes,
       ] = await Promise.allSettled([
@@ -119,6 +159,8 @@ export function App() {
         api.getPlannerToday(),
         api.getPlannerCatalog(),
         api.getGoals(),
+        api.getRoster(false),
+        api.getBuilds(),
         api.getTimers(),
         api.getTimerPresets(),
       ]);
@@ -146,6 +188,13 @@ export function App() {
       if (goalsRes.status === "fulfilled") {
         setGoals(goalsRes.value);
       }
+      if (rosterRes.status === "fulfilled") {
+        setRoster(rosterRes.value);
+      }
+      setRosterLoading(false);
+      if (buildsRes.status === "fulfilled") {
+        setBuilds(buildsRes.value);
+      }
       setPlannerLoading(false);
 
       if (timersRes.status === "fulfilled") {
@@ -162,7 +211,7 @@ export function App() {
     };
   }, []);
 
-  // Automatically re-fetch /api/planner/today once per daily/weekly reset rollover,
+  // Automatically re-fetch /api/planner/today & builds once per daily/weekly reset rollover,
   // retrying with a 15s backoff if the backend is temporarily unreachable.
   useEffect(() => {
     if (rolloverInFlightRef.current || nowMs < rolloverRetryAfterRef.current) {
@@ -176,12 +225,12 @@ export function App() {
     if (!rolloverKey) return;
 
     rolloverInFlightRef.current = true;
-    void api
-      .getPlannerToday()
-      .then((nextToday) => {
+    void Promise.all([api.getPlannerToday(), api.getBuilds()])
+      .then(([nextToday, nextBuilds]) => {
         lastRolloverKeyRef.current = rolloverKey;
         rolloverRetryAfterRef.current = 0;
         setToday(nextToday);
+        setBuilds(nextBuilds);
       })
       .catch(() => {
         // Leave lastRolloverKeyRef unset so the rollover refresh retries after backoff
@@ -191,6 +240,76 @@ export function App() {
         rolloverInFlightRef.current = false;
       });
   }, [today, nowMs]);
+
+  // Auto-uncollect polling on expiry: re-fetch active material overlay once when any collected node's respawn_at <= nowMs
+  useEffect(() => {
+    const overlay = activeMaterialOverlay;
+    if (!overlay || overlayExpiryInFlightRef.current) {
+      if (!overlay) {
+        lastOverlayExpiryKeyRef.current = null;
+      }
+      return;
+    }
+
+    const expiryKey = getOverlayExpiryTriggerKey(overlay, nowMs);
+    if (!expiryKey || lastOverlayExpiryKeyRef.current === expiryKey) {
+      return;
+    }
+
+    lastOverlayExpiryKeyRef.current = expiryKey;
+    overlayExpiryInFlightRef.current = true;
+
+    void refreshOverlayThenTimers(
+      overlay.material_key,
+      refreshMaterialOverlay,
+      api.getTimers
+    )
+      .then(({ overlay: refreshedOverlay, timers: nextTimers }) => {
+        if (refreshedOverlay === null) {
+          lastOverlayExpiryKeyRef.current = null;
+        }
+        if (nextTimers !== null) {
+          setTimers(nextTimers);
+        }
+      })
+      .catch(() => {
+        lastOverlayExpiryKeyRef.current = null;
+      })
+      .finally(() => {
+        overlayExpiryInFlightRef.current = false;
+      });
+  }, [activeMaterialOverlay, refreshMaterialOverlay, nowMs]);
+
+  // Grouped timer deadline reconciliation: even when the material overlay is closed or after reload,
+  // re-fetch timers once any grouped material timer's expires_at <= nowMs so partial expiry advances.
+  useEffect(() => {
+    if (groupedTimerExpiryInFlightRef.current) {
+      return;
+    }
+    const expiryKey = getGroupedTimerExpiryTriggerKey(timers, nowMs);
+    if (!expiryKey) {
+      lastGroupedTimerExpiryKeyRef.current = null;
+      return;
+    }
+    if (lastGroupedTimerExpiryKeyRef.current === expiryKey) {
+      return;
+    }
+
+    lastGroupedTimerExpiryKeyRef.current = expiryKey;
+    groupedTimerExpiryInFlightRef.current = true;
+
+    void api
+      .getTimers()
+      .then((nextTimers) => {
+        setTimers(nextTimers);
+      })
+      .catch(() => {
+        lastGroupedTimerExpiryKeyRef.current = null;
+      })
+      .finally(() => {
+        groupedTimerExpiryInFlightRef.current = false;
+      });
+  }, [timers, nowMs]);
 
   const handleRefreshNotes = async () => {
     setRefreshingNotes(true);
@@ -223,6 +342,57 @@ export function App() {
   const handleDeleteGoal = async (goalId: number) => {
     await api.deleteGoal(goalId);
     await loadPlannerState();
+  };
+
+  const handleRefreshRoster = async () => {
+    setRosterLoading(true);
+    try {
+      const nextRoster = await api.getRoster(true);
+      setRoster(nextRoster);
+    } finally {
+      setRosterLoading(false);
+    }
+  };
+
+  const handleCalculateAscension = useCallback(
+    (payload: AscensionCalculateRequest) => {
+      return api.calculateAscension(payload);
+    },
+    []
+  );
+
+  const handleCreateBuild = async (payload: CharacterBuildCreate) => {
+    await api.createBuild(payload);
+    const nextBuilds = await api.getBuilds();
+    setBuilds(nextBuilds);
+  };
+
+  const handleUpdateBuild = async (
+    buildId: number,
+    payload: CharacterBuildUpdate
+  ) => {
+    await api.updateBuild(buildId, payload);
+    const nextBuilds = await api.getBuilds();
+    setBuilds(nextBuilds);
+  };
+
+  const handleUpdateBuildMaterial = async (
+    buildId: number,
+    materialKey: string,
+    ownedCount: number
+  ) => {
+    const updated = await api.updateBuildMaterial(
+      buildId,
+      materialKey,
+      ownedCount
+    );
+    setBuilds((prev) => prev.map((b) => (b.id === updated.id ? updated : b)));
+  };
+
+  const handleDeleteBuild = async (buildId: number) => {
+    await api.deleteBuild(buildId);
+    const nextBuilds = await api.getBuilds();
+    setBuilds(nextBuilds);
   };
 
   const handleCreateTimer = async (payload: TimerCreate) => {
@@ -266,6 +436,13 @@ export function App() {
         onUpdatePin={explorationMap.updatePin}
         onTogglePinCollected={explorationMap.togglePinCollected}
         onDeletePin={explorationMap.deletePin}
+        nowMs={nowMs}
+        activeMaterialOverlay={explorationMap.activeMaterialOverlay}
+        materialOverlayLoading={explorationMap.materialOverlayLoading}
+        materialOverlayFocusSeq={explorationMap.materialOverlayFocusSeq}
+        onClearMaterialOverlay={explorationMap.clearMaterialOverlay}
+        onCollectMaterialNode={explorationMap.collectMaterialNode}
+        onUncollectMaterialNode={explorationMap.uncollectMaterialNode}
       />
 
       <Sidebar
@@ -286,6 +463,17 @@ export function App() {
         onCreateGoal={handleCreateGoal}
         onUpdateGoal={handleUpdateGoal}
         onDeleteGoal={handleDeleteGoal}
+        roster={roster}
+        rosterLoading={rosterLoading}
+        onRefreshRoster={handleRefreshRoster}
+        builds={builds}
+        onCalculateAscension={handleCalculateAscension}
+        onCreateBuild={handleCreateBuild}
+        onUpdateBuild={handleUpdateBuild}
+        onUpdateBuildMaterial={handleUpdateBuildMaterial}
+        onDeleteBuild={handleDeleteBuild}
+        activeMaterialOverlay={explorationMap.activeMaterialOverlay}
+        onShowMaterialOnMap={explorationMap.showMaterialOnMap}
         timers={timers}
         presets={presets}
         onCreateTimer={handleCreateTimer}

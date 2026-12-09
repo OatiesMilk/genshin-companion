@@ -6,6 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.schemas.timers import TimerResponse
+
 PinCategory = Literal[
     "waypoint",
     "oculus",
@@ -176,3 +178,38 @@ class MapConfigResponse(BaseModel):
     world_min: float = WORLD_MIN
     world_max: float = WORLD_MAX
     map_scale: float = 1.0 / 16.0
+
+
+MaterialCategoryType = Literal["local_specialty", "world_boss"]
+
+
+class MaterialSpawnNode(BaseModel):
+    node_id: str
+    material_key: str
+    x: float = Field(ge=WORLD_MIN, le=WORLD_MAX)
+    y: float = Field(ge=WORLD_MIN, le=WORLD_MAX)
+    region: str
+    description: str
+    collected: bool
+    collected_at: datetime | None = None
+    respawn_at: datetime | None = None
+
+
+class MaterialOverlayResponse(BaseModel):
+    material_key: str
+    material_name: str
+    category: MaterialCategoryType
+    respawn_seconds: int
+    total_count: int = Field(ge=0)
+    remaining_count: int = Field(ge=0)
+    collected_count: int = Field(ge=0)
+    active_timer: TimerResponse | None = None
+    nodes: list[MaterialSpawnNode]
+
+
+class MaterialNodeActionResponse(BaseModel):
+    node: MaterialSpawnNode
+    overlay: MaterialOverlayResponse
+    timer: TimerResponse | None = None
+    updated_build_ids: list[int]
+    already_collected: bool = False

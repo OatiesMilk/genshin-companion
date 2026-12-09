@@ -1,0 +1,4323 @@
+[
+  {
+    "key": "aino",
+    "name": "Aino",
+    "element": "Hydro",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "region": "Nod-Krai",
+    "talent_series": "Elysium",
+    "talent_domain": "Lightless Capital",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "portable_bearing",
+    "specialty_name": "Portable Bearing",
+    "boss_drop_key": "precision_kuuvahki_stamping_die",
+    "boss_drop_name": "Precision Kuuvahki Stamping Die",
+    "boss_key": "knuckle_duckle",
+    "boss_name": "Knuckle Duckle",
+    "weekly_boss_key": "silken_feather",
+    "weekly_boss_name": "Silken Feather",
+    "weekly_boss_domain": "Scattered Ruins",
+    "gem_prefix": "Varunada Lazurite",
+    "talent_books": [
+      "Teachings of Elysium",
+      "Guide to Elysium",
+      "Philosophies of Elysium"
+    ],
+    "mob_drop_series": [
+      "Broken Drive Shaft",
+      "Reinforced Drive Shaft",
+      "Precision Drive Shaft"
+    ]
+  },
+  {
+    "key": "albedo",
+    "name": "Albedo",
+    "element": "Geo",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "region": "Mondstadt",
+    "talent_series": "Ballad",
+    "talent_domain": "Forsaken Rift",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "cecilia",
+    "specialty_name": "Cecilia",
+    "boss_drop_key": "basalt_pillar",
+    "boss_drop_name": "Basalt Pillar",
+    "boss_key": "geo_hypostasis",
+    "boss_name": "Geo Hypostasis",
+    "weekly_boss_key": "tusk_of_monoceros_caeli",
+    "weekly_boss_name": "Tusk of Monoceros Caeli",
+    "weekly_boss_domain": "Enter the Golden House",
+    "gem_prefix": "Prithiva Topaz",
+    "talent_books": [
+      "Teachings of Ballad",
+      "Guide to Ballad",
+      "Philosophies of Ballad"
+    ],
+    "mob_drop_series": [
+      "Divining Scroll",
+      "Sealed Scroll",
+      "Forbidden Curse Scroll"
+    ]
+  },
+  {
+    "key": "alhaitham",
+    "name": "Alhaitham",
+    "element": "Dendro",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "region": "Sumeru",
+    "talent_series": "Ingenuity",
+    "talent_domain": "Steeple of Ignorance",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "sand_grease_pupa",
+    "specialty_name": "Sand Grease Pupa",
+    "boss_drop_key": "pseudo_stamens",
+    "boss_drop_name": "Pseudo-Stamens",
+    "boss_key": "setekh_wenut",
+    "boss_name": "Setekh Wenut",
+    "weekly_boss_key": "mirror_of_mushin",
+    "weekly_boss_name": "Mirror of Mushin",
+    "weekly_boss_domain": "Joururi Workshop",
+    "gem_prefix": "Nagadus Emerald",
+    "talent_books": [
+      "Teachings of Ingenuity",
+      "Guide to Ingenuity",
+      "Philosophies of Ingenuity"
+    ],
+    "mob_drop_series": [
+      "Faded Red Satin",
+      "Trimmed Red Silk",
+      "Rich Red Brocade"
+    ]
+  },
+  {
+    "key": "aloy",
+    "name": "Aloy",
+    "element": "Cryo",
+    "rarity": 5,
+    "weapon_type": "Bow",
+    "region": "Other",
+    "talent_series": "Freedom",
+    "talent_domain": "Forsaken Rift",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "crystal_marrow",
+    "specialty_name": "Crystal Marrow",
+    "boss_drop_key": "crystalline_bloom",
+    "boss_drop_name": "Crystalline Bloom",
+    "boss_key": "cryo_hypostasis",
+    "boss_name": "Cryo Hypostasis",
+    "weekly_boss_key": "molten_moment",
+    "weekly_boss_name": "Molten Moment",
+    "weekly_boss_domain": "Narukami Island: Tenshukaku",
+    "gem_prefix": "Shivada Jade",
+    "talent_books": [
+      "Teachings of Freedom",
+      "Guide to Freedom",
+      "Philosophies of Freedom"
+    ],
+    "mob_drop_series": [
+      "Spectral Husk",
+      "Spectral Heart",
+      "Spectral Nucleus"
+    ]
+  },
+  {
+    "key": "alyosha",
+    "name": "Alyosha",
+    "element": "Electro",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "region": "Snezhnaya",
+    "talent_series": "Fortitude",
+    "talent_domain": "Relics of the Fallen Grace",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "flockingweed",
+    "specialty_name": "Flockingweed",
+    "boss_drop_key": "severed_tail_of_the_sky_roamer",
+    "boss_drop_name": "Severed Tail of the Sky-Roamer",
+    "boss_key": "chimeric_winged_lion",
+    "boss_name": "Chimeric Winged Lion",
+    "weekly_boss_key": "elixir_of_the_heretic",
+    "weekly_boss_name": "Elixir of the Heretic",
+    "weekly_boss_domain": "The Doctor Challenge",
+    "gem_prefix": "Vajrada Amethyst",
+    "talent_books": [
+      "Teachings of Fortitude",
+      "Guide to Fortitude",
+      "Philosophies of Fortitude"
+    ],
+    "mob_drop_series": [
+      "Chimeric Core",
+      "Symbiotic Chimeric Nucleus",
+      "Prime Chimeric Nexus"
+    ]
+  },
+  {
+    "key": "amber",
+    "name": "Amber",
+    "element": "Pyro",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "region": "Mondstadt",
+    "talent_series": "Freedom",
+    "talent_domain": "Forsaken Rift",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "small_lamp_grass",
+    "specialty_name": "Small Lamp Grass",
+    "boss_drop_key": "everflame_seed",
+    "boss_drop_name": "Everflame Seed",
+    "boss_key": "pyro_regisvine",
+    "boss_name": "Pyro Regisvine",
+    "weekly_boss_key": "dvalins_sigh",
+    "weekly_boss_name": "Dvalin's Sigh",
+    "weekly_boss_domain": "Confront Stormterror",
+    "gem_prefix": "Agnidus Agate",
+    "talent_books": [
+      "Teachings of Freedom",
+      "Guide to Freedom",
+      "Philosophies of Freedom"
+    ],
+    "mob_drop_series": [
+      "Firm Arrowhead",
+      "Sharp Arrowhead",
+      "Weathered Arrowhead"
+    ]
+  },
+  {
+    "key": "arataki_itto",
+    "name": "Arataki Itto",
+    "element": "Geo",
+    "rarity": 5,
+    "weapon_type": "Claymore",
+    "region": "Inazuma",
+    "talent_series": "Elegance",
+    "talent_domain": "Violet Court",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "onikabuto",
+    "specialty_name": "Onikabuto",
+    "boss_drop_key": "riftborn_regalia",
+    "boss_drop_name": "Riftborn Regalia",
+    "boss_key": "golden_wolflord",
+    "boss_name": "Golden Wolflord",
+    "weekly_boss_key": "ashen_heart",
+    "weekly_boss_name": "Ashen Heart",
+    "weekly_boss_domain": "Narukami Island: Tenshukaku",
+    "gem_prefix": "Prithiva Topaz",
+    "talent_books": [
+      "Teachings of Elegance",
+      "Guide to Elegance",
+      "Philosophies of Elegance"
+    ],
+    "mob_drop_series": [
+      "Slime Condensate",
+      "Slime Secretions",
+      "Slime Concentrate"
+    ]
+  },
+  {
+    "key": "arlecchino",
+    "name": "Arlecchino",
+    "element": "Pyro",
+    "rarity": 5,
+    "weapon_type": "Polearm",
+    "region": "Snezhnaya",
+    "talent_series": "Order",
+    "talent_domain": "Pale Forgotten Glory",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "rainbow_rose",
+    "specialty_name": "Rainbow Rose",
+    "boss_drop_key": "fragment_of_a_golden_melody",
+    "boss_drop_name": "Fragment of a Golden Melody",
+    "boss_key": "legatus_golem",
+    "boss_name": "Legatus Golem",
+    "weekly_boss_key": "fading_candle",
+    "weekly_boss_name": "Fading Candle",
+    "weekly_boss_domain": "Scattered Ruins",
+    "gem_prefix": "Agnidus Agate",
+    "talent_books": [
+      "Teachings of Order",
+      "Guide to Order",
+      "Philosophies of Order"
+    ],
+    "mob_drop_series": [
+      "Recruit's Insignia",
+      "Sergeant's Insignia",
+      "Lieutenant's Insignia"
+    ]
+  },
+  {
+    "key": "baizhu",
+    "name": "Baizhu",
+    "element": "Dendro",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "region": "Liyue",
+    "talent_series": "Gold",
+    "talent_domain": "Taishan Mansion",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "violetgrass",
+    "specialty_name": "Violetgrass",
+    "boss_drop_key": "evergloom_ring",
+    "boss_drop_name": "Evergloom Ring",
+    "boss_key": "iniquitous_baptist",
+    "boss_name": "Iniquitous Baptist",
+    "weekly_boss_key": "worldspan_fern",
+    "weekly_boss_name": "Worldspan Fern",
+    "weekly_boss_domain": "The Realm of Beginnings",
+    "gem_prefix": "Nagadus Emerald",
+    "talent_books": [
+      "Teachings of Gold",
+      "Guide to Gold",
+      "Philosophies of Gold"
+    ],
+    "mob_drop_series": [
+      "Fungal Spores",
+      "Luminescent Pollen",
+      "Crystalline Cyst Dust"
+    ]
+  },
+  {
+    "key": "barbara",
+    "name": "Barbara",
+    "element": "Hydro",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "region": "Mondstadt",
+    "talent_series": "Freedom",
+    "talent_domain": "Forsaken Rift",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "philanemo_mushroom",
+    "specialty_name": "Philanemo Mushroom",
+    "boss_drop_key": "cleansing_heart",
+    "boss_drop_name": "Cleansing Heart",
+    "boss_key": "oceanid",
+    "boss_name": "Oceanid",
+    "weekly_boss_key": "ring_of_boreas",
+    "weekly_boss_name": "Ring of Boreas",
+    "weekly_boss_domain": "Wolf of the North Challenge",
+    "gem_prefix": "Varunada Lazurite",
+    "talent_books": [
+      "Teachings of Freedom",
+      "Guide to Freedom",
+      "Philosophies of Freedom"
+    ],
+    "mob_drop_series": [
+      "Divining Scroll",
+      "Sealed Scroll",
+      "Forbidden Curse Scroll"
+    ]
+  },
+  {
+    "key": "beidou",
+    "name": "Beidou",
+    "element": "Electro",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "region": "Liyue",
+    "talent_series": "Gold",
+    "talent_domain": "Taishan Mansion",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "noctilucous_jade",
+    "specialty_name": "Noctilucous Jade",
+    "boss_drop_key": "lightning_prism",
+    "boss_drop_name": "Lightning Prism",
+    "boss_key": "electro_hypostasis",
+    "boss_name": "Electro Hypostasis",
+    "weekly_boss_key": "dvalins_sigh",
+    "weekly_boss_name": "Dvalin's Sigh",
+    "weekly_boss_domain": "Confront Stormterror",
+    "gem_prefix": "Vajrada Amethyst",
+    "talent_books": [
+      "Teachings of Gold",
+      "Guide to Gold",
+      "Philosophies of Gold"
+    ],
+    "mob_drop_series": [
+      "Treasure Hoarder Insignia",
+      "Silver Raven Insignia",
+      "Golden Raven Insignia"
+    ]
+  },
+  {
+    "key": "bennett",
+    "name": "Bennett",
+    "element": "Pyro",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "region": "Mondstadt",
+    "talent_series": "Resistance",
+    "talent_domain": "Forsaken Rift",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "windwheel_aster",
+    "specialty_name": "Windwheel Aster",
+    "boss_drop_key": "everflame_seed",
+    "boss_drop_name": "Everflame Seed",
+    "boss_key": "pyro_regisvine",
+    "boss_name": "Pyro Regisvine",
+    "weekly_boss_key": "dvalins_plume",
+    "weekly_boss_name": "Dvalin's Plume",
+    "weekly_boss_domain": "Confront Stormterror",
+    "gem_prefix": "Agnidus Agate",
+    "talent_books": [
+      "Teachings of Resistance",
+      "Guide to Resistance",
+      "Philosophies of Resistance"
+    ],
+    "mob_drop_series": [
+      "Treasure Hoarder Insignia",
+      "Silver Raven Insignia",
+      "Golden Raven Insignia"
+    ]
+  },
+  {
+    "key": "candace",
+    "name": "Candace",
+    "element": "Hydro",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "region": "Sumeru",
+    "talent_series": "Admonition",
+    "talent_domain": "Steeple of Ignorance",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "henna_berry",
+    "specialty_name": "Henna Berry",
+    "boss_drop_key": "light_guiding_tetrahedron",
+    "boss_drop_name": "Light Guiding Tetrahedron",
+    "boss_key": "algorithm_of_semi_intransient_matrix_of_overseer_network",
+    "boss_name": "Algorithm of Semi-Intransient Matrix of Overseer Network",
+    "weekly_boss_key": "tears_of_the_calamitous_god",
+    "weekly_boss_name": "Tears of the Calamitous God",
+    "weekly_boss_domain": "End of the Oneiric Euthymia",
+    "gem_prefix": "Varunada Lazurite",
+    "talent_books": [
+      "Teachings of Admonition",
+      "Guide to Admonition",
+      "Philosophies of Admonition"
+    ],
+    "mob_drop_series": [
+      "Faded Red Satin",
+      "Trimmed Red Silk",
+      "Rich Red Brocade"
+    ]
+  },
+  {
+    "key": "charlotte",
+    "name": "Charlotte",
+    "element": "Cryo",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "region": "Fontaine",
+    "talent_series": "Justice",
+    "talent_domain": "Pale Forgotten Glory",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "beryl_conch",
+    "specialty_name": "Beryl Conch",
+    "boss_drop_key": "tourbillon_device",
+    "boss_drop_name": "\"Tourbillon Device\"",
+    "boss_key": "experimental_field_generator",
+    "boss_name": "Experimental Field Generator",
+    "weekly_boss_key": "lightless_silk_string",
+    "weekly_boss_name": "Lightless Silk String",
+    "weekly_boss_domain": "Shadow of Another World",
+    "gem_prefix": "Shivada Jade",
+    "talent_books": [
+      "Teachings of Justice",
+      "Guide to Justice",
+      "Philosophies of Justice"
+    ],
+    "mob_drop_series": [
+      "Meshing Gear",
+      "Mechanical Spur Gear",
+      "Artificed Dynamic Gear"
+    ]
+  },
+  {
+    "key": "chasca",
+    "name": "Chasca",
+    "element": "Anemo",
+    "rarity": 5,
+    "weapon_type": "Bow",
+    "region": "Natlan",
+    "talent_series": "Conflict",
+    "talent_domain": "Blazing Ruins",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "withering_purpurbloom",
+    "specialty_name": "Withering Purpurbloom",
+    "boss_drop_key": "ensnaring_gaze",
+    "boss_drop_name": "Ensnaring Gaze",
+    "boss_key": "tenebrous_papilla",
+    "boss_name": "Tenebrous Papilla",
+    "weekly_boss_key": "silken_feather",
+    "weekly_boss_name": "Silken Feather",
+    "weekly_boss_domain": "Scattered Ruins",
+    "gem_prefix": "Vayuda Turquoise",
+    "talent_books": [
+      "Teachings of Conflict",
+      "Guide to Conflict",
+      "Philosophies of Conflict"
+    ],
+    "mob_drop_series": [
+      "Juvenile Fang",
+      "Seasoned Fang",
+      "Tyrant's Fang"
+    ]
+  },
+  {
+    "key": "chevreuse",
+    "name": "Chevreuse",
+    "element": "Pyro",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "region": "Fontaine",
+    "talent_series": "Order",
+    "talent_domain": "Pale Forgotten Glory",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "lumidouce_bell",
+    "specialty_name": "Lumidouce Bell",
+    "boss_drop_key": "fontemer_unihorn",
+    "boss_drop_name": "Fontemer Unihorn",
+    "boss_key": "millennial_pearl_seahorse",
+    "boss_name": "Millennial Pearl Seahorse",
+    "weekly_boss_key": "lightless_eye_of_the_maelstrom",
+    "weekly_boss_name": "Lightless Eye of the Maelstrom",
+    "weekly_boss_domain": "Shadow of Another World",
+    "gem_prefix": "Agnidus Agate",
+    "talent_books": [
+      "Teachings of Order",
+      "Guide to Order",
+      "Philosophies of Order"
+    ],
+    "mob_drop_series": [
+      "Meshing Gear",
+      "Mechanical Spur Gear",
+      "Artificed Dynamic Gear"
+    ]
+  },
+  {
+    "key": "chiori",
+    "name": "Chiori",
+    "element": "Geo",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "region": "Inazuma",
+    "talent_series": "Light",
+    "talent_domain": "Violet Court",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "dendrobium",
+    "specialty_name": "Dendrobium",
+    "boss_drop_key": "artificed_spare_clockwork_component_coppelia",
+    "boss_drop_name": "Artificed Spare Clockwork Component — Coppelia",
+    "boss_key": "icewind_suite",
+    "boss_name": "Icewind Suite",
+    "weekly_boss_key": "lightless_silk_string",
+    "weekly_boss_name": "Lightless Silk String",
+    "weekly_boss_domain": "Shadow of Another World",
+    "gem_prefix": "Prithiva Topaz",
+    "talent_books": [
+      "Teachings of Light",
+      "Guide to Light",
+      "Philosophies of Light"
+    ],
+    "mob_drop_series": [
+      "Spectral Husk",
+      "Spectral Heart",
+      "Spectral Nucleus"
+    ]
+  },
+  {
+    "key": "chongyun",
+    "name": "Chongyun",
+    "element": "Cryo",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "region": "Liyue",
+    "talent_series": "Diligence",
+    "talent_domain": "Taishan Mansion",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "cor_lapis",
+    "specialty_name": "Cor Lapis",
+    "boss_drop_key": "hoarfrost_core",
+    "boss_drop_name": "Hoarfrost Core",
+    "boss_key": "cryo_regisvine",
+    "boss_name": "Cryo Regisvine",
+    "weekly_boss_key": "dvalins_sigh",
+    "weekly_boss_name": "Dvalin's Sigh",
+    "weekly_boss_domain": "Confront Stormterror",
+    "gem_prefix": "Shivada Jade",
+    "talent_books": [
+      "Teachings of Diligence",
+      "Guide to Diligence",
+      "Philosophies of Diligence"
+    ],
+    "mob_drop_series": [
+      "Damaged Mask",
+      "Stained Mask",
+      "Ominous Mask"
+    ]
+  },
+  {
+    "key": "citlali",
+    "name": "Citlali",
+    "element": "Cryo",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "region": "Natlan",
+    "talent_series": "Kindling",
+    "talent_domain": "Blazing Ruins",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "quenepa_berry",
+    "specialty_name": "Quenepa Berry",
+    "boss_drop_key": "talisman_of_the_enigmatic_land",
+    "boss_drop_name": "Talisman of the Enigmatic Land",
+    "boss_key": "wayward_hermetic_spiritspeaker",
+    "boss_name": "Wayward Hermetic Spiritspeaker",
+    "weekly_boss_key": "denial_and_judgment",
+    "weekly_boss_name": "Denial and Judgment",
+    "weekly_boss_domain": "Scattered Ruins",
+    "gem_prefix": "Shivada Jade",
+    "talent_books": [
+      "Teachings of Kindling",
+      "Guide to Kindling",
+      "Philosophies of Kindling"
+    ],
+    "mob_drop_series": [
+      "Juvenile Fang",
+      "Seasoned Fang",
+      "Tyrant's Fang"
+    ]
+  },
+  {
+    "key": "clorinde",
+    "name": "Clorinde",
+    "element": "Electro",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "region": "Fontaine",
+    "talent_series": "Justice",
+    "talent_domain": "Pale Forgotten Glory",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "lumitoile",
+    "specialty_name": "Lumitoile",
+    "boss_drop_key": "fontemer_unihorn",
+    "boss_drop_name": "Fontemer Unihorn",
+    "boss_key": "millennial_pearl_seahorse",
+    "boss_name": "Millennial Pearl Seahorse",
+    "weekly_boss_key": "everamber",
+    "weekly_boss_name": "Everamber",
+    "weekly_boss_domain": "The Realm of Beginnings",
+    "gem_prefix": "Vajrada Amethyst",
+    "talent_books": [
+      "Teachings of Justice",
+      "Guide to Justice",
+      "Philosophies of Justice"
+    ],
+    "mob_drop_series": [
+      "Transoceanic Pearl",
+      "Transoceanic Chunk",
+      "Xenochromatic Crystal"
+    ]
+  },
+  {
+    "key": "collei",
+    "name": "Collei",
+    "element": "Dendro",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "region": "Sumeru",
+    "talent_series": "Praxis",
+    "talent_domain": "Steeple of Ignorance",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "rukkhashava_mushroom",
+    "specialty_name": "Rukkhashava Mushroom",
+    "boss_drop_key": "majestic_hooked_beak",
+    "boss_drop_name": "Majestic Hooked Beak",
+    "boss_key": "jadeplume_terrorshroom",
+    "boss_name": "Jadeplume Terrorshroom",
+    "weekly_boss_key": "tears_of_the_calamitous_god",
+    "weekly_boss_name": "Tears of the Calamitous God",
+    "weekly_boss_domain": "End of the Oneiric Euthymia",
+    "gem_prefix": "Nagadus Emerald",
+    "talent_books": [
+      "Teachings of Praxis",
+      "Guide to Praxis",
+      "Philosophies of Praxis"
+    ],
+    "mob_drop_series": [
+      "Firm Arrowhead",
+      "Sharp Arrowhead",
+      "Weathered Arrowhead"
+    ]
+  },
+  {
+    "key": "columbina",
+    "name": "Columbina",
+    "element": "Hydro",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "region": "Nod-Krai",
+    "talent_series": "Moonlight",
+    "talent_domain": "Lightless Capital",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "winter_icelea",
+    "specialty_name": "Winter Icelea",
+    "boss_drop_key": "radiant_antler",
+    "boss_drop_name": "Radiant Antler",
+    "boss_key": "frostnight_herra",
+    "boss_name": "Frostnight Herra",
+    "weekly_boss_key": "mask_of_the_virtuous_doctor",
+    "weekly_boss_name": "Mask of the Virtuous Doctor",
+    "weekly_boss_domain": "The Doctor Challenge",
+    "gem_prefix": "Varunada Lazurite",
+    "talent_books": [
+      "Teachings of Moonlight",
+      "Guide to Moonlight",
+      "Philosophies of Moonlight"
+    ],
+    "mob_drop_series": [
+      "Slime Condensate",
+      "Slime Secretions",
+      "Slime Concentrate"
+    ]
+  },
+  {
+    "key": "cyno",
+    "name": "Cyno",
+    "element": "Electro",
+    "rarity": 5,
+    "weapon_type": "Polearm",
+    "region": "Sumeru",
+    "talent_series": "Admonition",
+    "talent_domain": "Steeple of Ignorance",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "scarab",
+    "specialty_name": "Scarab",
+    "boss_drop_key": "thunderclap_fruitcore",
+    "boss_drop_name": "Thunderclap Fruitcore",
+    "boss_key": "electro_regisvine",
+    "boss_name": "Electro Regisvine",
+    "weekly_boss_key": "mudra_of_the_malefic_general",
+    "weekly_boss_name": "Mudra of the Malefic General",
+    "weekly_boss_domain": "End of the Oneiric Euthymia",
+    "gem_prefix": "Vajrada Amethyst",
+    "talent_books": [
+      "Teachings of Admonition",
+      "Guide to Admonition",
+      "Philosophies of Admonition"
+    ],
+    "mob_drop_series": [
+      "Divining Scroll",
+      "Sealed Scroll",
+      "Forbidden Curse Scroll"
+    ]
+  },
+  {
+    "key": "dahlia",
+    "name": "Dahlia",
+    "element": "Hydro",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "region": "Mondstadt",
+    "talent_series": "Ballad",
+    "talent_domain": "Forsaken Rift",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "calla_lily",
+    "specialty_name": "Calla Lily",
+    "boss_drop_key": "secret_source_airflow_accumulator",
+    "boss_drop_name": "Secret Source Airflow Accumulator",
+    "boss_key": "secret_source_automaton_overseer_device",
+    "boss_name": "Secret Source Automaton: Overseer Device",
+    "weekly_boss_key": "eroded_scale_feather",
+    "weekly_boss_name": "Eroded Scale-Feather",
+    "weekly_boss_domain": "Stone Stele Records",
+    "gem_prefix": "Varunada Lazurite",
+    "talent_books": [
+      "Teachings of Ballad",
+      "Guide to Ballad",
+      "Philosophies of Ballad"
+    ],
+    "mob_drop_series": [
+      "Firm Arrowhead",
+      "Sharp Arrowhead",
+      "Weathered Arrowhead"
+    ]
+  },
+  {
+    "key": "dehya",
+    "name": "Dehya",
+    "element": "Pyro",
+    "rarity": 5,
+    "weapon_type": "Claymore",
+    "region": "Sumeru",
+    "talent_series": "Praxis",
+    "talent_domain": "Steeple of Ignorance",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "sand_grease_pupa",
+    "specialty_name": "Sand Grease Pupa",
+    "boss_drop_key": "light_guiding_tetrahedron",
+    "boss_drop_name": "Light Guiding Tetrahedron",
+    "boss_key": "algorithm_of_semi_intransient_matrix_of_overseer_network",
+    "boss_name": "Algorithm of Semi-Intransient Matrix of Overseer Network",
+    "weekly_boss_key": "puppet_strings",
+    "weekly_boss_name": "Puppet Strings",
+    "weekly_boss_domain": "Joururi Workshop",
+    "gem_prefix": "Agnidus Agate",
+    "talent_books": [
+      "Teachings of Praxis",
+      "Guide to Praxis",
+      "Philosophies of Praxis"
+    ],
+    "mob_drop_series": [
+      "Faded Red Satin",
+      "Trimmed Red Silk",
+      "Rich Red Brocade"
+    ]
+  },
+  {
+    "key": "diluc",
+    "name": "Diluc",
+    "element": "Pyro",
+    "rarity": 5,
+    "weapon_type": "Claymore",
+    "region": "Mondstadt",
+    "talent_series": "Resistance",
+    "talent_domain": "Forsaken Rift",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "small_lamp_grass",
+    "specialty_name": "Small Lamp Grass",
+    "boss_drop_key": "everflame_seed",
+    "boss_drop_name": "Everflame Seed",
+    "boss_key": "pyro_regisvine",
+    "boss_name": "Pyro Regisvine",
+    "weekly_boss_key": "dvalins_plume",
+    "weekly_boss_name": "Dvalin's Plume",
+    "weekly_boss_domain": "Confront Stormterror",
+    "gem_prefix": "Agnidus Agate",
+    "talent_books": [
+      "Teachings of Resistance",
+      "Guide to Resistance",
+      "Philosophies of Resistance"
+    ],
+    "mob_drop_series": [
+      "Recruit's Insignia",
+      "Sergeant's Insignia",
+      "Lieutenant's Insignia"
+    ]
+  },
+  {
+    "key": "diona",
+    "name": "Diona",
+    "element": "Cryo",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "region": "Mondstadt",
+    "talent_series": "Freedom",
+    "talent_domain": "Forsaken Rift",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "calla_lily",
+    "specialty_name": "Calla Lily",
+    "boss_drop_key": "hoarfrost_core",
+    "boss_drop_name": "Hoarfrost Core",
+    "boss_key": "cryo_regisvine",
+    "boss_name": "Cryo Regisvine",
+    "weekly_boss_key": "shard_of_a_foul_legacy",
+    "weekly_boss_name": "Shard of a Foul Legacy",
+    "weekly_boss_domain": "Enter the Golden House",
+    "gem_prefix": "Shivada Jade",
+    "talent_books": [
+      "Teachings of Freedom",
+      "Guide to Freedom",
+      "Philosophies of Freedom"
+    ],
+    "mob_drop_series": [
+      "Firm Arrowhead",
+      "Sharp Arrowhead",
+      "Weathered Arrowhead"
+    ]
+  },
+  {
+    "key": "dori",
+    "name": "Dori",
+    "element": "Electro",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "region": "Sumeru",
+    "talent_series": "Ingenuity",
+    "talent_domain": "Steeple of Ignorance",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "kalpalata_lotus",
+    "specialty_name": "Kalpalata Lotus",
+    "boss_drop_key": "thunderclap_fruitcore",
+    "boss_drop_name": "Thunderclap Fruitcore",
+    "boss_key": "electro_regisvine",
+    "boss_name": "Electro Regisvine",
+    "weekly_boss_key": "bloodjade_branch",
+    "weekly_boss_name": "Bloodjade Branch",
+    "weekly_boss_domain": "Beneath the Dragon-Queller",
+    "gem_prefix": "Vajrada Amethyst",
+    "talent_books": [
+      "Teachings of Ingenuity",
+      "Guide to Ingenuity",
+      "Philosophies of Ingenuity"
+    ],
+    "mob_drop_series": [
+      "Faded Red Satin",
+      "Trimmed Red Silk",
+      "Rich Red Brocade"
+    ]
+  },
+  {
+    "key": "durin",
+    "name": "Durin",
+    "element": "Pyro",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "region": "Mondstadt",
+    "talent_series": "Ballad",
+    "talent_domain": "Forsaken Rift",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "frostlamp_flower",
+    "specialty_name": "Frostlamp Flower",
+    "boss_drop_key": "cyclic_military_kuuvahki_core",
+    "boss_drop_name": "Cyclic Military Kuuvahki Core",
+    "boss_key": "super_heavy_landrover_mechanized_fortress",
+    "boss_name": "Super-Heavy Landrover: Mechanized Fortress",
+    "weekly_boss_key": "eroded_sunfire",
+    "weekly_boss_name": "Eroded Sunfire",
+    "weekly_boss_domain": "Stone Stele Records",
+    "gem_prefix": "Agnidus Agate",
+    "talent_books": [
+      "Teachings of Ballad",
+      "Guide to Ballad",
+      "Philosophies of Ballad"
+    ],
+    "mob_drop_series": [
+      "Tattered Warrant",
+      "Immaculate Warrant",
+      "Frost-Etched Warrant"
+    ]
+  },
+  {
+    "key": "emilie",
+    "name": "Emilie",
+    "element": "Dendro",
+    "rarity": 5,
+    "weapon_type": "Polearm",
+    "region": "Fontaine",
+    "talent_series": "Order",
+    "talent_domain": "Pale Forgotten Glory",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "lakelight_lily",
+    "specialty_name": "Lakelight Lily",
+    "boss_drop_key": "fragment_of_a_golden_melody",
+    "boss_drop_name": "Fragment of a Golden Melody",
+    "boss_key": "legatus_golem",
+    "boss_name": "Legatus Golem",
+    "weekly_boss_key": "silken_feather",
+    "weekly_boss_name": "Silken Feather",
+    "weekly_boss_domain": "Scattered Ruins",
+    "gem_prefix": "Nagadus Emerald",
+    "talent_books": [
+      "Teachings of Order",
+      "Guide to Order",
+      "Philosophies of Order"
+    ],
+    "mob_drop_series": [
+      "Meshing Gear",
+      "Mechanical Spur Gear",
+      "Artificed Dynamic Gear"
+    ]
+  },
+  {
+    "key": "escoffier",
+    "name": "Escoffier",
+    "element": "Cryo",
+    "rarity": 5,
+    "weapon_type": "Polearm",
+    "region": "Fontaine",
+    "talent_series": "Justice",
+    "talent_domain": "Pale Forgotten Glory",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "beryl_conch",
+    "specialty_name": "Beryl Conch",
+    "boss_drop_key": "secret_source_airflow_accumulator",
+    "boss_drop_name": "Secret Source Airflow Accumulator",
+    "boss_key": "secret_source_automaton_overseer_device",
+    "boss_name": "Secret Source Automaton: Overseer Device",
+    "weekly_boss_key": "eroded_horn",
+    "weekly_boss_name": "Eroded Horn",
+    "weekly_boss_domain": "Stone Stele Records",
+    "gem_prefix": "Shivada Jade",
+    "talent_books": [
+      "Teachings of Justice",
+      "Guide to Justice",
+      "Philosophies of Justice"
+    ],
+    "mob_drop_series": [
+      "Meshing Gear",
+      "Mechanical Spur Gear",
+      "Artificed Dynamic Gear"
+    ]
+  },
+  {
+    "key": "eula",
+    "name": "Eula",
+    "element": "Cryo",
+    "rarity": 5,
+    "weapon_type": "Claymore",
+    "region": "Mondstadt",
+    "talent_series": "Resistance",
+    "talent_domain": "Forsaken Rift",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "dandelion_seed",
+    "specialty_name": "Dandelion Seed",
+    "boss_drop_key": "crystalline_bloom",
+    "boss_drop_name": "Crystalline Bloom",
+    "boss_key": "cryo_hypostasis",
+    "boss_name": "Cryo Hypostasis",
+    "weekly_boss_key": "dragon_lords_crown",
+    "weekly_boss_name": "Dragon Lord's Crown",
+    "weekly_boss_domain": "Beneath the Dragon-Queller",
+    "gem_prefix": "Shivada Jade",
+    "talent_books": [
+      "Teachings of Resistance",
+      "Guide to Resistance",
+      "Philosophies of Resistance"
+    ],
+    "mob_drop_series": [
+      "Damaged Mask",
+      "Stained Mask",
+      "Ominous Mask"
+    ]
+  },
+  {
+    "key": "faruzan",
+    "name": "Faruzan",
+    "element": "Anemo",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "region": "Sumeru",
+    "talent_series": "Admonition",
+    "talent_domain": "Steeple of Ignorance",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "henna_berry",
+    "specialty_name": "Henna Berry",
+    "boss_drop_key": "light_guiding_tetrahedron",
+    "boss_drop_name": "Light Guiding Tetrahedron",
+    "boss_key": "algorithm_of_semi_intransient_matrix_of_overseer_network",
+    "boss_name": "Algorithm of Semi-Intransient Matrix of Overseer Network",
+    "weekly_boss_key": "puppet_strings",
+    "weekly_boss_name": "Puppet Strings",
+    "weekly_boss_domain": "Joururi Workshop",
+    "gem_prefix": "Vayuda Turquoise",
+    "talent_books": [
+      "Teachings of Admonition",
+      "Guide to Admonition",
+      "Philosophies of Admonition"
+    ],
+    "mob_drop_series": [
+      "Faded Red Satin",
+      "Trimmed Red Silk",
+      "Rich Red Brocade"
+    ]
+  },
+  {
+    "key": "fischl",
+    "name": "Fischl",
+    "element": "Electro",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "region": "Mondstadt",
+    "talent_series": "Ballad",
+    "talent_domain": "Forsaken Rift",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "small_lamp_grass",
+    "specialty_name": "Small Lamp Grass",
+    "boss_drop_key": "lightning_prism",
+    "boss_drop_name": "Lightning Prism",
+    "boss_key": "electro_hypostasis",
+    "boss_name": "Electro Hypostasis",
+    "weekly_boss_key": "spirit_locket_of_boreas",
+    "weekly_boss_name": "Spirit Locket of Boreas",
+    "weekly_boss_domain": "Wolf of the North Challenge",
+    "gem_prefix": "Vajrada Amethyst",
+    "talent_books": [
+      "Teachings of Ballad",
+      "Guide to Ballad",
+      "Philosophies of Ballad"
+    ],
+    "mob_drop_series": [
+      "Firm Arrowhead",
+      "Sharp Arrowhead",
+      "Weathered Arrowhead"
+    ]
+  },
+  {
+    "key": "flins",
+    "name": "Flins",
+    "element": "Electro",
+    "rarity": 5,
+    "weapon_type": "Polearm",
+    "region": "Nod-Krai",
+    "talent_series": "Vagrancy",
+    "talent_domain": "Lightless Capital",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "frostlamp_flower",
+    "specialty_name": "Frostlamp Flower",
+    "boss_drop_key": "precision_kuuvahki_stamping_die",
+    "boss_drop_name": "Precision Kuuvahki Stamping Die",
+    "boss_key": "knuckle_duckle",
+    "boss_name": "Knuckle Duckle",
+    "weekly_boss_key": "ascended_sample_queen",
+    "weekly_boss_name": "Ascended Sample: Queen",
+    "weekly_boss_domain": "The Game Before the Gate",
+    "gem_prefix": "Vajrada Amethyst",
+    "talent_books": [
+      "Teachings of Vagrancy",
+      "Guide to Vagrancy",
+      "Philosophies of Vagrancy"
+    ],
+    "mob_drop_series": [
+      "Broken Drive Shaft",
+      "Reinforced Drive Shaft",
+      "Precision Drive Shaft"
+    ]
+  },
+  {
+    "key": "freminet",
+    "name": "Freminet",
+    "element": "Cryo",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "region": "Fontaine",
+    "talent_series": "Justice",
+    "talent_domain": "Pale Forgotten Glory",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "romaritime_flower",
+    "specialty_name": "Romaritime Flower",
+    "boss_drop_key": "artificed_spare_clockwork_component_coppelius",
+    "boss_drop_name": "Artificed Spare Clockwork Component — Coppelius",
+    "boss_key": "icewind_suite",
+    "boss_name": "Icewind Suite",
+    "weekly_boss_key": "worldspan_fern",
+    "weekly_boss_name": "Worldspan Fern",
+    "weekly_boss_domain": "The Realm of Beginnings",
+    "gem_prefix": "Shivada Jade",
+    "talent_books": [
+      "Teachings of Justice",
+      "Guide to Justice",
+      "Philosophies of Justice"
+    ],
+    "mob_drop_series": [
+      "Transoceanic Pearl",
+      "Transoceanic Chunk",
+      "Xenochromatic Crystal"
+    ]
+  },
+  {
+    "key": "furina",
+    "name": "Furina",
+    "element": "Hydro",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "region": "Fontaine",
+    "talent_series": "Justice",
+    "talent_domain": "Pale Forgotten Glory",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "lakelight_lily",
+    "specialty_name": "Lakelight Lily",
+    "boss_drop_key": "water_that_failed_to_transcend",
+    "boss_drop_name": "Water That Failed To Transcend",
+    "boss_key": "hydro_tulpa",
+    "boss_name": "Hydro Tulpa",
+    "weekly_boss_key": "lightless_mass",
+    "weekly_boss_name": "Lightless Mass",
+    "weekly_boss_domain": "Shadow of Another World",
+    "gem_prefix": "Varunada Lazurite",
+    "talent_books": [
+      "Teachings of Justice",
+      "Guide to Justice",
+      "Philosophies of Justice"
+    ],
+    "mob_drop_series": [
+      "Whopperflower Nectar",
+      "Shimmering Nectar",
+      "Energy Nectar"
+    ]
+  },
+  {
+    "key": "gaming",
+    "name": "Gaming",
+    "element": "Pyro",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "region": "Liyue",
+    "talent_series": "Prosperity",
+    "talent_domain": "Taishan Mansion",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "starconch",
+    "specialty_name": "Starconch",
+    "boss_drop_key": "emperors_resolution",
+    "boss_drop_name": "Emperor's Resolution",
+    "boss_key": "emperor_of_fire_and_iron",
+    "boss_name": "Emperor of Fire and Iron",
+    "weekly_boss_key": "lightless_mass",
+    "weekly_boss_name": "Lightless Mass",
+    "weekly_boss_domain": "Shadow of Another World",
+    "gem_prefix": "Agnidus Agate",
+    "talent_books": [
+      "Teachings of Prosperity",
+      "Guide to Prosperity",
+      "Philosophies of Prosperity"
+    ],
+    "mob_drop_series": [
+      "Slime Condensate",
+      "Slime Secretions",
+      "Slime Concentrate"
+    ]
+  },
+  {
+    "key": "ganyu",
+    "name": "Ganyu",
+    "element": "Cryo",
+    "rarity": 5,
+    "weapon_type": "Bow",
+    "region": "Liyue",
+    "talent_series": "Diligence",
+    "talent_domain": "Taishan Mansion",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "qingxin",
+    "specialty_name": "Qingxin",
+    "boss_drop_key": "hoarfrost_core",
+    "boss_drop_name": "Hoarfrost Core",
+    "boss_key": "cryo_regisvine",
+    "boss_name": "Cryo Regisvine",
+    "weekly_boss_key": "shadow_of_the_warrior",
+    "weekly_boss_name": "Shadow of the Warrior",
+    "weekly_boss_domain": "Enter the Golden House",
+    "gem_prefix": "Shivada Jade",
+    "talent_books": [
+      "Teachings of Diligence",
+      "Guide to Diligence",
+      "Philosophies of Diligence"
+    ],
+    "mob_drop_series": [
+      "Whopperflower Nectar",
+      "Shimmering Nectar",
+      "Energy Nectar"
+    ]
+  },
+  {
+    "key": "gorou",
+    "name": "Gorou",
+    "element": "Geo",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "region": "Inazuma",
+    "talent_series": "Light",
+    "talent_domain": "Violet Court",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "sango_pearl",
+    "specialty_name": "Sango Pearl",
+    "boss_drop_key": "perpetual_heart",
+    "boss_drop_name": "Perpetual Heart",
+    "boss_key": "perpetual_mechanical_array",
+    "boss_name": "Perpetual Mechanical Array",
+    "weekly_boss_key": "molten_moment",
+    "weekly_boss_name": "Molten Moment",
+    "weekly_boss_domain": "Narukami Island: Tenshukaku",
+    "gem_prefix": "Prithiva Topaz",
+    "talent_books": [
+      "Teachings of Light",
+      "Guide to Light",
+      "Philosophies of Light"
+    ],
+    "mob_drop_series": [
+      "Spectral Husk",
+      "Spectral Heart",
+      "Spectral Nucleus"
+    ]
+  },
+  {
+    "key": "hu_tao",
+    "name": "Hu Tao",
+    "element": "Pyro",
+    "rarity": 5,
+    "weapon_type": "Polearm",
+    "region": "Liyue",
+    "talent_series": "Diligence",
+    "talent_domain": "Taishan Mansion",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "silk_flower",
+    "specialty_name": "Silk Flower",
+    "boss_drop_key": "juvenile_jade",
+    "boss_drop_name": "Juvenile Jade",
+    "boss_key": "primo_geovishap",
+    "boss_name": "Primo Geovishap",
+    "weekly_boss_key": "shard_of_a_foul_legacy",
+    "weekly_boss_name": "Shard of a Foul Legacy",
+    "weekly_boss_domain": "Enter the Golden House",
+    "gem_prefix": "Agnidus Agate",
+    "talent_books": [
+      "Teachings of Diligence",
+      "Guide to Diligence",
+      "Philosophies of Diligence"
+    ],
+    "mob_drop_series": [
+      "Whopperflower Nectar",
+      "Shimmering Nectar",
+      "Energy Nectar"
+    ]
+  },
+  {
+    "key": "iansan",
+    "name": "Iansan",
+    "element": "Electro",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "region": "Natlan",
+    "talent_series": "Contention",
+    "talent_domain": "Blazing Ruins",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "dracolite",
+    "specialty_name": "Dracolite",
+    "boss_drop_key": "ensnaring_gaze",
+    "boss_drop_name": "Ensnaring Gaze",
+    "boss_key": "tenebrous_papilla",
+    "boss_name": "Tenebrous Papilla",
+    "weekly_boss_key": "denial_and_judgment",
+    "weekly_boss_name": "Denial and Judgment",
+    "weekly_boss_domain": "Scattered Ruins",
+    "gem_prefix": "Vajrada Amethyst",
+    "talent_books": [
+      "Teachings of Contention",
+      "Guide to Contention",
+      "Philosophies of Contention"
+    ],
+    "mob_drop_series": [
+      "Sentry's Wooden Whistle",
+      "Warrior's Metal Whistle",
+      "Saurian-Crowned Warrior's Golden Whistle"
+    ]
+  },
+  {
+    "key": "ifa",
+    "name": "Ifa",
+    "element": "Anemo",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "region": "Natlan",
+    "talent_series": "Conflict",
+    "talent_domain": "Blazing Ruins",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "saurian_claw_succulent",
+    "specialty_name": "Saurian Claw Succulent",
+    "boss_drop_key": "sparkless_statue_core",
+    "boss_drop_name": "Sparkless Statue Core",
+    "boss_key": "lava_dragon_statue",
+    "boss_name": "Lava Dragon Statue",
+    "weekly_boss_key": "ascended_sample_rook",
+    "weekly_boss_name": "Ascended Sample: Rook",
+    "weekly_boss_domain": "The Game Before the Gate",
+    "gem_prefix": "Vayuda Turquoise",
+    "talent_books": [
+      "Teachings of Conflict",
+      "Guide to Conflict",
+      "Philosophies of Conflict"
+    ],
+    "mob_drop_series": [
+      "Juvenile Fang",
+      "Seasoned Fang",
+      "Tyrant's Fang"
+    ]
+  },
+  {
+    "key": "illuga",
+    "name": "Illuga",
+    "element": "Geo",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "region": "Nod-Krai",
+    "talent_series": "Elysium",
+    "talent_domain": "Lightless Capital",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "pine_amber",
+    "specialty_name": "Pine Amber",
+    "boss_drop_key": "cyclic_military_kuuvahki_core",
+    "boss_drop_name": "Cyclic Military Kuuvahki Core",
+    "boss_key": "super_heavy_landrover_mechanized_fortress",
+    "boss_name": "Super-Heavy Landrover: Mechanized Fortress",
+    "weekly_boss_key": "eroded_horn",
+    "weekly_boss_name": "Eroded Horn",
+    "weekly_boss_domain": "Stone Stele Records",
+    "gem_prefix": "Prithiva Topaz",
+    "talent_books": [
+      "Teachings of Elysium",
+      "Guide to Elysium",
+      "Philosophies of Elysium"
+    ],
+    "mob_drop_series": [
+      "Broken Drive Shaft",
+      "Reinforced Drive Shaft",
+      "Precision Drive Shaft"
+    ]
+  },
+  {
+    "key": "ineffa",
+    "name": "Ineffa",
+    "element": "Electro",
+    "rarity": 5,
+    "weapon_type": "Polearm",
+    "region": "Nod-Krai",
+    "talent_series": "Conflict",
+    "talent_domain": "Blazing Ruins",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "glowing_hornshroom",
+    "specialty_name": "Glowing Hornshroom",
+    "boss_drop_key": "secret_source_airflow_accumulator",
+    "boss_drop_name": "Secret Source Airflow Accumulator",
+    "boss_key": "secret_source_automaton_overseer_device",
+    "boss_name": "Secret Source Automaton: Overseer Device",
+    "weekly_boss_key": "eroded_sunfire",
+    "weekly_boss_name": "Eroded Sunfire",
+    "weekly_boss_domain": "Stone Stele Records",
+    "gem_prefix": "Vajrada Amethyst",
+    "talent_books": [
+      "Teachings of Conflict",
+      "Guide to Conflict",
+      "Philosophies of Conflict"
+    ],
+    "mob_drop_series": [
+      "Sentry's Wooden Whistle",
+      "Warrior's Metal Whistle",
+      "Saurian-Crowned Warrior's Golden Whistle"
+    ]
+  },
+  {
+    "key": "jahoda",
+    "name": "Jahoda",
+    "element": "Anemo",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "region": "Nod-Krai",
+    "talent_series": "Vagrancy",
+    "talent_domain": "Lightless Capital",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "portable_bearing",
+    "specialty_name": "Portable Bearing",
+    "boss_drop_key": "lightbearing_scale_feather",
+    "boss_drop_name": "Lightbearing Scale-Feather",
+    "boss_key": "radiant_moonfly",
+    "boss_name": "Radiant Moonfly",
+    "weekly_boss_key": "ascended_sample_knight",
+    "weekly_boss_name": "Ascended Sample: Knight",
+    "weekly_boss_domain": "The Game Before the Gate",
+    "gem_prefix": "Vayuda Turquoise",
+    "talent_books": [
+      "Teachings of Vagrancy",
+      "Guide to Vagrancy",
+      "Philosophies of Vagrancy"
+    ],
+    "mob_drop_series": [
+      "Broken Drive Shaft",
+      "Reinforced Drive Shaft",
+      "Precision Drive Shaft"
+    ]
+  },
+  {
+    "key": "jean",
+    "name": "Jean",
+    "element": "Anemo",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "region": "Mondstadt",
+    "talent_series": "Resistance",
+    "talent_domain": "Forsaken Rift",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "dandelion_seed",
+    "specialty_name": "Dandelion Seed",
+    "boss_drop_key": "hurricane_seed",
+    "boss_drop_name": "Hurricane Seed",
+    "boss_key": "anemo_hypostasis",
+    "boss_name": "Anemo Hypostasis",
+    "weekly_boss_key": "dvalins_plume",
+    "weekly_boss_name": "Dvalin's Plume",
+    "weekly_boss_domain": "Confront Stormterror",
+    "gem_prefix": "Vayuda Turquoise",
+    "talent_books": [
+      "Teachings of Resistance",
+      "Guide to Resistance",
+      "Philosophies of Resistance"
+    ],
+    "mob_drop_series": [
+      "Damaged Mask",
+      "Stained Mask",
+      "Ominous Mask"
+    ]
+  },
+  {
+    "key": "kachina",
+    "name": "Kachina",
+    "element": "Geo",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "region": "Natlan",
+    "talent_series": "Conflict",
+    "talent_domain": "Blazing Ruins",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "quenepa_berry",
+    "specialty_name": "Quenepa Berry",
+    "boss_drop_key": "overripe_flamegranate",
+    "boss_drop_name": "Overripe Flamegranate",
+    "boss_key": "gluttonous_yumkasaur_mountain_king",
+    "boss_name": "Gluttonous Yumkasaur Mountain King",
+    "weekly_boss_key": "fading_candle",
+    "weekly_boss_name": "Fading Candle",
+    "weekly_boss_domain": "Scattered Ruins",
+    "gem_prefix": "Prithiva Topaz",
+    "talent_books": [
+      "Teachings of Conflict",
+      "Guide to Conflict",
+      "Philosophies of Conflict"
+    ],
+    "mob_drop_series": [
+      "Sentry's Wooden Whistle",
+      "Warrior's Metal Whistle",
+      "Saurian-Crowned Warrior's Golden Whistle"
+    ]
+  },
+  {
+    "key": "kaedehara_kazuha",
+    "name": "Kaedehara Kazuha",
+    "element": "Anemo",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "region": "Inazuma",
+    "talent_series": "Diligence",
+    "talent_domain": "Taishan Mansion",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "sea_ganoderma",
+    "specialty_name": "Sea Ganoderma",
+    "boss_drop_key": "marionette_core",
+    "boss_drop_name": "Marionette Core",
+    "boss_key": "maguu_kenki",
+    "boss_name": "Maguu Kenki",
+    "weekly_boss_key": "gilded_scale",
+    "weekly_boss_name": "Gilded Scale",
+    "weekly_boss_domain": "Beneath the Dragon-Queller",
+    "gem_prefix": "Vayuda Turquoise",
+    "talent_books": [
+      "Teachings of Diligence",
+      "Guide to Diligence",
+      "Philosophies of Diligence"
+    ],
+    "mob_drop_series": [
+      "Treasure Hoarder Insignia",
+      "Silver Raven Insignia",
+      "Golden Raven Insignia"
+    ]
+  },
+  {
+    "key": "kaeya",
+    "name": "Kaeya",
+    "element": "Cryo",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "region": "Mondstadt",
+    "talent_series": "Ballad",
+    "talent_domain": "Forsaken Rift",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "calla_lily",
+    "specialty_name": "Calla Lily",
+    "boss_drop_key": "hoarfrost_core",
+    "boss_drop_name": "Hoarfrost Core",
+    "boss_key": "cryo_regisvine",
+    "boss_name": "Cryo Regisvine",
+    "weekly_boss_key": "spirit_locket_of_boreas",
+    "weekly_boss_name": "Spirit Locket of Boreas",
+    "weekly_boss_domain": "Wolf of the North Challenge",
+    "gem_prefix": "Shivada Jade",
+    "talent_books": [
+      "Teachings of Ballad",
+      "Guide to Ballad",
+      "Philosophies of Ballad"
+    ],
+    "mob_drop_series": [
+      "Treasure Hoarder Insignia",
+      "Silver Raven Insignia",
+      "Golden Raven Insignia"
+    ]
+  },
+  {
+    "key": "kamisato_ayaka",
+    "name": "Kamisato Ayaka",
+    "element": "Cryo",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "region": "Inazuma",
+    "talent_series": "Elegance",
+    "talent_domain": "Violet Court",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "sakura_bloom",
+    "specialty_name": "Sakura Bloom",
+    "boss_drop_key": "perpetual_heart",
+    "boss_drop_name": "Perpetual Heart",
+    "boss_key": "perpetual_mechanical_array",
+    "boss_name": "Perpetual Mechanical Array",
+    "weekly_boss_key": "bloodjade_branch",
+    "weekly_boss_name": "Bloodjade Branch",
+    "weekly_boss_domain": "Beneath the Dragon-Queller",
+    "gem_prefix": "Shivada Jade",
+    "talent_books": [
+      "Teachings of Elegance",
+      "Guide to Elegance",
+      "Philosophies of Elegance"
+    ],
+    "mob_drop_series": [
+      "Old Handguard",
+      "Kageuchi Handguard",
+      "Famed Handguard"
+    ]
+  },
+  {
+    "key": "kamisato_ayato",
+    "name": "Kamisato Ayato",
+    "element": "Hydro",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "region": "Inazuma",
+    "talent_series": "Elegance",
+    "talent_domain": "Violet Court",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "sakura_bloom",
+    "specialty_name": "Sakura Bloom",
+    "boss_drop_key": "dew_of_repudiation",
+    "boss_drop_name": "Dew of Repudiation",
+    "boss_key": "hydro_hypostasis",
+    "boss_name": "Hydro Hypostasis",
+    "weekly_boss_key": "mudra_of_the_malefic_general",
+    "weekly_boss_name": "Mudra of the Malefic General",
+    "weekly_boss_domain": "End of the Oneiric Euthymia",
+    "gem_prefix": "Varunada Lazurite",
+    "talent_books": [
+      "Teachings of Elegance",
+      "Guide to Elegance",
+      "Philosophies of Elegance"
+    ],
+    "mob_drop_series": [
+      "Old Handguard",
+      "Kageuchi Handguard",
+      "Famed Handguard"
+    ]
+  },
+  {
+    "key": "kaveh",
+    "name": "Kaveh",
+    "element": "Dendro",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "region": "Sumeru",
+    "talent_series": "Ingenuity",
+    "talent_domain": "Steeple of Ignorance",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "mourning_flower",
+    "specialty_name": "Mourning Flower",
+    "boss_drop_key": "quelled_creeper",
+    "boss_drop_name": "Quelled Creeper",
+    "boss_key": "dendro_hypostasis",
+    "boss_name": "Dendro Hypostasis",
+    "weekly_boss_key": "primordial_greenbloom",
+    "weekly_boss_name": "Primordial Greenbloom",
+    "weekly_boss_domain": "The Realm of Beginnings",
+    "gem_prefix": "Nagadus Emerald",
+    "talent_books": [
+      "Teachings of Ingenuity",
+      "Guide to Ingenuity",
+      "Philosophies of Ingenuity"
+    ],
+    "mob_drop_series": [
+      "Fungal Spores",
+      "Luminescent Pollen",
+      "Crystalline Cyst Dust"
+    ]
+  },
+  {
+    "key": "keqing",
+    "name": "Keqing",
+    "element": "Electro",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "region": "Liyue",
+    "talent_series": "Prosperity",
+    "talent_domain": "Taishan Mansion",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "cor_lapis",
+    "specialty_name": "Cor Lapis",
+    "boss_drop_key": "lightning_prism",
+    "boss_drop_name": "Lightning Prism",
+    "boss_key": "electro_hypostasis",
+    "boss_name": "Electro Hypostasis",
+    "weekly_boss_key": "ring_of_boreas",
+    "weekly_boss_name": "Ring of Boreas",
+    "weekly_boss_domain": "Wolf of the North Challenge",
+    "gem_prefix": "Vajrada Amethyst",
+    "talent_books": [
+      "Teachings of Prosperity",
+      "Guide to Prosperity",
+      "Philosophies of Prosperity"
+    ],
+    "mob_drop_series": [
+      "Whopperflower Nectar",
+      "Shimmering Nectar",
+      "Energy Nectar"
+    ]
+  },
+  {
+    "key": "kinich",
+    "name": "Kinich",
+    "element": "Dendro",
+    "rarity": 5,
+    "weapon_type": "Claymore",
+    "region": "Natlan",
+    "talent_series": "Kindling",
+    "talent_domain": "Blazing Ruins",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "saurian_claw_succulent",
+    "specialty_name": "Saurian Claw Succulent",
+    "boss_drop_key": "overripe_flamegranate",
+    "boss_drop_name": "Overripe Flamegranate",
+    "boss_key": "gluttonous_yumkasaur_mountain_king",
+    "boss_name": "Gluttonous Yumkasaur Mountain King",
+    "weekly_boss_key": "denial_and_judgment",
+    "weekly_boss_name": "Denial and Judgment",
+    "weekly_boss_domain": "Scattered Ruins",
+    "gem_prefix": "Nagadus Emerald",
+    "talent_books": [
+      "Teachings of Kindling",
+      "Guide to Kindling",
+      "Philosophies of Kindling"
+    ],
+    "mob_drop_series": [
+      "Juvenile Fang",
+      "Seasoned Fang",
+      "Tyrant's Fang"
+    ]
+  },
+  {
+    "key": "kirara",
+    "name": "Kirara",
+    "element": "Dendro",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "region": "Inazuma",
+    "talent_series": "Transience",
+    "talent_domain": "Violet Court",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "amakumo_fruit",
+    "specialty_name": "Amakumo Fruit",
+    "boss_drop_key": "evergloom_ring",
+    "boss_drop_name": "Evergloom Ring",
+    "boss_key": "iniquitous_baptist",
+    "boss_name": "Iniquitous Baptist",
+    "weekly_boss_key": "everamber",
+    "weekly_boss_name": "Everamber",
+    "weekly_boss_domain": "The Realm of Beginnings",
+    "gem_prefix": "Nagadus Emerald",
+    "talent_books": [
+      "Teachings of Transience",
+      "Guide to Transience",
+      "Philosophies of Transience"
+    ],
+    "mob_drop_series": [
+      "Spectral Husk",
+      "Spectral Heart",
+      "Spectral Nucleus"
+    ]
+  },
+  {
+    "key": "klee",
+    "name": "Klee",
+    "element": "Pyro",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "region": "Mondstadt",
+    "talent_series": "Freedom",
+    "talent_domain": "Forsaken Rift",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "philanemo_mushroom",
+    "specialty_name": "Philanemo Mushroom",
+    "boss_drop_key": "everflame_seed",
+    "boss_drop_name": "Everflame Seed",
+    "boss_key": "pyro_regisvine",
+    "boss_name": "Pyro Regisvine",
+    "weekly_boss_key": "ring_of_boreas",
+    "weekly_boss_name": "Ring of Boreas",
+    "weekly_boss_domain": "Wolf of the North Challenge",
+    "gem_prefix": "Agnidus Agate",
+    "talent_books": [
+      "Teachings of Freedom",
+      "Guide to Freedom",
+      "Philosophies of Freedom"
+    ],
+    "mob_drop_series": [
+      "Divining Scroll",
+      "Sealed Scroll",
+      "Forbidden Curse Scroll"
+    ]
+  },
+  {
+    "key": "kujou_sara",
+    "name": "Kujou Sara",
+    "element": "Electro",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "region": "Inazuma",
+    "talent_series": "Elegance",
+    "talent_domain": "Violet Court",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "dendrobium",
+    "specialty_name": "Dendrobium",
+    "boss_drop_key": "storm_beads",
+    "boss_drop_name": "Storm Beads",
+    "boss_key": "thunder_manifestation",
+    "boss_name": "Thunder Manifestation",
+    "weekly_boss_key": "ashen_heart",
+    "weekly_boss_name": "Ashen Heart",
+    "weekly_boss_domain": "Narukami Island: Tenshukaku",
+    "gem_prefix": "Vajrada Amethyst",
+    "talent_books": [
+      "Teachings of Elegance",
+      "Guide to Elegance",
+      "Philosophies of Elegance"
+    ],
+    "mob_drop_series": [
+      "Damaged Mask",
+      "Stained Mask",
+      "Ominous Mask"
+    ]
+  },
+  {
+    "key": "kuki_shinobu",
+    "name": "Kuki Shinobu",
+    "element": "Electro",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "region": "Inazuma",
+    "talent_series": "Elegance",
+    "talent_domain": "Violet Court",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "naku_weed",
+    "specialty_name": "Naku Weed",
+    "boss_drop_key": "runic_fang",
+    "boss_drop_name": "Runic Fang",
+    "boss_key": "ruin_serpent",
+    "boss_name": "Ruin Serpent",
+    "weekly_boss_key": "tears_of_the_calamitous_god",
+    "weekly_boss_name": "Tears of the Calamitous God",
+    "weekly_boss_domain": "End of the Oneiric Euthymia",
+    "gem_prefix": "Vajrada Amethyst",
+    "talent_books": [
+      "Teachings of Elegance",
+      "Guide to Elegance",
+      "Philosophies of Elegance"
+    ],
+    "mob_drop_series": [
+      "Spectral Husk",
+      "Spectral Heart",
+      "Spectral Nucleus"
+    ]
+  },
+  {
+    "key": "lan_yan",
+    "name": "Lan Yan",
+    "element": "Anemo",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "region": "Liyue",
+    "talent_series": "Diligence",
+    "talent_domain": "Taishan Mansion",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "clearwater_jade",
+    "specialty_name": "Clearwater Jade",
+    "boss_drop_key": "gold_inscribed_secret_source_core",
+    "boss_drop_name": "Gold-Inscribed Secret Source Core",
+    "boss_key": "secret_source_automaton_configuration_device",
+    "boss_name": "Secret Source Automaton: Configuration Device",
+    "weekly_boss_key": "eroded_sunfire",
+    "weekly_boss_name": "Eroded Sunfire",
+    "weekly_boss_domain": "Stone Stele Records",
+    "gem_prefix": "Vayuda Turquoise",
+    "talent_books": [
+      "Teachings of Diligence",
+      "Guide to Diligence",
+      "Philosophies of Diligence"
+    ],
+    "mob_drop_series": [
+      "Whopperflower Nectar",
+      "Shimmering Nectar",
+      "Energy Nectar"
+    ]
+  },
+  {
+    "key": "lauma",
+    "name": "Lauma",
+    "element": "Dendro",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "region": "Nod-Krai",
+    "talent_series": "Moonlight",
+    "talent_domain": "Lightless Capital",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "moonfall_silver",
+    "specialty_name": "Moonfall Silver",
+    "boss_drop_key": "lightbearing_scale_feather",
+    "boss_drop_name": "Lightbearing Scale-Feather",
+    "boss_key": "radiant_moonfly",
+    "boss_name": "Radiant Moonfly",
+    "weekly_boss_key": "eroded_scale_feather",
+    "weekly_boss_name": "Eroded Scale-Feather",
+    "weekly_boss_domain": "Stone Stele Records",
+    "gem_prefix": "Nagadus Emerald",
+    "talent_books": [
+      "Teachings of Moonlight",
+      "Guide to Moonlight",
+      "Philosophies of Moonlight"
+    ],
+    "mob_drop_series": [
+      "Tattered Warrant",
+      "Immaculate Warrant",
+      "Frost-Etched Warrant"
+    ]
+  },
+  {
+    "key": "layla",
+    "name": "Layla",
+    "element": "Cryo",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "region": "Sumeru",
+    "talent_series": "Ingenuity",
+    "talent_domain": "Steeple of Ignorance",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "nilotpala_lotus",
+    "specialty_name": "Nilotpala Lotus",
+    "boss_drop_key": "perpetual_caliber",
+    "boss_drop_name": "Perpetual Caliber",
+    "boss_key": "aeonblight_drake",
+    "boss_name": "Aeonblight Drake",
+    "weekly_boss_key": "mirror_of_mushin",
+    "weekly_boss_name": "Mirror of Mushin",
+    "weekly_boss_domain": "Joururi Workshop",
+    "gem_prefix": "Shivada Jade",
+    "talent_books": [
+      "Teachings of Ingenuity",
+      "Guide to Ingenuity",
+      "Philosophies of Ingenuity"
+    ],
+    "mob_drop_series": [
+      "Divining Scroll",
+      "Sealed Scroll",
+      "Forbidden Curse Scroll"
+    ]
+  },
+  {
+    "key": "linnea",
+    "name": "Linnea",
+    "element": "Geo",
+    "rarity": 5,
+    "weapon_type": "Bow",
+    "region": "Nod-Krai",
+    "talent_series": "Vagrancy",
+    "talent_domain": "Lightless Capital",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "etherwing_moth",
+    "specialty_name": "Etherwing Moth",
+    "boss_drop_key": "plume_of_the_fallen_watcher",
+    "boss_drop_name": "Plume of the Fallen Watcher",
+    "boss_key": "watcher_fallen_vigil",
+    "boss_name": "Watcher: Fallen Vigil",
+    "weekly_boss_key": "elixir_of_the_heretic",
+    "weekly_boss_name": "Elixir of the Heretic",
+    "weekly_boss_domain": "The Doctor Challenge",
+    "gem_prefix": "Prithiva Topaz",
+    "talent_books": [
+      "Teachings of Vagrancy",
+      "Guide to Vagrancy",
+      "Philosophies of Vagrancy"
+    ],
+    "mob_drop_series": [
+      "Tattered Warrant",
+      "Immaculate Warrant",
+      "Frost-Etched Warrant"
+    ]
+  },
+  {
+    "key": "lisa",
+    "name": "Lisa",
+    "element": "Electro",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "region": "Mondstadt",
+    "talent_series": "Ballad",
+    "talent_domain": "Forsaken Rift",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "valberry",
+    "specialty_name": "Valberry",
+    "boss_drop_key": "lightning_prism",
+    "boss_drop_name": "Lightning Prism",
+    "boss_key": "electro_hypostasis",
+    "boss_name": "Electro Hypostasis",
+    "weekly_boss_key": "dvalins_claw",
+    "weekly_boss_name": "Dvalin's Claw",
+    "weekly_boss_domain": "Confront Stormterror",
+    "gem_prefix": "Vajrada Amethyst",
+    "talent_books": [
+      "Teachings of Ballad",
+      "Guide to Ballad",
+      "Philosophies of Ballad"
+    ],
+    "mob_drop_series": [
+      "Slime Condensate",
+      "Slime Secretions",
+      "Slime Concentrate"
+    ]
+  },
+  {
+    "key": "lohen",
+    "name": "Lohen",
+    "element": "Cryo",
+    "rarity": 5,
+    "weapon_type": "Polearm",
+    "region": "Mondstadt",
+    "talent_series": "Resistance",
+    "talent_domain": "Forsaken Rift",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "etherwing_moth",
+    "specialty_name": "Etherwing Moth",
+    "boss_drop_key": "prismatic_severed_tail",
+    "boss_drop_name": "Prismatic Severed Tail",
+    "boss_key": "radiant_moongecko",
+    "boss_name": "Radiant Moongecko",
+    "weekly_boss_key": "ascended_sample_knight",
+    "weekly_boss_name": "Ascended Sample: Knight",
+    "weekly_boss_domain": "The Game Before the Gate",
+    "gem_prefix": "Shivada Jade",
+    "talent_books": [
+      "Teachings of Resistance",
+      "Guide to Resistance",
+      "Philosophies of Resistance"
+    ],
+    "mob_drop_series": [
+      "Firm Arrowhead",
+      "Sharp Arrowhead",
+      "Weathered Arrowhead"
+    ]
+  },
+  {
+    "key": "lynette",
+    "name": "Lynette",
+    "element": "Anemo",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "region": "Fontaine",
+    "talent_series": "Order",
+    "talent_domain": "Pale Forgotten Glory",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "lumidouce_bell",
+    "specialty_name": "Lumidouce Bell",
+    "boss_drop_key": "artificed_spare_clockwork_component_coppelia",
+    "boss_drop_name": "Artificed Spare Clockwork Component — Coppelia",
+    "boss_key": "icewind_suite",
+    "boss_name": "Icewind Suite",
+    "weekly_boss_key": "everamber",
+    "weekly_boss_name": "Everamber",
+    "weekly_boss_domain": "The Realm of Beginnings",
+    "gem_prefix": "Vayuda Turquoise",
+    "talent_books": [
+      "Teachings of Order",
+      "Guide to Order",
+      "Philosophies of Order"
+    ],
+    "mob_drop_series": [
+      "Meshing Gear",
+      "Mechanical Spur Gear",
+      "Artificed Dynamic Gear"
+    ]
+  },
+  {
+    "key": "lyney",
+    "name": "Lyney",
+    "element": "Pyro",
+    "rarity": 5,
+    "weapon_type": "Bow",
+    "region": "Fontaine",
+    "talent_series": "Equity",
+    "talent_domain": "Pale Forgotten Glory",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "rainbow_rose",
+    "specialty_name": "Rainbow Rose",
+    "boss_drop_key": "emperors_resolution",
+    "boss_drop_name": "Emperor's Resolution",
+    "boss_key": "emperor_of_fire_and_iron",
+    "boss_name": "Emperor of Fire and Iron",
+    "weekly_boss_key": "primordial_greenbloom",
+    "weekly_boss_name": "Primordial Greenbloom",
+    "weekly_boss_domain": "The Realm of Beginnings",
+    "gem_prefix": "Agnidus Agate",
+    "talent_books": [
+      "Teachings of Equity",
+      "Guide to Equity",
+      "Philosophies of Equity"
+    ],
+    "mob_drop_series": [
+      "Recruit's Insignia",
+      "Sergeant's Insignia",
+      "Lieutenant's Insignia"
+    ]
+  },
+  {
+    "key": "mavuika",
+    "name": "Mavuika",
+    "element": "Pyro",
+    "rarity": 5,
+    "weapon_type": "Claymore",
+    "region": "Natlan",
+    "talent_series": "Contention",
+    "talent_domain": "Blazing Ruins",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "withering_purpurbloom",
+    "specialty_name": "Withering Purpurbloom",
+    "boss_drop_key": "gold_inscribed_secret_source_core",
+    "boss_drop_name": "Gold-Inscribed Secret Source Core",
+    "boss_key": "secret_source_automaton_configuration_device",
+    "boss_name": "Secret Source Automaton: Configuration Device",
+    "weekly_boss_key": "eroded_horn",
+    "weekly_boss_name": "Eroded Horn",
+    "weekly_boss_domain": "Stone Stele Records",
+    "gem_prefix": "Agnidus Agate",
+    "talent_books": [
+      "Teachings of Contention",
+      "Guide to Contention",
+      "Philosophies of Contention"
+    ],
+    "mob_drop_series": [
+      "Sentry's Wooden Whistle",
+      "Warrior's Metal Whistle",
+      "Saurian-Crowned Warrior's Golden Whistle"
+    ]
+  },
+  {
+    "key": "mika",
+    "name": "Mika",
+    "element": "Cryo",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "region": "Mondstadt",
+    "talent_series": "Ballad",
+    "talent_domain": "Forsaken Rift",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "wolfhook",
+    "specialty_name": "Wolfhook",
+    "boss_drop_key": "pseudo_stamens",
+    "boss_drop_name": "Pseudo-Stamens",
+    "boss_key": "setekh_wenut",
+    "boss_name": "Setekh Wenut",
+    "weekly_boss_key": "mirror_of_mushin",
+    "weekly_boss_name": "Mirror of Mushin",
+    "weekly_boss_domain": "Joururi Workshop",
+    "gem_prefix": "Shivada Jade",
+    "talent_books": [
+      "Teachings of Ballad",
+      "Guide to Ballad",
+      "Philosophies of Ballad"
+    ],
+    "mob_drop_series": [
+      "Recruit's Insignia",
+      "Sergeant's Insignia",
+      "Lieutenant's Insignia"
+    ]
+  },
+  {
+    "key": "mitya",
+    "name": "Mitya",
+    "element": "Electro",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "region": "Snezhnaya",
+    "talent_series": "Charity",
+    "talent_domain": "Relics of the Fallen Grace",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "kristallfold",
+    "specialty_name": "Kristallfold",
+    "boss_drop_key": "shattered_stability_anchor",
+    "boss_drop_name": "Shattered Stability Anchor",
+    "boss_key": "wavebinder",
+    "boss_name": "Wavebinder",
+    "weekly_boss_key": "mask_of_the_virtuous_doctor",
+    "weekly_boss_name": "Mask of the Virtuous Doctor",
+    "weekly_boss_domain": "The Doctor Challenge",
+    "gem_prefix": "Vajrada Amethyst",
+    "talent_books": [
+      "Teachings of Charity",
+      "Guide to Charity",
+      "Philosophies of Charity"
+    ],
+    "mob_drop_series": [
+      "Chimeric Core",
+      "Symbiotic Chimeric Nucleus",
+      "Prime Chimeric Nexus"
+    ]
+  },
+  {
+    "key": "mona",
+    "name": "Mona",
+    "element": "Hydro",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "region": "Mondstadt",
+    "talent_series": "Resistance",
+    "talent_domain": "Forsaken Rift",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "philanemo_mushroom",
+    "specialty_name": "Philanemo Mushroom",
+    "boss_drop_key": "cleansing_heart",
+    "boss_drop_name": "Cleansing Heart",
+    "boss_key": "oceanid",
+    "boss_name": "Oceanid",
+    "weekly_boss_key": "ring_of_boreas",
+    "weekly_boss_name": "Ring of Boreas",
+    "weekly_boss_domain": "Wolf of the North Challenge",
+    "gem_prefix": "Varunada Lazurite",
+    "talent_books": [
+      "Teachings of Resistance",
+      "Guide to Resistance",
+      "Philosophies of Resistance"
+    ],
+    "mob_drop_series": [
+      "Whopperflower Nectar",
+      "Shimmering Nectar",
+      "Energy Nectar"
+    ]
+  },
+  {
+    "key": "mualani",
+    "name": "Mualani",
+    "element": "Hydro",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "region": "Natlan",
+    "talent_series": "Contention",
+    "talent_domain": "Blazing Ruins",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "sprayfeather_gill",
+    "specialty_name": "Sprayfeather Gill",
+    "boss_drop_key": "mark_of_the_binding_blessing",
+    "boss_drop_name": "Mark of the Binding Blessing",
+    "boss_key": "goldflame_qucusaur_tyrant",
+    "boss_name": "Goldflame Qucusaur Tyrant",
+    "weekly_boss_key": "lightless_mass",
+    "weekly_boss_name": "Lightless Mass",
+    "weekly_boss_domain": "Shadow of Another World",
+    "gem_prefix": "Varunada Lazurite",
+    "talent_books": [
+      "Teachings of Contention",
+      "Guide to Contention",
+      "Philosophies of Contention"
+    ],
+    "mob_drop_series": [
+      "Sentry's Wooden Whistle",
+      "Warrior's Metal Whistle",
+      "Saurian-Crowned Warrior's Golden Whistle"
+    ]
+  },
+  {
+    "key": "nahida",
+    "name": "Nahida",
+    "element": "Dendro",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "region": "Sumeru",
+    "talent_series": "Ingenuity",
+    "talent_domain": "Steeple of Ignorance",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "kalpalata_lotus",
+    "specialty_name": "Kalpalata Lotus",
+    "boss_drop_key": "quelled_creeper",
+    "boss_drop_name": "Quelled Creeper",
+    "boss_key": "dendro_hypostasis",
+    "boss_name": "Dendro Hypostasis",
+    "weekly_boss_key": "puppet_strings",
+    "weekly_boss_name": "Puppet Strings",
+    "weekly_boss_domain": "Joururi Workshop",
+    "gem_prefix": "Nagadus Emerald",
+    "talent_books": [
+      "Teachings of Ingenuity",
+      "Guide to Ingenuity",
+      "Philosophies of Ingenuity"
+    ],
+    "mob_drop_series": [
+      "Fungal Spores",
+      "Luminescent Pollen",
+      "Crystalline Cyst Dust"
+    ]
+  },
+  {
+    "key": "navia",
+    "name": "Navia",
+    "element": "Geo",
+    "rarity": 5,
+    "weapon_type": "Claymore",
+    "region": "Fontaine",
+    "talent_series": "Equity",
+    "talent_domain": "Pale Forgotten Glory",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "spring_of_the_first_dewdrop",
+    "specialty_name": "Spring of the First Dewdrop",
+    "boss_drop_key": "artificed_spare_clockwork_component_coppelius",
+    "boss_drop_name": "Artificed Spare Clockwork Component — Coppelius",
+    "boss_key": "icewind_suite",
+    "boss_name": "Icewind Suite",
+    "weekly_boss_key": "lightless_silk_string",
+    "weekly_boss_name": "Lightless Silk String",
+    "weekly_boss_domain": "Shadow of Another World",
+    "gem_prefix": "Prithiva Topaz",
+    "talent_books": [
+      "Teachings of Equity",
+      "Guide to Equity",
+      "Philosophies of Equity"
+    ],
+    "mob_drop_series": [
+      "Transoceanic Pearl",
+      "Transoceanic Chunk",
+      "Xenochromatic Crystal"
+    ]
+  },
+  {
+    "key": "nefer",
+    "name": "Nefer",
+    "element": "Dendro",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "region": "Nod-Krai",
+    "talent_series": "Elysium",
+    "talent_domain": "Lightless Capital",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "moonfall_silver",
+    "specialty_name": "Moonfall Silver",
+    "boss_drop_key": "radiant_antler",
+    "boss_drop_name": "Radiant Antler",
+    "boss_key": "frostnight_herra",
+    "boss_name": "Frostnight Herra",
+    "weekly_boss_key": "ascended_sample_rook",
+    "weekly_boss_name": "Ascended Sample: Rook",
+    "weekly_boss_domain": "The Game Before the Gate",
+    "gem_prefix": "Nagadus Emerald",
+    "talent_books": [
+      "Teachings of Elysium",
+      "Guide to Elysium",
+      "Philosophies of Elysium"
+    ],
+    "mob_drop_series": [
+      "Tattered Warrant",
+      "Immaculate Warrant",
+      "Frost-Etched Warrant"
+    ]
+  },
+  {
+    "key": "neuvillette",
+    "name": "Neuvillette",
+    "element": "Hydro",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "region": "Fontaine",
+    "talent_series": "Equity",
+    "talent_domain": "Pale Forgotten Glory",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "lumitoile",
+    "specialty_name": "Lumitoile",
+    "boss_drop_key": "fontemer_unihorn",
+    "boss_drop_name": "Fontemer Unihorn",
+    "boss_key": "millennial_pearl_seahorse",
+    "boss_name": "Millennial Pearl Seahorse",
+    "weekly_boss_key": "everamber",
+    "weekly_boss_name": "Everamber",
+    "weekly_boss_domain": "The Realm of Beginnings",
+    "gem_prefix": "Varunada Lazurite",
+    "talent_books": [
+      "Teachings of Equity",
+      "Guide to Equity",
+      "Philosophies of Equity"
+    ],
+    "mob_drop_series": [
+      "Transoceanic Pearl",
+      "Transoceanic Chunk",
+      "Xenochromatic Crystal"
+    ]
+  },
+  {
+    "key": "nicole",
+    "name": "Nicole",
+    "element": "Pyro",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "region": "Nod-Krai",
+    "talent_series": "Elysium",
+    "talent_domain": "Lightless Capital",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "pine_amber",
+    "specialty_name": "Pine Amber",
+    "boss_drop_key": "remnant_of_the_dreadwing",
+    "boss_drop_name": "Remnant of the Dreadwing",
+    "boss_key": "lord_of_the_hidden_depths_whisperer_of_nightmares",
+    "boss_name": "Lord of the Hidden Depths: Whisperer of Nightmares",
+    "weekly_boss_key": "counterfeit_resin",
+    "weekly_boss_name": "Counterfeit Resin",
+    "weekly_boss_domain": "Il Dottore Challenge",
+    "gem_prefix": "Agnidus Agate",
+    "talent_books": [
+      "Teachings of Elysium",
+      "Guide to Elysium",
+      "Philosophies of Elysium"
+    ],
+    "mob_drop_series": [
+      "Tattered Warrant",
+      "Immaculate Warrant",
+      "Frost-Etched Warrant"
+    ]
+  },
+  {
+    "key": "nilou",
+    "name": "Nilou",
+    "element": "Hydro",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "region": "Sumeru",
+    "talent_series": "Praxis",
+    "talent_domain": "Steeple of Ignorance",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "padisarah",
+    "specialty_name": "Padisarah",
+    "boss_drop_key": "perpetual_caliber",
+    "boss_drop_name": "Perpetual Caliber",
+    "boss_key": "aeonblight_drake",
+    "boss_name": "Aeonblight Drake",
+    "weekly_boss_key": "tears_of_the_calamitous_god",
+    "weekly_boss_name": "Tears of the Calamitous God",
+    "weekly_boss_domain": "End of the Oneiric Euthymia",
+    "gem_prefix": "Varunada Lazurite",
+    "talent_books": [
+      "Teachings of Praxis",
+      "Guide to Praxis",
+      "Philosophies of Praxis"
+    ],
+    "mob_drop_series": [
+      "Fungal Spores",
+      "Luminescent Pollen",
+      "Crystalline Cyst Dust"
+    ]
+  },
+  {
+    "key": "ningguang",
+    "name": "Ningguang",
+    "element": "Geo",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "region": "Liyue",
+    "talent_series": "Prosperity",
+    "talent_domain": "Taishan Mansion",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "glaze_lily",
+    "specialty_name": "Glaze Lily",
+    "boss_drop_key": "basalt_pillar",
+    "boss_drop_name": "Basalt Pillar",
+    "boss_key": "geo_hypostasis",
+    "boss_name": "Geo Hypostasis",
+    "weekly_boss_key": "spirit_locket_of_boreas",
+    "weekly_boss_name": "Spirit Locket of Boreas",
+    "weekly_boss_domain": "Wolf of the North Challenge",
+    "gem_prefix": "Prithiva Topaz",
+    "talent_books": [
+      "Teachings of Prosperity",
+      "Guide to Prosperity",
+      "Philosophies of Prosperity"
+    ],
+    "mob_drop_series": [
+      "Recruit's Insignia",
+      "Sergeant's Insignia",
+      "Lieutenant's Insignia"
+    ]
+  },
+  {
+    "key": "noelle",
+    "name": "Noelle",
+    "element": "Geo",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "region": "Mondstadt",
+    "talent_series": "Resistance",
+    "talent_domain": "Forsaken Rift",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "valberry",
+    "specialty_name": "Valberry",
+    "boss_drop_key": "basalt_pillar",
+    "boss_drop_name": "Basalt Pillar",
+    "boss_key": "geo_hypostasis",
+    "boss_name": "Geo Hypostasis",
+    "weekly_boss_key": "dvalins_claw",
+    "weekly_boss_name": "Dvalin's Claw",
+    "weekly_boss_domain": "Confront Stormterror",
+    "gem_prefix": "Prithiva Topaz",
+    "talent_books": [
+      "Teachings of Resistance",
+      "Guide to Resistance",
+      "Philosophies of Resistance"
+    ],
+    "mob_drop_series": [
+      "Damaged Mask",
+      "Stained Mask",
+      "Ominous Mask"
+    ]
+  },
+  {
+    "key": "odette",
+    "name": "Odette",
+    "element": "Cryo",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "region": "Snezhnaya",
+    "talent_series": "Charity",
+    "talent_domain": "Relics of the Fallen Grace",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "frostfairy_flower",
+    "specialty_name": "Frostfairy Flower",
+    "boss_drop_key": "unscorched_blossom_branch",
+    "boss_drop_name": "Unscorched Blossom Branch",
+    "boss_key": "immortal_construct",
+    "boss_name": "Immortal Construct",
+    "weekly_boss_key": "twisted_withered_branch",
+    "weekly_boss_name": "Twisted Withered Branch",
+    "weekly_boss_domain": "Il Dottore Challenge",
+    "gem_prefix": "Shivada Jade",
+    "talent_books": [
+      "Teachings of Charity",
+      "Guide to Charity",
+      "Philosophies of Charity"
+    ],
+    "mob_drop_series": [
+      "Ethereal Glimmershard",
+      "Ethereal Crystal",
+      "Ethereal Crystalscale Stone"
+    ]
+  },
+  {
+    "key": "ororon",
+    "name": "Ororon",
+    "element": "Electro",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "region": "Natlan",
+    "talent_series": "Kindling",
+    "talent_domain": "Blazing Ruins",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "glowing_hornshroom",
+    "specialty_name": "Glowing Hornshroom",
+    "boss_drop_key": "mark_of_the_binding_blessing",
+    "boss_drop_name": "Mark of the Binding Blessing",
+    "boss_key": "goldflame_qucusaur_tyrant",
+    "boss_name": "Goldflame Qucusaur Tyrant",
+    "weekly_boss_key": "lightless_silk_string",
+    "weekly_boss_name": "Lightless Silk String",
+    "weekly_boss_domain": "Shadow of Another World",
+    "gem_prefix": "Vajrada Amethyst",
+    "talent_books": [
+      "Teachings of Kindling",
+      "Guide to Kindling",
+      "Philosophies of Kindling"
+    ],
+    "mob_drop_series": [
+      "Juvenile Fang",
+      "Seasoned Fang",
+      "Tyrant's Fang"
+    ]
+  },
+  {
+    "key": "prune",
+    "name": "Prune",
+    "element": "Anemo",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "region": "Mondstadt",
+    "talent_series": "Resistance",
+    "talent_domain": "Forsaken Rift",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "winter_icelea",
+    "specialty_name": "Winter Icelea",
+    "boss_drop_key": "radiant_antler",
+    "boss_drop_name": "Radiant Antler",
+    "boss_key": "frostnight_herra",
+    "boss_name": "Frostnight Herra",
+    "weekly_boss_key": "mask_of_the_virtuous_doctor",
+    "weekly_boss_name": "Mask of the Virtuous Doctor",
+    "weekly_boss_domain": "The Doctor Challenge",
+    "gem_prefix": "Vayuda Turquoise",
+    "talent_books": [
+      "Teachings of Resistance",
+      "Guide to Resistance",
+      "Philosophies of Resistance"
+    ],
+    "mob_drop_series": [
+      "Treasure Hoarder Insignia",
+      "Silver Raven Insignia",
+      "Golden Raven Insignia"
+    ]
+  },
+  {
+    "key": "qiqi",
+    "name": "Qiqi",
+    "element": "Cryo",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "region": "Liyue",
+    "talent_series": "Prosperity",
+    "talent_domain": "Taishan Mansion",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "violetgrass",
+    "specialty_name": "Violetgrass",
+    "boss_drop_key": "hoarfrost_core",
+    "boss_drop_name": "Hoarfrost Core",
+    "boss_key": "cryo_regisvine",
+    "boss_name": "Cryo Regisvine",
+    "weekly_boss_key": "tail_of_boreas",
+    "weekly_boss_name": "Tail of Boreas",
+    "weekly_boss_domain": "Wolf of the North Challenge",
+    "gem_prefix": "Shivada Jade",
+    "talent_books": [
+      "Teachings of Prosperity",
+      "Guide to Prosperity",
+      "Philosophies of Prosperity"
+    ],
+    "mob_drop_series": [
+      "Divining Scroll",
+      "Sealed Scroll",
+      "Forbidden Curse Scroll"
+    ]
+  },
+  {
+    "key": "raiden_shogun",
+    "name": "Raiden Shogun",
+    "element": "Electro",
+    "rarity": 5,
+    "weapon_type": "Polearm",
+    "region": "Inazuma",
+    "talent_series": "Light",
+    "talent_domain": "Violet Court",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "amakumo_fruit",
+    "specialty_name": "Amakumo Fruit",
+    "boss_drop_key": "storm_beads",
+    "boss_drop_name": "Storm Beads",
+    "boss_key": "thunder_manifestation",
+    "boss_name": "Thunder Manifestation",
+    "weekly_boss_key": "molten_moment",
+    "weekly_boss_name": "Molten Moment",
+    "weekly_boss_domain": "Narukami Island: Tenshukaku",
+    "gem_prefix": "Vajrada Amethyst",
+    "talent_books": [
+      "Teachings of Light",
+      "Guide to Light",
+      "Philosophies of Light"
+    ],
+    "mob_drop_series": [
+      "Old Handguard",
+      "Kageuchi Handguard",
+      "Famed Handguard"
+    ]
+  },
+  {
+    "key": "razor",
+    "name": "Razor",
+    "element": "Electro",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "region": "Mondstadt",
+    "talent_series": "Resistance",
+    "talent_domain": "Forsaken Rift",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "wolfhook",
+    "specialty_name": "Wolfhook",
+    "boss_drop_key": "lightning_prism",
+    "boss_drop_name": "Lightning Prism",
+    "boss_key": "electro_hypostasis",
+    "boss_name": "Electro Hypostasis",
+    "weekly_boss_key": "dvalins_claw",
+    "weekly_boss_name": "Dvalin's Claw",
+    "weekly_boss_domain": "Confront Stormterror",
+    "gem_prefix": "Vajrada Amethyst",
+    "talent_books": [
+      "Teachings of Resistance",
+      "Guide to Resistance",
+      "Philosophies of Resistance"
+    ],
+    "mob_drop_series": [
+      "Damaged Mask",
+      "Stained Mask",
+      "Ominous Mask"
+    ]
+  },
+  {
+    "key": "rosaria",
+    "name": "Rosaria",
+    "element": "Cryo",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "region": "Mondstadt",
+    "talent_series": "Ballad",
+    "talent_domain": "Forsaken Rift",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "valberry",
+    "specialty_name": "Valberry",
+    "boss_drop_key": "hoarfrost_core",
+    "boss_drop_name": "Hoarfrost Core",
+    "boss_key": "cryo_regisvine",
+    "boss_name": "Cryo Regisvine",
+    "weekly_boss_key": "shadow_of_the_warrior",
+    "weekly_boss_name": "Shadow of the Warrior",
+    "weekly_boss_domain": "Enter the Golden House",
+    "gem_prefix": "Shivada Jade",
+    "talent_books": [
+      "Teachings of Ballad",
+      "Guide to Ballad",
+      "Philosophies of Ballad"
+    ],
+    "mob_drop_series": [
+      "Recruit's Insignia",
+      "Sergeant's Insignia",
+      "Lieutenant's Insignia"
+    ]
+  },
+  {
+    "key": "sandrone",
+    "name": "Sandrone",
+    "element": "Cryo",
+    "rarity": 5,
+    "weapon_type": "Claymore",
+    "region": "Snezhnaya",
+    "talent_series": "Vagrancy",
+    "talent_domain": "Lightless Capital",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "subdetection_unit",
+    "specialty_name": "Subdetection Unit",
+    "boss_drop_key": "plume_of_the_fallen_watcher",
+    "boss_drop_name": "Plume of the Fallen Watcher",
+    "boss_key": "watcher_fallen_vigil",
+    "boss_name": "Watcher: Fallen Vigil",
+    "weekly_boss_key": "madmans_restraint",
+    "weekly_boss_name": "Madman's Restraint",
+    "weekly_boss_domain": "The Doctor Challenge",
+    "gem_prefix": "Shivada Jade",
+    "talent_books": [
+      "Teachings of Vagrancy",
+      "Guide to Vagrancy",
+      "Philosophies of Vagrancy"
+    ],
+    "mob_drop_series": [
+      "Broken Drive Shaft",
+      "Reinforced Drive Shaft",
+      "Precision Drive Shaft"
+    ]
+  },
+  {
+    "key": "sangonomiya_kokomi",
+    "name": "Sangonomiya Kokomi",
+    "element": "Hydro",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "region": "Inazuma",
+    "talent_series": "Transience",
+    "talent_domain": "Violet Court",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "sango_pearl",
+    "specialty_name": "Sango Pearl",
+    "boss_drop_key": "dew_of_repudiation",
+    "boss_drop_name": "Dew of Repudiation",
+    "boss_key": "hydro_hypostasis",
+    "boss_name": "Hydro Hypostasis",
+    "weekly_boss_key": "hellfire_butterfly",
+    "weekly_boss_name": "Hellfire Butterfly",
+    "weekly_boss_domain": "Narukami Island: Tenshukaku",
+    "gem_prefix": "Varunada Lazurite",
+    "talent_books": [
+      "Teachings of Transience",
+      "Guide to Transience",
+      "Philosophies of Transience"
+    ],
+    "mob_drop_series": [
+      "Spectral Husk",
+      "Spectral Heart",
+      "Spectral Nucleus"
+    ]
+  },
+  {
+    "key": "sayu",
+    "name": "Sayu",
+    "element": "Anemo",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "region": "Inazuma",
+    "talent_series": "Light",
+    "talent_domain": "Violet Court",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "crystal_marrow",
+    "specialty_name": "Crystal Marrow",
+    "boss_drop_key": "marionette_core",
+    "boss_drop_name": "Marionette Core",
+    "boss_key": "maguu_kenki",
+    "boss_name": "Maguu Kenki",
+    "weekly_boss_key": "gilded_scale",
+    "weekly_boss_name": "Gilded Scale",
+    "weekly_boss_domain": "Beneath the Dragon-Queller",
+    "gem_prefix": "Vayuda Turquoise",
+    "talent_books": [
+      "Teachings of Light",
+      "Guide to Light",
+      "Philosophies of Light"
+    ],
+    "mob_drop_series": [
+      "Whopperflower Nectar",
+      "Shimmering Nectar",
+      "Energy Nectar"
+    ]
+  },
+  {
+    "key": "sethos",
+    "name": "Sethos",
+    "element": "Electro",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "region": "Sumeru",
+    "talent_series": "Praxis",
+    "talent_domain": "Steeple of Ignorance",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "trishiraite",
+    "specialty_name": "Trishiraite",
+    "boss_drop_key": "cloudseam_scale",
+    "boss_drop_name": "Cloudseam Scale",
+    "boss_key": "solitary_suanni",
+    "boss_name": "Solitary Suanni",
+    "weekly_boss_key": "dakas_bell",
+    "weekly_boss_name": "Daka's Bell",
+    "weekly_boss_domain": "Joururi Workshop",
+    "gem_prefix": "Vajrada Amethyst",
+    "talent_books": [
+      "Teachings of Praxis",
+      "Guide to Praxis",
+      "Philosophies of Praxis"
+    ],
+    "mob_drop_series": [
+      "Faded Red Satin",
+      "Trimmed Red Silk",
+      "Rich Red Brocade"
+    ]
+  },
+  {
+    "key": "shenhe",
+    "name": "Shenhe",
+    "element": "Cryo",
+    "rarity": 5,
+    "weapon_type": "Polearm",
+    "region": "Liyue",
+    "talent_series": "Prosperity",
+    "talent_domain": "Taishan Mansion",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "qingxin",
+    "specialty_name": "Qingxin",
+    "boss_drop_key": "dragonheirs_false_fin",
+    "boss_drop_name": "Dragonheir's False Fin",
+    "boss_key": "bathysmal_vishap_herd",
+    "boss_name": "Bathysmal Vishap Herd",
+    "weekly_boss_key": "hellfire_butterfly",
+    "weekly_boss_name": "Hellfire Butterfly",
+    "weekly_boss_domain": "Narukami Island: Tenshukaku",
+    "gem_prefix": "Shivada Jade",
+    "talent_books": [
+      "Teachings of Prosperity",
+      "Guide to Prosperity",
+      "Philosophies of Prosperity"
+    ],
+    "mob_drop_series": [
+      "Whopperflower Nectar",
+      "Shimmering Nectar",
+      "Energy Nectar"
+    ]
+  },
+  {
+    "key": "shikanoin_heizou",
+    "name": "Shikanoin Heizou",
+    "element": "Anemo",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "region": "Inazuma",
+    "talent_series": "Transience",
+    "talent_domain": "Violet Court",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "onikabuto",
+    "specialty_name": "Onikabuto",
+    "boss_drop_key": "runic_fang",
+    "boss_drop_name": "Runic Fang",
+    "boss_key": "ruin_serpent",
+    "boss_name": "Ruin Serpent",
+    "weekly_boss_key": "the_meaning_of_aeons",
+    "weekly_boss_name": "The Meaning of Aeons",
+    "weekly_boss_domain": "End of the Oneiric Euthymia",
+    "gem_prefix": "Vayuda Turquoise",
+    "talent_books": [
+      "Teachings of Transience",
+      "Guide to Transience",
+      "Philosophies of Transience"
+    ],
+    "mob_drop_series": [
+      "Treasure Hoarder Insignia",
+      "Silver Raven Insignia",
+      "Golden Raven Insignia"
+    ]
+  },
+  {
+    "key": "sigewinne",
+    "name": "Sigewinne",
+    "element": "Hydro",
+    "rarity": 5,
+    "weapon_type": "Bow",
+    "region": "Fontaine",
+    "talent_series": "Equity",
+    "talent_domain": "Pale Forgotten Glory",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "romaritime_flower",
+    "specialty_name": "Romaritime Flower",
+    "boss_drop_key": "water_that_failed_to_transcend",
+    "boss_drop_name": "Water That Failed To Transcend",
+    "boss_key": "hydro_tulpa",
+    "boss_name": "Hydro Tulpa",
+    "weekly_boss_key": "lightless_eye_of_the_maelstrom",
+    "weekly_boss_name": "Lightless Eye of the Maelstrom",
+    "weekly_boss_domain": "Shadow of Another World",
+    "gem_prefix": "Varunada Lazurite",
+    "talent_books": [
+      "Teachings of Equity",
+      "Guide to Equity",
+      "Philosophies of Equity"
+    ],
+    "mob_drop_series": [
+      "Transoceanic Pearl",
+      "Transoceanic Chunk",
+      "Xenochromatic Crystal"
+    ]
+  },
+  {
+    "key": "skirk",
+    "name": "Skirk",
+    "element": "Cryo",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "region": "Other",
+    "talent_series": "Contention",
+    "talent_domain": "Blazing Ruins",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "skysplit_gembloom",
+    "specialty_name": "Skysplit Gembloom",
+    "boss_drop_key": "ensnaring_gaze",
+    "boss_drop_name": "Ensnaring Gaze",
+    "boss_key": "tenebrous_papilla",
+    "boss_name": "Tenebrous Papilla",
+    "weekly_boss_key": "ascended_sample_knight",
+    "weekly_boss_name": "Ascended Sample: Knight",
+    "weekly_boss_domain": "The Game Before the Gate",
+    "gem_prefix": "Shivada Jade",
+    "talent_books": [
+      "Teachings of Contention",
+      "Guide to Contention",
+      "Philosophies of Contention"
+    ],
+    "mob_drop_series": [
+      "Meshing Gear",
+      "Mechanical Spur Gear",
+      "Artificed Dynamic Gear"
+    ]
+  },
+  {
+    "key": "sucrose",
+    "name": "Sucrose",
+    "element": "Anemo",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "region": "Mondstadt",
+    "talent_series": "Freedom",
+    "talent_domain": "Forsaken Rift",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "windwheel_aster",
+    "specialty_name": "Windwheel Aster",
+    "boss_drop_key": "hurricane_seed",
+    "boss_drop_name": "Hurricane Seed",
+    "boss_key": "anemo_hypostasis",
+    "boss_name": "Anemo Hypostasis",
+    "weekly_boss_key": "spirit_locket_of_boreas",
+    "weekly_boss_name": "Spirit Locket of Boreas",
+    "weekly_boss_domain": "Wolf of the North Challenge",
+    "gem_prefix": "Vayuda Turquoise",
+    "talent_books": [
+      "Teachings of Freedom",
+      "Guide to Freedom",
+      "Philosophies of Freedom"
+    ],
+    "mob_drop_series": [
+      "Whopperflower Nectar",
+      "Shimmering Nectar",
+      "Energy Nectar"
+    ]
+  },
+  {
+    "key": "tartaglia",
+    "name": "Tartaglia",
+    "element": "Hydro",
+    "rarity": 5,
+    "weapon_type": "Bow",
+    "region": "Snezhnaya",
+    "talent_series": "Freedom",
+    "talent_domain": "Forsaken Rift",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "starconch",
+    "specialty_name": "Starconch",
+    "boss_drop_key": "cleansing_heart",
+    "boss_drop_name": "Cleansing Heart",
+    "boss_key": "oceanid",
+    "boss_name": "Oceanid",
+    "weekly_boss_key": "shard_of_a_foul_legacy",
+    "weekly_boss_name": "Shard of a Foul Legacy",
+    "weekly_boss_domain": "Enter the Golden House",
+    "gem_prefix": "Varunada Lazurite",
+    "talent_books": [
+      "Teachings of Freedom",
+      "Guide to Freedom",
+      "Philosophies of Freedom"
+    ],
+    "mob_drop_series": [
+      "Recruit's Insignia",
+      "Sergeant's Insignia",
+      "Lieutenant's Insignia"
+    ]
+  },
+  {
+    "key": "thoma",
+    "name": "Thoma",
+    "element": "Pyro",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "region": "Inazuma",
+    "talent_series": "Transience",
+    "talent_domain": "Violet Court",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "fluorescent_fungus",
+    "specialty_name": "Fluorescent Fungus",
+    "boss_drop_key": "smoldering_pearl",
+    "boss_drop_name": "Smoldering Pearl",
+    "boss_key": "pyro_hypostasis",
+    "boss_name": "Pyro Hypostasis",
+    "weekly_boss_key": "hellfire_butterfly",
+    "weekly_boss_name": "Hellfire Butterfly",
+    "weekly_boss_domain": "Narukami Island: Tenshukaku",
+    "gem_prefix": "Agnidus Agate",
+    "talent_books": [
+      "Teachings of Transience",
+      "Guide to Transience",
+      "Philosophies of Transience"
+    ],
+    "mob_drop_series": [
+      "Treasure Hoarder Insignia",
+      "Silver Raven Insignia",
+      "Golden Raven Insignia"
+    ]
+  },
+  {
+    "key": "tighnari",
+    "name": "Tighnari",
+    "element": "Dendro",
+    "rarity": 5,
+    "weapon_type": "Bow",
+    "region": "Sumeru",
+    "talent_series": "Admonition",
+    "talent_domain": "Steeple of Ignorance",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "nilotpala_lotus",
+    "specialty_name": "Nilotpala Lotus",
+    "boss_drop_key": "majestic_hooked_beak",
+    "boss_drop_name": "Majestic Hooked Beak",
+    "boss_key": "jadeplume_terrorshroom",
+    "boss_name": "Jadeplume Terrorshroom",
+    "weekly_boss_key": "the_meaning_of_aeons",
+    "weekly_boss_name": "The Meaning of Aeons",
+    "weekly_boss_domain": "End of the Oneiric Euthymia",
+    "gem_prefix": "Nagadus Emerald",
+    "talent_books": [
+      "Teachings of Admonition",
+      "Guide to Admonition",
+      "Philosophies of Admonition"
+    ],
+    "mob_drop_series": [
+      "Fungal Spores",
+      "Luminescent Pollen",
+      "Crystalline Cyst Dust"
+    ]
+  },
+  {
+    "key": "traveler",
+    "name": "Traveler",
+    "element": "Anemo",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "region": "Mondstadt",
+    "talent_series": "Freedom",
+    "talent_domain": "Forsaken Rift",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "windwheel_aster",
+    "specialty_name": "Windwheel Aster",
+    "boss_drop_key": null,
+    "boss_drop_name": null,
+    "boss_key": null,
+    "boss_name": null,
+    "weekly_boss_key": "dvalins_sigh",
+    "weekly_boss_name": "Dvalin's Sigh",
+    "weekly_boss_domain": "Confront Stormterror",
+    "gem_prefix": "Brilliant Diamond",
+    "talent_books": [
+      "Teachings of Freedom",
+      "Guide to Freedom",
+      "Philosophies of Freedom"
+    ],
+    "mob_drop_series": [
+      "Damaged Mask",
+      "Stained Mask",
+      "Ominous Mask"
+    ],
+    "talent_mob_drop_series": [
+      "Divining Scroll",
+      "Sealed Scroll",
+      "Forbidden Curse Scroll"
+    ],
+    "talent_book_by_level": {
+      "2": "Teachings of Freedom",
+      "3": "Guide to Resistance",
+      "4": "Guide to Ballad",
+      "5": "Guide to Freedom",
+      "6": "Guide to Resistance",
+      "7": "Philosophies of Ballad",
+      "8": "Philosophies of Freedom",
+      "9": "Philosophies of Resistance",
+      "10": "Philosophies of Ballad"
+    }
+  },
+  {
+    "key": "valeriy",
+    "name": "Valeriy",
+    "element": "Electro",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "region": "Snezhnaya",
+    "talent_series": "Glory",
+    "talent_domain": "Relics of the Fallen Grace",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "fairy_wormwood",
+    "specialty_name": "Fairy Wormwood",
+    "boss_drop_key": "severed_tail_of_the_sky_roamer",
+    "boss_drop_name": "Severed Tail of the Sky-Roamer",
+    "boss_key": "chimeric_winged_lion",
+    "boss_name": "Chimeric Winged Lion",
+    "weekly_boss_key": "counterfeit_resin",
+    "weekly_boss_name": "Counterfeit Resin",
+    "weekly_boss_domain": "Il Dottore Challenge",
+    "gem_prefix": "Vajrada Amethyst",
+    "talent_books": [
+      "Teachings of Glory",
+      "Guide to Glory",
+      "Philosophies of Glory"
+    ],
+    "mob_drop_series": [
+      "Ethereal Glimmershard",
+      "Ethereal Crystal",
+      "Ethereal Crystalscale Stone"
+    ]
+  },
+  {
+    "key": "varesa",
+    "name": "Varesa",
+    "element": "Electro",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "region": "Natlan",
+    "talent_series": "Conflict",
+    "talent_domain": "Blazing Ruins",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "skysplit_gembloom",
+    "specialty_name": "Skysplit Gembloom",
+    "boss_drop_key": "sparkless_statue_core",
+    "boss_drop_name": "Sparkless Statue Core",
+    "boss_key": "lava_dragon_statue",
+    "boss_name": "Lava Dragon Statue",
+    "weekly_boss_key": "eroded_scale_feather",
+    "weekly_boss_name": "Eroded Scale-Feather",
+    "weekly_boss_domain": "Stone Stele Records",
+    "gem_prefix": "Vajrada Amethyst",
+    "talent_books": [
+      "Teachings of Conflict",
+      "Guide to Conflict",
+      "Philosophies of Conflict"
+    ],
+    "mob_drop_series": [
+      "Juvenile Fang",
+      "Seasoned Fang",
+      "Tyrant's Fang"
+    ]
+  },
+  {
+    "key": "varka",
+    "name": "Varka",
+    "element": "Anemo",
+    "rarity": 5,
+    "weapon_type": "Claymore",
+    "region": "Mondstadt",
+    "talent_series": "Freedom",
+    "talent_domain": "Forsaken Rift",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "wolfhook",
+    "specialty_name": "Wolfhook",
+    "boss_drop_key": "prismatic_severed_tail",
+    "boss_drop_name": "Prismatic Severed Tail",
+    "boss_key": "radiant_moongecko",
+    "boss_name": "Radiant Moongecko",
+    "weekly_boss_key": "ascended_sample_rook",
+    "weekly_boss_name": "Ascended Sample: Rook",
+    "weekly_boss_domain": "The Game Before the Gate",
+    "gem_prefix": "Vayuda Turquoise",
+    "talent_books": [
+      "Teachings of Freedom",
+      "Guide to Freedom",
+      "Philosophies of Freedom"
+    ],
+    "mob_drop_series": [
+      "Broken Drive Shaft",
+      "Reinforced Drive Shaft",
+      "Precision Drive Shaft"
+    ]
+  },
+  {
+    "key": "venti",
+    "name": "Venti",
+    "element": "Anemo",
+    "rarity": 5,
+    "weapon_type": "Bow",
+    "region": "Mondstadt",
+    "talent_series": "Ballad",
+    "talent_domain": "Forsaken Rift",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "cecilia",
+    "specialty_name": "Cecilia",
+    "boss_drop_key": "hurricane_seed",
+    "boss_drop_name": "Hurricane Seed",
+    "boss_key": "anemo_hypostasis",
+    "boss_name": "Anemo Hypostasis",
+    "weekly_boss_key": "tail_of_boreas",
+    "weekly_boss_name": "Tail of Boreas",
+    "weekly_boss_domain": "Wolf of the North Challenge",
+    "gem_prefix": "Vayuda Turquoise",
+    "talent_books": [
+      "Teachings of Ballad",
+      "Guide to Ballad",
+      "Philosophies of Ballad"
+    ],
+    "mob_drop_series": [
+      "Slime Condensate",
+      "Slime Secretions",
+      "Slime Concentrate"
+    ]
+  },
+  {
+    "key": "vesna",
+    "name": "Vesna",
+    "element": "Anemo",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "region": "Snezhnaya",
+    "talent_series": "Glory",
+    "talent_domain": "Relics of the Fallen Grace",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "golden_fern",
+    "specialty_name": "Golden Fern",
+    "boss_drop_key": "vagabonds_cracked_armor",
+    "boss_drop_name": "Vagabond's Cracked Armor",
+    "boss_key": "guardian_blade_of_drifting_snow",
+    "boss_name": "Guardian Blade of Drifting Snow",
+    "weekly_boss_key": "profaned_sprout",
+    "weekly_boss_name": "Profaned Sprout",
+    "weekly_boss_domain": "Il Dottore Challenge",
+    "gem_prefix": "Vayuda Turquoise",
+    "talent_books": [
+      "Teachings of Glory",
+      "Guide to Glory",
+      "Philosophies of Glory"
+    ],
+    "mob_drop_series": [
+      "Ethereal Glimmershard",
+      "Ethereal Crystal",
+      "Ethereal Crystalscale Stone"
+    ]
+  },
+  {
+    "key": "vodyanitsa",
+    "name": "Vodyanitsa",
+    "element": "Hydro",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "region": "Snezhnaya",
+    "talent_series": "Fortitude",
+    "talent_domain": "Relics of the Fallen Grace",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "frostfairy_flower",
+    "specialty_name": "Frostfairy Flower",
+    "boss_drop_key": "unscorched_blossom_branch",
+    "boss_drop_name": "Unscorched Blossom Branch",
+    "boss_key": "immortal_construct",
+    "boss_name": "Immortal Construct",
+    "weekly_boss_key": "madmans_restraint",
+    "weekly_boss_name": "Madman's Restraint",
+    "weekly_boss_domain": "The Doctor Challenge",
+    "gem_prefix": "Varunada Lazurite",
+    "talent_books": [
+      "Teachings of Fortitude",
+      "Guide to Fortitude",
+      "Philosophies of Fortitude"
+    ],
+    "mob_drop_series": [
+      "Chimeric Core",
+      "Symbiotic Chimeric Nucleus",
+      "Prime Chimeric Nexus"
+    ]
+  },
+  {
+    "key": "wanderer",
+    "name": "Wanderer",
+    "element": "Anemo",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "region": "Sumeru",
+    "talent_series": "Praxis",
+    "talent_domain": "Steeple of Ignorance",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "rukkhashava_mushroom",
+    "specialty_name": "Rukkhashava Mushroom",
+    "boss_drop_key": "perpetual_caliber",
+    "boss_drop_name": "Perpetual Caliber",
+    "boss_key": "aeonblight_drake",
+    "boss_name": "Aeonblight Drake",
+    "weekly_boss_key": "dakas_bell",
+    "weekly_boss_name": "Daka's Bell",
+    "weekly_boss_domain": "Joururi Workshop",
+    "gem_prefix": "Vayuda Turquoise",
+    "talent_books": [
+      "Teachings of Praxis",
+      "Guide to Praxis",
+      "Philosophies of Praxis"
+    ],
+    "mob_drop_series": [
+      "Old Handguard",
+      "Kageuchi Handguard",
+      "Famed Handguard"
+    ]
+  },
+  {
+    "key": "wriothesley",
+    "name": "Wriothesley",
+    "element": "Cryo",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "region": "Fontaine",
+    "talent_series": "Order",
+    "talent_domain": "Pale Forgotten Glory",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "subdetection_unit",
+    "specialty_name": "Subdetection Unit",
+    "boss_drop_key": "tourbillon_device",
+    "boss_drop_name": "\"Tourbillon Device\"",
+    "boss_key": "experimental_field_generator",
+    "boss_name": "Experimental Field Generator",
+    "weekly_boss_key": "primordial_greenbloom",
+    "weekly_boss_name": "Primordial Greenbloom",
+    "weekly_boss_domain": "The Realm of Beginnings",
+    "gem_prefix": "Shivada Jade",
+    "talent_books": [
+      "Teachings of Order",
+      "Guide to Order",
+      "Philosophies of Order"
+    ],
+    "mob_drop_series": [
+      "Meshing Gear",
+      "Mechanical Spur Gear",
+      "Artificed Dynamic Gear"
+    ]
+  },
+  {
+    "key": "xiangling",
+    "name": "Xiangling",
+    "element": "Pyro",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "region": "Liyue",
+    "talent_series": "Diligence",
+    "talent_domain": "Taishan Mansion",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "jueyun_chili",
+    "specialty_name": "Jueyun Chili",
+    "boss_drop_key": "everflame_seed",
+    "boss_drop_name": "Everflame Seed",
+    "boss_key": "pyro_regisvine",
+    "boss_name": "Pyro Regisvine",
+    "weekly_boss_key": "dvalins_claw",
+    "weekly_boss_name": "Dvalin's Claw",
+    "weekly_boss_domain": "Confront Stormterror",
+    "gem_prefix": "Agnidus Agate",
+    "talent_books": [
+      "Teachings of Diligence",
+      "Guide to Diligence",
+      "Philosophies of Diligence"
+    ],
+    "mob_drop_series": [
+      "Slime Condensate",
+      "Slime Secretions",
+      "Slime Concentrate"
+    ]
+  },
+  {
+    "key": "xianyun",
+    "name": "Xianyun",
+    "element": "Anemo",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "region": "Liyue",
+    "talent_series": "Gold",
+    "talent_domain": "Taishan Mansion",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "clearwater_jade",
+    "specialty_name": "Clearwater Jade",
+    "boss_drop_key": "cloudseam_scale",
+    "boss_drop_name": "Cloudseam Scale",
+    "boss_key": "solitary_suanni",
+    "boss_name": "Solitary Suanni",
+    "weekly_boss_key": "lightless_eye_of_the_maelstrom",
+    "weekly_boss_name": "Lightless Eye of the Maelstrom",
+    "weekly_boss_domain": "Shadow of Another World",
+    "gem_prefix": "Vayuda Turquoise",
+    "talent_books": [
+      "Teachings of Gold",
+      "Guide to Gold",
+      "Philosophies of Gold"
+    ],
+    "mob_drop_series": [
+      "Divining Scroll",
+      "Sealed Scroll",
+      "Forbidden Curse Scroll"
+    ]
+  },
+  {
+    "key": "xiao",
+    "name": "Xiao",
+    "element": "Anemo",
+    "rarity": 5,
+    "weapon_type": "Polearm",
+    "region": "Liyue",
+    "talent_series": "Prosperity",
+    "talent_domain": "Taishan Mansion",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "qingxin",
+    "specialty_name": "Qingxin",
+    "boss_drop_key": "juvenile_jade",
+    "boss_drop_name": "Juvenile Jade",
+    "boss_key": "primo_geovishap",
+    "boss_name": "Primo Geovishap",
+    "weekly_boss_key": "shadow_of_the_warrior",
+    "weekly_boss_name": "Shadow of the Warrior",
+    "weekly_boss_domain": "Enter the Golden House",
+    "gem_prefix": "Vayuda Turquoise",
+    "talent_books": [
+      "Teachings of Prosperity",
+      "Guide to Prosperity",
+      "Philosophies of Prosperity"
+    ],
+    "mob_drop_series": [
+      "Slime Condensate",
+      "Slime Secretions",
+      "Slime Concentrate"
+    ]
+  },
+  {
+    "key": "xilonen",
+    "name": "Xilonen",
+    "element": "Geo",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "region": "Natlan",
+    "talent_series": "Kindling",
+    "talent_domain": "Blazing Ruins",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "brilliant_chrysanthemum",
+    "specialty_name": "Brilliant Chrysanthemum",
+    "boss_drop_key": "gold_inscribed_secret_source_core",
+    "boss_drop_name": "Gold-Inscribed Secret Source Core",
+    "boss_key": "secret_source_automaton_configuration_device",
+    "boss_name": "Secret Source Automaton: Configuration Device",
+    "weekly_boss_key": "mirror_of_mushin",
+    "weekly_boss_name": "Mirror of Mushin",
+    "weekly_boss_domain": "Joururi Workshop",
+    "gem_prefix": "Prithiva Topaz",
+    "talent_books": [
+      "Teachings of Kindling",
+      "Guide to Kindling",
+      "Philosophies of Kindling"
+    ],
+    "mob_drop_series": [
+      "Sentry's Wooden Whistle",
+      "Warrior's Metal Whistle",
+      "Saurian-Crowned Warrior's Golden Whistle"
+    ]
+  },
+  {
+    "key": "xingqiu",
+    "name": "Xingqiu",
+    "element": "Hydro",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "region": "Liyue",
+    "talent_series": "Gold",
+    "talent_domain": "Taishan Mansion",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "silk_flower",
+    "specialty_name": "Silk Flower",
+    "boss_drop_key": "cleansing_heart",
+    "boss_drop_name": "Cleansing Heart",
+    "boss_key": "oceanid",
+    "boss_name": "Oceanid",
+    "weekly_boss_key": "tail_of_boreas",
+    "weekly_boss_name": "Tail of Boreas",
+    "weekly_boss_domain": "Wolf of the North Challenge",
+    "gem_prefix": "Varunada Lazurite",
+    "talent_books": [
+      "Teachings of Gold",
+      "Guide to Gold",
+      "Philosophies of Gold"
+    ],
+    "mob_drop_series": [
+      "Damaged Mask",
+      "Stained Mask",
+      "Ominous Mask"
+    ]
+  },
+  {
+    "key": "xinyan",
+    "name": "Xinyan",
+    "element": "Pyro",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "region": "Liyue",
+    "talent_series": "Gold",
+    "talent_domain": "Taishan Mansion",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "violetgrass",
+    "specialty_name": "Violetgrass",
+    "boss_drop_key": "everflame_seed",
+    "boss_drop_name": "Everflame Seed",
+    "boss_key": "pyro_regisvine",
+    "boss_name": "Pyro Regisvine",
+    "weekly_boss_key": "tusk_of_monoceros_caeli",
+    "weekly_boss_name": "Tusk of Monoceros Caeli",
+    "weekly_boss_domain": "Enter the Golden House",
+    "gem_prefix": "Agnidus Agate",
+    "talent_books": [
+      "Teachings of Gold",
+      "Guide to Gold",
+      "Philosophies of Gold"
+    ],
+    "mob_drop_series": [
+      "Treasure Hoarder Insignia",
+      "Silver Raven Insignia",
+      "Golden Raven Insignia"
+    ]
+  },
+  {
+    "key": "yae_miko",
+    "name": "Yae Miko",
+    "element": "Electro",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "region": "Inazuma",
+    "talent_series": "Light",
+    "talent_domain": "Violet Court",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "sea_ganoderma",
+    "specialty_name": "Sea Ganoderma",
+    "boss_drop_key": "dragonheirs_false_fin",
+    "boss_drop_name": "Dragonheir's False Fin",
+    "boss_key": "bathysmal_vishap_herd",
+    "boss_name": "Bathysmal Vishap Herd",
+    "weekly_boss_key": "the_meaning_of_aeons",
+    "weekly_boss_name": "The Meaning of Aeons",
+    "weekly_boss_domain": "End of the Oneiric Euthymia",
+    "gem_prefix": "Vajrada Amethyst",
+    "talent_books": [
+      "Teachings of Light",
+      "Guide to Light",
+      "Philosophies of Light"
+    ],
+    "mob_drop_series": [
+      "Old Handguard",
+      "Kageuchi Handguard",
+      "Famed Handguard"
+    ]
+  },
+  {
+    "key": "yanfei",
+    "name": "Yanfei",
+    "element": "Pyro",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "region": "Liyue",
+    "talent_series": "Gold",
+    "talent_domain": "Taishan Mansion",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "noctilucous_jade",
+    "specialty_name": "Noctilucous Jade",
+    "boss_drop_key": "juvenile_jade",
+    "boss_drop_name": "Juvenile Jade",
+    "boss_key": "primo_geovishap",
+    "boss_name": "Primo Geovishap",
+    "weekly_boss_key": "bloodjade_branch",
+    "weekly_boss_name": "Bloodjade Branch",
+    "weekly_boss_domain": "Beneath the Dragon-Queller",
+    "gem_prefix": "Agnidus Agate",
+    "talent_books": [
+      "Teachings of Gold",
+      "Guide to Gold",
+      "Philosophies of Gold"
+    ],
+    "mob_drop_series": [
+      "Treasure Hoarder Insignia",
+      "Silver Raven Insignia",
+      "Golden Raven Insignia"
+    ]
+  },
+  {
+    "key": "yaoyao",
+    "name": "Yaoyao",
+    "element": "Dendro",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "region": "Liyue",
+    "talent_series": "Diligence",
+    "talent_domain": "Taishan Mansion",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "jueyun_chili",
+    "specialty_name": "Jueyun Chili",
+    "boss_drop_key": "quelled_creeper",
+    "boss_drop_name": "Quelled Creeper",
+    "boss_key": "dendro_hypostasis",
+    "boss_name": "Dendro Hypostasis",
+    "weekly_boss_key": "dakas_bell",
+    "weekly_boss_name": "Daka's Bell",
+    "weekly_boss_domain": "Joururi Workshop",
+    "gem_prefix": "Nagadus Emerald",
+    "talent_books": [
+      "Teachings of Diligence",
+      "Guide to Diligence",
+      "Philosophies of Diligence"
+    ],
+    "mob_drop_series": [
+      "Slime Condensate",
+      "Slime Secretions",
+      "Slime Concentrate"
+    ]
+  },
+  {
+    "key": "yelan",
+    "name": "Yelan",
+    "element": "Hydro",
+    "rarity": 5,
+    "weapon_type": "Bow",
+    "region": "Liyue",
+    "talent_series": "Prosperity",
+    "talent_domain": "Taishan Mansion",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "starconch",
+    "specialty_name": "Starconch",
+    "boss_drop_key": "runic_fang",
+    "boss_drop_name": "Runic Fang",
+    "boss_key": "ruin_serpent",
+    "boss_name": "Ruin Serpent",
+    "weekly_boss_key": "gilded_scale",
+    "weekly_boss_name": "Gilded Scale",
+    "weekly_boss_domain": "Beneath the Dragon-Queller",
+    "gem_prefix": "Varunada Lazurite",
+    "talent_books": [
+      "Teachings of Prosperity",
+      "Guide to Prosperity",
+      "Philosophies of Prosperity"
+    ],
+    "mob_drop_series": [
+      "Recruit's Insignia",
+      "Sergeant's Insignia",
+      "Lieutenant's Insignia"
+    ]
+  },
+  {
+    "key": "yoimiya",
+    "name": "Yoimiya",
+    "element": "Pyro",
+    "rarity": 5,
+    "weapon_type": "Bow",
+    "region": "Inazuma",
+    "talent_series": "Transience",
+    "talent_domain": "Violet Court",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "naku_weed",
+    "specialty_name": "Naku Weed",
+    "boss_drop_key": "smoldering_pearl",
+    "boss_drop_name": "Smoldering Pearl",
+    "boss_key": "pyro_hypostasis",
+    "boss_name": "Pyro Hypostasis",
+    "weekly_boss_key": "dragon_lords_crown",
+    "weekly_boss_name": "Dragon Lord's Crown",
+    "weekly_boss_domain": "Beneath the Dragon-Queller",
+    "gem_prefix": "Agnidus Agate",
+    "talent_books": [
+      "Teachings of Transience",
+      "Guide to Transience",
+      "Philosophies of Transience"
+    ],
+    "mob_drop_series": [
+      "Divining Scroll",
+      "Sealed Scroll",
+      "Forbidden Curse Scroll"
+    ]
+  },
+  {
+    "key": "yumemizuki_mizuki",
+    "name": "Yumemizuki Mizuki",
+    "element": "Anemo",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "region": "Inazuma",
+    "talent_series": "Transience",
+    "talent_domain": "Violet Court",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "sea_ganoderma",
+    "specialty_name": "Sea Ganoderma",
+    "boss_drop_key": "talisman_of_the_enigmatic_land",
+    "boss_drop_name": "Talisman of the Enigmatic Land",
+    "boss_key": "wayward_hermetic_spiritspeaker",
+    "boss_name": "Wayward Hermetic Spiritspeaker",
+    "weekly_boss_key": "fading_candle",
+    "weekly_boss_name": "Fading Candle",
+    "weekly_boss_domain": "Scattered Ruins",
+    "gem_prefix": "Vayuda Turquoise",
+    "talent_books": [
+      "Teachings of Transience",
+      "Guide to Transience",
+      "Philosophies of Transience"
+    ],
+    "mob_drop_series": [
+      "Old Handguard",
+      "Kageuchi Handguard",
+      "Famed Handguard"
+    ]
+  },
+  {
+    "key": "yun_jin",
+    "name": "Yun Jin",
+    "element": "Geo",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "region": "Liyue",
+    "talent_series": "Diligence",
+    "talent_domain": "Taishan Mansion",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "specialty_key": "glaze_lily",
+    "specialty_name": "Glaze Lily",
+    "boss_drop_key": "riftborn_regalia",
+    "boss_drop_name": "Riftborn Regalia",
+    "boss_key": "golden_wolflord",
+    "boss_name": "Golden Wolflord",
+    "weekly_boss_key": "ashen_heart",
+    "weekly_boss_name": "Ashen Heart",
+    "weekly_boss_domain": "Narukami Island: Tenshukaku",
+    "gem_prefix": "Prithiva Topaz",
+    "talent_books": [
+      "Teachings of Diligence",
+      "Guide to Diligence",
+      "Philosophies of Diligence"
+    ],
+    "mob_drop_series": [
+      "Damaged Mask",
+      "Stained Mask",
+      "Ominous Mask"
+    ]
+  },
+  {
+    "key": "zhongli",
+    "name": "Zhongli",
+    "element": "Geo",
+    "rarity": 5,
+    "weapon_type": "Polearm",
+    "region": "Liyue",
+    "talent_series": "Gold",
+    "talent_domain": "Taishan Mansion",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "cor_lapis",
+    "specialty_name": "Cor Lapis",
+    "boss_drop_key": "basalt_pillar",
+    "boss_drop_name": "Basalt Pillar",
+    "boss_key": "geo_hypostasis",
+    "boss_name": "Geo Hypostasis",
+    "weekly_boss_key": "tusk_of_monoceros_caeli",
+    "weekly_boss_name": "Tusk of Monoceros Caeli",
+    "weekly_boss_domain": "Enter the Golden House",
+    "gem_prefix": "Prithiva Topaz",
+    "talent_books": [
+      "Teachings of Gold",
+      "Guide to Gold",
+      "Philosophies of Gold"
+    ],
+    "mob_drop_series": [
+      "Slime Condensate",
+      "Slime Secretions",
+      "Slime Concentrate"
+    ]
+  },
+  {
+    "key": "zibai",
+    "name": "Zibai",
+    "element": "Geo",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "region": "Liyue",
+    "talent_series": "Gold",
+    "talent_domain": "Taishan Mansion",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "glaze_lily",
+    "specialty_name": "Glaze Lily",
+    "boss_drop_key": "remnant_of_the_dreadwing",
+    "boss_drop_name": "Remnant of the Dreadwing",
+    "boss_key": "lord_of_the_hidden_depths_whisperer_of_nightmares",
+    "boss_name": "Lord of the Hidden Depths: Whisperer of Nightmares",
+    "weekly_boss_key": "ascended_sample_queen",
+    "weekly_boss_name": "Ascended Sample: Queen",
+    "weekly_boss_domain": "The Game Before the Gate",
+    "gem_prefix": "Prithiva Topaz",
+    "talent_books": [
+      "Teachings of Gold",
+      "Guide to Gold",
+      "Philosophies of Gold"
+    ],
+    "mob_drop_series": [
+      "Tattered Warrant",
+      "Immaculate Warrant",
+      "Frost-Etched Warrant"
+    ]
+  }
+]

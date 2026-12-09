@@ -4,10 +4,12 @@ import L from "leaflet";
 import {
   AlertTriangle,
   CheckCircle2,
+  Clock,
   Compass,
   Crosshair,
   Eye,
   EyeOff,
+  Flower2,
   LocateFixed,
   MapPin,
   Minus,
@@ -16,6 +18,7 @@ import {
   Plus,
   Search,
   ShieldCheck,
+  Skull,
   Square,
   Trash2,
   X,
@@ -38,12 +41,18 @@ import {
   TEYVAT_REGIONS,
   worldToLatLng,
 } from "../lib/mapCoords";
+import { getOverlayRemainingSummary } from "../lib/m4Helpers";
+import { formatDurationDHMS, getRemainingSecondsToIso } from "../lib/resin";
 import { createTeyvatGridLayer } from "../lib/teyvatTiles";
 import type {
   MapConfigResponse,
   MapPinCreate,
   MapPinResponse,
   MapPinUpdate,
+  MaterialCategoryType,
+  MaterialNodeActionResponse,
+  MaterialOverlayResponse,
+  MaterialSpawnNode,
   PinCategory,
   PlayerPosition,
   TrackerStatusResponse,
@@ -79,6 +88,19 @@ interface ExplorationMapProps {
   ) => Promise<MapPinResponse | null>;
   onTogglePinCollected: (pin: MapPinResponse) => Promise<MapPinResponse | null>;
   onDeletePin: (pinId: number) => Promise<boolean>;
+  nowMs?: number;
+  activeMaterialOverlay?: MaterialOverlayResponse | null;
+  materialOverlayLoading?: boolean;
+  materialOverlayFocusSeq?: number;
+  onClearMaterialOverlay?: () => void;
+  onCollectMaterialNode?: (
+    materialKey: string,
+    nodeId: string
+  ) => Promise<MaterialNodeActionResponse | null>;
+  onUncollectMaterialNode?: (
+    materialKey: string,
+    nodeId: string
+  ) => Promise<MaterialNodeActionResponse | null>;
 }
 
 interface PinCategoryStyle {
@@ -174,6 +196,36 @@ function buildPinIconHtml(pin: MapPinResponse): string {
   `;
 }
 
+function buildMaterialNodeIconHtml(
+  node: MaterialSpawnNode,
+  category: MaterialCategoryType
+): string {
+  const isBoss = category === "world_boss";
+  const primaryColor = isBoss ? "#EF7938" : "#F0C75E";
+  const innerColor = isBoss ? "#EF7938" : "#A5C83B";
+  const ringColor = isBoss
+    ? "rgba(239, 121, 56, 0.55)"
+    : "rgba(240, 199, 94, 0.55)";
+  const opacity = node.collected ? "0.45" : "1";
+  const size = isBoss ? 30 : 26;
+  const outerRing = !node.collected
+    ? `<div style="position:absolute;inset:-3px;border-radius:9999px;border:1.5px solid ${ringColor};background:${isBoss ? "rgba(239,121,56,0.14)" : "rgba(240,199,94,0.14)"};"></div>`
+    : "";
+  const collectedBadge = node.collected
+    ? `<span style="position:absolute;bottom:-4px;right:-4px;width:13px;height:13px;border-radius:9999px;background:#10B981;border:1.5px solid #0B101B;color:#0B101B;font-size:8px;font-weight:900;display:flex;align-items:center;justify-content:center;line-height:1;">✓</span>`
+    : "";
+
+  return `
+    <div style="position:relative;width:${size}px;height:${size}px;display:flex;align-items:center;justify-content:center;opacity:${opacity};">
+      ${outerRing}
+      <div style="position:relative;width:${size - 4}px;height:${size - 4}px;border-radius:9999px;background:#0B101B;border:2.5px solid ${primaryColor};box-shadow:0 0 12px ${ringColor};display:flex;align-items:center;justify-content:center;">
+        <div style="width:9px;height:9px;border-radius:9999px;background:${innerColor};"></div>
+      </div>
+      ${collectedBadge}
+    </div>
+  `;
+}
+
 function buildPlayerIconHtml(
   angle: number,
   running: boolean,
@@ -238,23 +290,38 @@ export function ExplorationMap({
   onUpdatePin,
   onTogglePinCollected,
   onDeletePin,
+  nowMs,
+  activeMaterialOverlay = null,
+  materialOverlayLoading = false,
+  materialOverlayFocusSeq = 0,
+  onClearMaterialOverlay,
+  onCollectMaterialNode,
+  onUncollectMaterialNode,
 }: ExplorationMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const referenceOverlayRef = useRef<L.ImageOverlay | null>(null);
   const pinsLayerRef = useRef<L.LayerGroup | null>(null);
+  const materialLayerRef = useRef<L.LayerGroup | null>(null);
   const playerMarkerRef = useRef<L.Marker | null>(null);
   const popupRef = useRef<L.Popup | null>(null);
   const popupDomRef = useRef<HTMLDivElement | null>(null);
   const prevPlayerVisualKeyRef = useRef<string | null>(null);
+  const lastFittedOverlayKeyRef = useRef<string | null>(null);
 
   const [selectedPinId, setSelectedPinId] = useState<number | null>(null);
+  const [selectedMaterialNodeId, setSelectedMaterialNodeId] = useState<
+    string | null
+  >(null);
   const [routeOrderDraft, setRouteOrderDraft] = useState<string>("");
   const [addPinMode, setAddPinMode] = useState(false);
   const [pendingPinDraft, setPendingPinDraft] =
     useState<PendingPinDraft | null>(null);
   const [creatingPin, setCreatingPin] = useState(false);
   const [pinActionBusyId, setPinActionBusyId] = useState<number | null>(null);
+  const [materialNodeBusyId, setMaterialNodeBusyId] = useState<string | null>(
+    null
+  );
 
   const addPinModeRef = useRef(addPinMode);
   const autoFollowRef = useRef(autoFollow);
@@ -269,6 +336,14 @@ export function ExplorationMap({
   const selectedPin = useMemo(
     () => pins.find((item) => item.id === selectedPinId) ?? null,
     [pins, selectedPinId]
+  );
+
+  const selectedMaterialNode = useMemo(
+    () =>
+      activeMaterialOverlay?.nodes.find(
+        (node) => node.node_id === selectedMaterialNodeId
+      ) ?? null,
+    [activeMaterialOverlay, selectedMaterialNodeId]
   );
 
   // Initialize self-hosted Leaflet map once
@@ -294,6 +369,7 @@ export function ExplorationMap({
 
     createTeyvatGridLayer().addTo(map);
     const pinsLayer = L.layerGroup().addTo(map);
+    const materialLayer = L.layerGroup().addTo(map);
 
     const popup = L.popup({
       className: "teyvat-leaflet-popup",
@@ -311,6 +387,7 @@ export function ExplorationMap({
 
     map.on("popupclose", () => {
       setSelectedPinId(null);
+      setSelectedMaterialNodeId(null);
     });
 
     map.on("click", (ev: L.LeafletMouseEvent) => {
@@ -334,6 +411,7 @@ export function ExplorationMap({
 
     mapRef.current = map;
     pinsLayerRef.current = pinsLayer;
+    materialLayerRef.current = materialLayer;
     popupRef.current = popup;
 
     return () => {
@@ -341,6 +419,7 @@ export function ExplorationMap({
       map.remove();
       mapRef.current = null;
       pinsLayerRef.current = null;
+      materialLayerRef.current = null;
       playerMarkerRef.current = null;
       popupRef.current = null;
     };
@@ -412,6 +491,7 @@ export function ExplorationMap({
 
       marker.on("click", () => {
         if (addPinModeRef.current) return;
+        setSelectedMaterialNodeId(null);
         setSelectedPinId(pin.id);
         popup.setLatLng(worldToLatLng(pin.x, pin.y));
         popup.openOn(map);
@@ -420,6 +500,75 @@ export function ExplorationMap({
       marker.addTo(layer);
     }
   }, [filteredPins]);
+
+  // Render dedicated Material Overlay nodes onto materialLayerRef
+  useEffect(() => {
+    const map = mapRef.current;
+    const layer = materialLayerRef.current;
+    const popup = popupRef.current;
+    if (!map || !layer || !popup) return;
+
+    layer.clearLayers();
+
+    if (!activeMaterialOverlay) {
+      lastFittedOverlayKeyRef.current = null;
+      return;
+    }
+
+    const isBoss = activeMaterialOverlay.category === "world_boss";
+    const iconSize: [number, number] = isBoss ? [30, 30] : [26, 26];
+    const iconAnchor: [number, number] = isBoss ? [15, 15] : [13, 13];
+
+    for (const node of activeMaterialOverlay.nodes) {
+      const marker = L.marker(worldToLatLng(node.x, node.y), {
+        title: `${activeMaterialOverlay.material_name} (${node.region})`,
+        zIndexOffset: 500,
+        icon: L.divIcon({
+          className: "teyvat-material-icon",
+          html: buildMaterialNodeIconHtml(node, activeMaterialOverlay.category),
+          iconSize,
+          iconAnchor,
+        }),
+      });
+
+      marker.on("click", () => {
+        if (addPinModeRef.current) return;
+        setSelectedPinId(null);
+        setSelectedMaterialNodeId(node.node_id);
+        popup.setLatLng(worldToLatLng(node.x, node.y));
+        popup.openOn(map);
+      });
+
+      marker.addTo(layer);
+    }
+
+    const focusKey = `${activeMaterialOverlay.material_key}:${materialOverlayFocusSeq}`;
+    if (
+      lastFittedOverlayKeyRef.current !== focusKey &&
+      activeMaterialOverlay.nodes.length > 0
+    ) {
+      lastFittedOverlayKeyRef.current = focusKey;
+      if (activeMaterialOverlay.nodes.length === 1) {
+        const only = activeMaterialOverlay.nodes[0];
+        map.setView(
+          worldToLatLng(only.x, only.y),
+          Math.max(map.getZoom(), 3),
+          { animate: true }
+        );
+      } else {
+        const bounds = L.latLngBounds(
+          activeMaterialOverlay.nodes.map((node) =>
+            worldToLatLng(node.x, node.y)
+          )
+        );
+        map.fitBounds(bounds, {
+          padding: [64, 64],
+          maxZoom: 4,
+          animate: true,
+        });
+      }
+    }
+  }, [activeMaterialOverlay, materialOverlayFocusSeq]);
 
   // Close popup if selected pin was deleted or filtered out
   useEffect(() => {
@@ -430,6 +579,16 @@ export function ExplorationMap({
       setSelectedPinId(null);
     }
   }, [selectedPin, selectedPinId]);
+
+  // Close popup if active material overlay is cleared or selected node disappears
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || selectedMaterialNodeId === null) return;
+    if (!selectedMaterialNode) {
+      map.closePopup();
+      setSelectedMaterialNodeId(null);
+    }
+  }, [selectedMaterialNode, selectedMaterialNodeId]);
 
   useEffect(() => {
     setRouteOrderDraft(
@@ -579,6 +738,7 @@ export function ExplorationMap({
       setPendingPinDraft(null);
       setAddPinMode(false);
       if (mapRef.current && popupRef.current) {
+        setSelectedMaterialNodeId(null);
         setSelectedPinId(created.id);
         popupRef.current.setLatLng(worldToLatLng(created.x, created.y));
         popupRef.current.openOn(mapRef.current);
@@ -622,6 +782,22 @@ export function ExplorationMap({
       await onUpdatePin(pin.id, { route_order: nextOrder });
     } finally {
       setPinActionBusyId(null);
+    }
+  };
+
+  const handleToggleMaterialNodeCollected = async (
+    materialKey: string,
+    node: MaterialSpawnNode
+  ) => {
+    setMaterialNodeBusyId(node.node_id);
+    try {
+      if (node.collected) {
+        await onUncollectMaterialNode?.(materialKey, node.node_id);
+      } else {
+        await onCollectMaterialNode?.(materialKey, node.node_id);
+      }
+    } finally {
+      setMaterialNodeBusyId(null);
     }
   };
 
@@ -857,6 +1033,43 @@ export function ExplorationMap({
             )}
           </div>
         </div>
+
+        {/* Active Material Overlay Banner */}
+        {(activeMaterialOverlay || materialOverlayLoading) && (
+          <div className="pointer-events-auto flex flex-wrap items-center justify-between gap-2 self-start rounded-xl bg-[#111827]/95 border border-[#D4AF37]/55 px-3.5 py-2 text-xs shadow-xl backdrop-blur-md">
+            {materialOverlayLoading && !activeMaterialOverlay ? (
+              <span className="text-[#F0C75E] font-medium">
+                Loading material spawn nodes...
+              </span>
+            ) : activeMaterialOverlay ? (
+              <>
+                <div className="flex items-center gap-2">
+                  {activeMaterialOverlay.category === "world_boss" ? (
+                    <Skull className="w-4 h-4 text-[#EF7938] shrink-0" />
+                  ) : (
+                    <Flower2 className="w-4 h-4 text-[#A5C83B] shrink-0" />
+                  )}
+                  <span className="font-semibold text-[#F0C75E] tabular-nums">
+                    {getOverlayRemainingSummary(activeMaterialOverlay)}
+                  </span>
+                </div>
+                {onClearMaterialOverlay && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      mapRef.current?.closePopup();
+                      setSelectedMaterialNodeId(null);
+                      onClearMaterialOverlay();
+                    }}
+                    className="rounded-lg bg-[#161F30] hover:bg-[#1C263B] border border-[#2D3B55] px-2 py-0.5 text-[11px] font-semibold text-slate-200 hover:text-[#F0C75E] transition-colors"
+                  >
+                    Clear
+                  </button>
+                )}
+              </>
+            ) : null}
+          </div>
+        )}
 
         {/* Dismissible Error Banner */}
         {error && (
@@ -1199,6 +1412,95 @@ export function ExplorationMap({
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               )}
+            </div>
+          </div>,
+          popupDomRef.current
+        )}
+
+      {/* React Portal inside Leaflet Popup for Material Overlay Node */}
+      {activeMaterialOverlay &&
+        selectedMaterialNode &&
+        !selectedPin &&
+        popupDomRef.current &&
+        createPortal(
+          <div className="p-3.5 text-slate-200 space-y-2.5">
+            <div className="flex items-start justify-between gap-2 pr-4">
+              <div className="min-w-0">
+                <span
+                  className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                    activeMaterialOverlay.category === "world_boss"
+                      ? "bg-[#EF7938]/15 border-[#EF7938]/40 text-[#EF7938]"
+                      : "bg-[#A5C83B]/15 border-[#A5C83B]/40 text-[#A5C83B]"
+                  }`}
+                >
+                  {activeMaterialOverlay.category === "world_boss"
+                    ? "World Boss"
+                    : "Local Specialty"}
+                </span>
+                <h4 className="mt-1.5 text-xs font-bold text-slate-100 leading-snug">
+                  {activeMaterialOverlay.material_name}
+                </h4>
+              </div>
+            </div>
+
+            <div className="text-[11px] text-slate-400 tabular-nums flex items-center gap-2">
+              <span>{selectedMaterialNode.region}</span>
+              <span className="text-slate-600">·</span>
+              <span>
+                ({selectedMaterialNode.x.toFixed(1)},{" "}
+                {selectedMaterialNode.y.toFixed(1)})
+              </span>
+            </div>
+
+            {selectedMaterialNode.description && (
+              <p className="text-[11px] leading-relaxed text-slate-300 bg-[#0B101B]/80 border border-[#1E293B] rounded-lg px-2.5 py-1.5">
+                {selectedMaterialNode.description}
+              </p>
+            )}
+
+            {selectedMaterialNode.collected &&
+              selectedMaterialNode.respawn_at && (
+                <div className="flex items-center gap-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1.5 text-[11px] text-emerald-300 tabular-nums">
+                  <Clock className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    {(() => {
+                      const rem = getRemainingSecondsToIso(
+                        selectedMaterialNode.respawn_at,
+                        nowMs ?? Date.now()
+                      );
+                      return rem > 0
+                        ? `Respawns in ${formatDurationDHMS(rem)}`
+                        : "Respawning now...";
+                    })()}
+                  </span>
+                </div>
+              )}
+
+            <div className="flex items-center gap-2 pt-0.5">
+              <button
+                type="button"
+                disabled={materialNodeBusyId === selectedMaterialNode.node_id}
+                onClick={() =>
+                  void handleToggleMaterialNodeCollected(
+                    activeMaterialOverlay.material_key,
+                    selectedMaterialNode
+                  )
+                }
+                className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-colors disabled:opacity-50 ${
+                  selectedMaterialNode.collected
+                    ? "bg-slate-800/80 border-slate-600 text-slate-200 hover:bg-slate-700"
+                    : "bg-[#D4AF37]/20 border-[#D4AF37]/50 text-[#F0C75E] hover:bg-[#D4AF37]/30"
+                }`}
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>
+                  {materialNodeBusyId === selectedMaterialNode.node_id
+                    ? "Syncing..."
+                    : selectedMaterialNode.collected
+                      ? "Uncollect"
+                      : "Mark Collected"}
+                </span>
+              </button>
             </div>
           </div>,
           popupDomRef.current

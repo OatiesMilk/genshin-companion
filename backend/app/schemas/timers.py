@@ -42,6 +42,8 @@ class TimerResponse(BaseModel):
     duration_seconds: int
     started_at: datetime
     expires_at: datetime
+    material_key: str | None = None
+    harvested_count: int = Field(default=1, ge=1)
 
 
 class TimerPreset(BaseModel):

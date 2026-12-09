@@ -11,11 +11,18 @@ import {
 import type { WsConnectionState } from "../hooks/useWebSocket";
 import type {
   ArtifactScanRequest,
+  AscensionCalculateRequest,
+  AscensionCalculateResponse,
+  CharacterBuildCreate,
+  CharacterBuildResponse,
+  CharacterBuildUpdate,
   FarmingGoalCreate,
   FarmingGoalResponse,
   FarmingGoalUpdate,
+  MaterialOverlayResponse,
   NotesResponse,
   PlannerCatalogResponse,
+  PlannerRosterResponse,
   PlannerTodayResponse,
   ScannedArtifact,
   TimerCreate,
@@ -47,6 +54,26 @@ interface SidebarProps {
   onCreateGoal: (payload: FarmingGoalCreate) => Promise<void>;
   onUpdateGoal: (goalId: number, payload: FarmingGoalUpdate) => Promise<void>;
   onDeleteGoal: (goalId: number) => Promise<void>;
+  roster: PlannerRosterResponse | null;
+  rosterLoading: boolean;
+  onRefreshRoster: () => Promise<void>;
+  builds: CharacterBuildResponse[];
+  onCalculateAscension: (
+    payload: AscensionCalculateRequest
+  ) => Promise<AscensionCalculateResponse>;
+  onCreateBuild: (payload: CharacterBuildCreate) => Promise<void>;
+  onUpdateBuild: (
+    buildId: number,
+    payload: CharacterBuildUpdate
+  ) => Promise<void>;
+  onUpdateBuildMaterial: (
+    buildId: number,
+    materialKey: string,
+    ownedCount: number
+  ) => Promise<void>;
+  onDeleteBuild: (buildId: number) => Promise<void>;
+  activeMaterialOverlay: MaterialOverlayResponse | null;
+  onShowMaterialOnMap: (materialKey: string) => Promise<unknown>;
   timers: TimerResponse[];
   presets: TimerPreset[];
   onCreateTimer: (payload: TimerCreate) => Promise<void>;
@@ -90,6 +117,17 @@ export function Sidebar({
   onCreateGoal,
   onUpdateGoal,
   onDeleteGoal,
+  roster,
+  rosterLoading,
+  onRefreshRoster,
+  builds,
+  onCalculateAscension,
+  onCreateBuild,
+  onUpdateBuild,
+  onUpdateBuildMaterial,
+  onDeleteBuild,
+  activeMaterialOverlay,
+  onShowMaterialOnMap,
   timers,
   presets,
   onCreateTimer,
@@ -246,6 +284,17 @@ export function Sidebar({
               onCreateGoal={onCreateGoal}
               onUpdateGoal={onUpdateGoal}
               onDeleteGoal={onDeleteGoal}
+              roster={roster}
+              rosterLoading={rosterLoading}
+              onRefreshRoster={onRefreshRoster}
+              builds={builds}
+              onCalculateAscension={onCalculateAscension}
+              onCreateBuild={onCreateBuild}
+              onUpdateBuild={onUpdateBuild}
+              onUpdateBuildMaterial={onUpdateBuildMaterial}
+              onDeleteBuild={onDeleteBuild}
+              activeMaterialOverlay={activeMaterialOverlay}
+              onShowMaterialOnMap={onShowMaterialOnMap}
             />
           </div>
         )}

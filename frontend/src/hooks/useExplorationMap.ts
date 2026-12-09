@@ -6,6 +6,8 @@ import type {
   MapPinCreate,
   MapPinResponse,
   MapPinUpdate,
+  MaterialNodeActionResponse,
+  MaterialOverlayResponse,
   PinCategory,
   PlayerPosition,
   TrackerStatusResponse,
@@ -32,9 +34,15 @@ export function removeMapPinById(
 
 interface UseExplorationMapOptions {
   wsState: WsConnectionState;
+  onMaterialNodeChanged?: (
+    result: MaterialNodeActionResponse
+  ) => void | Promise<void>;
 }
 
-export function useExplorationMap({ wsState }: UseExplorationMapOptions) {
+export function useExplorationMap({
+  wsState,
+  onMaterialNodeChanged,
+}: UseExplorationMapOptions) {
   const [pins, setPins] = useState<MapPinResponse[]>([]);
   const [pinsLoading, setPinsLoading] = useState(true);
   const [categoryFilter, setCategoryFilter] = useState<PinCategory | "all">(
@@ -53,7 +61,14 @@ export function useExplorationMap({ wsState }: UseExplorationMapOptions) {
   const [autoFollow, setAutoFollow] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [activeMaterialOverlay, setActiveMaterialOverlay] =
+    useState<MaterialOverlayResponse | null>(null);
+  const [materialOverlayLoading, setMaterialOverlayLoading] = useState(false);
+  const [materialOverlayFocusSeq, setMaterialOverlayFocusSeq] = useState(0);
+
   const prevWsStateRef = useRef<WsConnectionState | null>(null);
+  const onMaterialNodeChangedRef = useRef(onMaterialNodeChanged);
+  onMaterialNodeChangedRef.current = onMaterialNodeChanged;
 
   const applyStatusUpdate = useCallback((status: TrackerStatusResponse) => {
     setTrackerStatus(status);
@@ -257,6 +272,88 @@ export function useExplorationMap({ wsState }: UseExplorationMapOptions) {
     setError(null);
   }, []);
 
+  const showMaterialOnMap = useCallback(async (materialKey: string) => {
+    setAutoFollow(false);
+    setMaterialOverlayLoading(true);
+    setError(null);
+    try {
+      const overlay = await api.getMaterialOverlay(materialKey);
+      setActiveMaterialOverlay(overlay);
+      setMaterialOverlayFocusSeq((seq) => seq + 1);
+      return overlay;
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to load material overlay."
+      );
+      return null;
+    } finally {
+      setMaterialOverlayLoading(false);
+    }
+  }, []);
+
+  const refreshMaterialOverlay = useCallback(async (materialKey: string) => {
+    try {
+      const overlay = await api.getMaterialOverlay(materialKey);
+      setActiveMaterialOverlay((prev) =>
+        prev && prev.material_key === overlay.material_key ? overlay : prev
+      );
+      return overlay;
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to refresh material overlay."
+      );
+      return null;
+    }
+  }, []);
+
+  const clearMaterialOverlay = useCallback(() => {
+    setActiveMaterialOverlay(null);
+  }, []);
+
+  const collectMaterialNode = useCallback(
+    async (materialKey: string, nodeId: string) => {
+      setError(null);
+      try {
+        const res = await api.collectMaterialNode(materialKey, nodeId);
+        setActiveMaterialOverlay(res.overlay);
+        await onMaterialNodeChangedRef.current?.(res);
+        return res;
+      } catch (err) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Failed to mark material node collected."
+        );
+        return null;
+      }
+    },
+    []
+  );
+
+  const uncollectMaterialNode = useCallback(
+    async (materialKey: string, nodeId: string) => {
+      setError(null);
+      try {
+        const res = await api.uncollectMaterialNode(materialKey, nodeId);
+        setActiveMaterialOverlay(res.overlay);
+        await onMaterialNodeChangedRef.current?.(res);
+        return res;
+      } catch (err) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Failed to uncollect material node."
+        );
+        return null;
+      }
+    },
+    []
+  );
+
   const filteredPins = useMemo(
     () =>
       filterMapPins(pins, {
@@ -294,6 +391,14 @@ export function useExplorationMap({ wsState }: UseExplorationMapOptions) {
     updatePin,
     togglePinCollected,
     deletePin,
+    activeMaterialOverlay,
+    materialOverlayLoading,
+    materialOverlayFocusSeq,
+    showMaterialOnMap,
+    refreshMaterialOverlay,
+    clearMaterialOverlay,
+    collectMaterialNode,
+    uncollectMaterialNode,
     handleWsPlayerPosition,
     handleWsTrackerStatus,
   };

@@ -12,8 +12,20 @@ from urllib.parse import urlparse
 
 import genshin
 
-from app.config import LIVE_MIN_CACHE_TTL_SECONDS, Settings
+from app.config import (
+    LIVE_MIN_CACHE_TTL_SECONDS,
+    LIVE_MIN_ROSTER_CACHE_TTL_SECONDS,
+    Settings,
+)
 from app.schemas.notes import ExpeditionInfo, NotesResponse
+from app.schemas.planner import (
+    DayOfWeek,
+    PlannerRosterResponse,
+    RosterCharacter,
+    RosterSource,
+)
+from app.services.ascension import is_domain_open_today, load_characters_full
+from app.services.schedule import compute_server_schedule
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +36,20 @@ _AVATAR_PREFIXES = (
 )
 _HEX_HASH_RE = re.compile(r"^[0-9a-fA-F]{16,}$")
 _SLUG_SAFE_RE = re.compile(r"^[A-Za-z][A-Za-z_ -]{1,28}$")
+
+MOCK_OWNED_ROSTER_LEVELS: dict[str, int] = {
+    "zhongli": 90,
+    "raiden_shogun": 90,
+    "furina": 80,
+    "bennett": 80,
+    "hu_tao": 80,
+    "nahida": 80,
+    "yelan": 70,
+    "fischl": 70,
+    "mavuika": 60,
+    "xilonen": 50,
+    "traveler": 40,
+}
 
 
 class HoyolabError(Exception):
@@ -213,6 +239,11 @@ class HoyolabService:
         self._last_attempt_at: datetime | None = None
         self._resolved_uid: int | None = settings.GENSHIN_UID
 
+        self._roster_lock = asyncio.Lock()
+        self._roster_cached: PlannerRosterResponse | None = None
+        self._roster_cached_at: datetime | None = None
+        self._roster_last_attempt_at: datetime | None = None
+
         now = self._clock()
         self._mock_anchor_time: datetime = now
         self._mock_anchor: NotesResponse = _default_mock_anchor(now)
@@ -302,6 +333,245 @@ class HoyolabService:
 
         raw_notes = await client.get_genshin_notes(uid, autoauth=False)
         return self._map_genshin_notes(raw_notes, now)
+
+    def _current_server_day(self, now: datetime) -> DayOfWeek:
+        return compute_server_schedule(
+            now=now,
+            server_region=self._settings.resolved_server_region,
+        ).server_day
+
+    def _build_roster_response(
+        self,
+        owned_levels_by_name: dict[str, int],
+        *,
+        now: datetime,
+        is_mock: bool,
+        stale: bool,
+        roster_source: RosterSource,
+        error: str | None = None,
+    ) -> PlannerRosterResponse:
+        server_day = self._current_server_day(now)
+        catalog = load_characters_full()
+        roster_chars: list[RosterCharacter] = []
+        owned_count = 0
+
+        for char in catalog:
+            name_lower = char.name.lower()
+            if name_lower in owned_levels_by_name:
+                owned = True
+                level = max(1, min(90, int(owned_levels_by_name[name_lower])))
+                owned_count += 1
+            else:
+                owned = False
+                level = 1
+
+            roster_chars.append(
+                RosterCharacter(
+                    key=char.key,
+                    name=char.name,
+                    element=char.element,
+                    rarity=char.rarity,
+                    weapon_type=char.weapon_type,
+                    region=char.region,
+                    owned=owned,
+                    current_level=level,
+                    talent_series=char.talent_series,
+                    talent_domain=char.talent_domain,
+                    open_days=char.open_days,
+                    open_today=is_domain_open_today(char.open_days, server_day),
+                    specialty_key=char.specialty_key,
+                    specialty_name=char.specialty_name,
+                    boss_drop_key=char.boss_drop_key,
+                    boss_drop_name=char.boss_drop_name,
+                    boss_key=char.boss_key,
+                    boss_name=char.boss_name,
+                    weekly_boss_key=char.weekly_boss_key,
+                    weekly_boss_name=char.weekly_boss_name,
+                    weekly_boss_domain=char.weekly_boss_domain,
+                    gem_prefix=char.gem_prefix,
+                    talent_books=char.talent_books,
+                    mob_drop_series=char.mob_drop_series,
+                )
+            )
+
+        roster_chars.sort(key=lambda c: (not c.owned, -c.current_level if c.owned else 0, c.name))
+        return PlannerRosterResponse(
+            characters=roster_chars,
+            owned_count=owned_count,
+            total_count=len(roster_chars),
+            is_mock=is_mock,
+            stale=stale,
+            roster_source=roster_source,
+            fetched_at=now,
+            error=error,
+        )
+
+    def _with_updated_open_today(
+        self,
+        cached: PlannerRosterResponse,
+        *,
+        now: datetime,
+        stale: bool,
+        roster_source: RosterSource,
+        error: str | None = None,
+    ) -> PlannerRosterResponse:
+        server_day = self._current_server_day(now)
+        updated_chars = [
+            c.model_copy(update={"open_today": is_domain_open_today(c.open_days, server_day)})
+            for c in cached.characters
+        ]
+        return cached.model_copy(
+            update={
+                "characters": updated_chars,
+                "stale": stale,
+                "roster_source": roster_source,
+                "error": error,
+            }
+        )
+
+    async def get_roster(self, refresh: bool = False) -> PlannerRosterResponse:
+        """Return player's character roster merged with full playable catalog."""
+        if self._settings.MOCK_MODE:
+            now = self._clock()
+            catalog_by_key = {c.key: c.name.lower() for c in load_characters_full()}
+            mock_levels = {
+                catalog_by_key[k]: lvl
+                for k, lvl in MOCK_OWNED_ROSTER_LEVELS.items()
+                if k in catalog_by_key
+            }
+            return self._build_roster_response(
+                mock_levels,
+                now=now,
+                is_mock=True,
+                stale=False,
+                roster_source="mock",
+            )
+
+        return await self._get_live_roster(refresh=refresh)
+
+    async def _get_live_roster(self, refresh: bool) -> PlannerRosterResponse:
+        ttl = self._settings.effective_roster_cache_ttl_seconds
+        min_refresh_interval = LIVE_MIN_ROSTER_CACHE_TTL_SECONDS
+
+        async with self._roster_lock:
+            now = self._clock()
+            if self._roster_cached is not None and self._roster_cached_at is not None:
+                cache_age = max(0.0, (now - self._roster_cached_at).total_seconds())
+                if not refresh and cache_age < ttl:
+                    return self._with_updated_open_today(
+                        self._roster_cached,
+                        now=now,
+                        stale=False,
+                        roster_source="cache",
+                    )
+                if refresh and cache_age < min_refresh_interval:
+                    return self._with_updated_open_today(
+                        self._roster_cached,
+                        now=now,
+                        stale=False,
+                        roster_source="cache",
+                    )
+
+            if self._roster_last_attempt_at is not None:
+                since_attempt = max(0.0, (now - self._roster_last_attempt_at).total_seconds())
+                if since_attempt < min_refresh_interval:
+                    cooldown_msg = "HoYoLAB roster fetch is cooling down after a recent failure."
+                    if self._roster_cached is not None:
+                        return self._with_updated_open_today(
+                            self._roster_cached,
+                            now=now,
+                            stale=True,
+                            roster_source="cache",
+                            error=cooldown_msg,
+                        )
+                    return self._build_roster_response(
+                        {},
+                        now=now,
+                        is_mock=False,
+                        stale=True,
+                        roster_source="catalog_fallback",
+                        error=cooldown_msg,
+                    )
+
+            if not self._settings.has_valid_cookie_pair():
+                missing_msg = (
+                    "HoYoLAB cookies are not configured. "
+                    "Showing full catalog in Pre-Farm mode."
+                )
+                if self._roster_cached is not None:
+                    return self._with_updated_open_today(
+                        self._roster_cached,
+                        now=now,
+                        stale=True,
+                        roster_source="cache",
+                        error=missing_msg,
+                    )
+                return self._build_roster_response(
+                    {},
+                    now=now,
+                    is_mock=False,
+                    stale=True,
+                    roster_source="catalog_fallback",
+                    error=missing_msg,
+                )
+
+            self._roster_last_attempt_at = now
+            try:
+                owned_levels = await self._fetch_roster_from_hoyolab()
+            except Exception as exc:
+                sanitized = self._settings.sanitize_text(f"{type(exc).__name__}: {exc}")
+                logger.warning("HoYoLAB roster fetch failed: %s", sanitized)
+                err_msg = self._settings.sanitize_text(
+                    f"Unable to fetch HoYoLAB character roster: {sanitized}"
+                )
+                if self._roster_cached is not None:
+                    return self._with_updated_open_today(
+                        self._roster_cached,
+                        now=now,
+                        stale=True,
+                        roster_source="cache",
+                        error=err_msg,
+                    )
+                return self._build_roster_response(
+                    {},
+                    now=now,
+                    is_mock=False,
+                    stale=True,
+                    roster_source="catalog_fallback",
+                    error=err_msg,
+                )
+
+            response = self._build_roster_response(
+                owned_levels,
+                now=now,
+                is_mock=False,
+                stale=False,
+                roster_source="hoyolab",
+            )
+            self._roster_cached = response
+            self._roster_cached_at = now
+            return response
+
+    async def _fetch_roster_from_hoyolab(self) -> dict[str, int]:
+        cookies = self._settings.get_hoyolab_cookies()
+        client = self._client_factory(cookies)
+
+        uid = self._resolved_uid
+        if uid is None:
+            accounts = await client.get_game_accounts()
+            uid = self._select_genshin_uid(accounts)
+            self._resolved_uid = uid
+
+        raw_chars = await client.get_genshin_characters(uid)
+        owned_levels: dict[str, int] = {}
+        for ch in raw_chars or []:
+            raw_name = str(getattr(ch, "name", "") or "").strip()
+            if not raw_name:
+                continue
+            norm_name = "traveler" if raw_name.lower() in ("aether", "lumine") else raw_name.lower()
+            lvl = max(1, min(90, int(getattr(ch, "level", 1) or 1)))
+            owned_levels[norm_name] = max(owned_levels.get(norm_name, 0), lvl)
+        return owned_levels
 
     @staticmethod
     def _select_genshin_uid(accounts: Any) -> int:

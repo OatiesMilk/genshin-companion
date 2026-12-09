@@ -21,6 +21,8 @@ _COOKIE_KV_RE = re.compile(
 
 LIVE_MIN_CACHE_TTL_SECONDS = 300
 LIVE_MAX_CACHE_TTL_SECONDS = 600
+LIVE_MIN_ROSTER_CACHE_TTL_SECONDS = 900
+LIVE_MAX_ROSTER_CACHE_TTL_SECONDS = 1800
 
 
 def _empty_str_to_none(value: Any) -> Any:
@@ -49,6 +51,7 @@ class Settings(BaseSettings):
     GENSHIN_UID: int | None = None
     SERVER_REGION: str = ""
     HOYOLAB_CACHE_TTL_SECONDS: int = 300
+    HOYOLAB_ROSTER_CACHE_TTL_SECONDS: int = 1200
     DATABASE_PATH: str = ""
     CORS_ORIGINS: str = (
         "http://localhost:5173,http://127.0.0.1:5173,"
@@ -92,6 +95,18 @@ class Settings(BaseSettings):
                 min(LIVE_MAX_CACHE_TTL_SECONDS, int(self.HOYOLAB_CACHE_TTL_SECONDS)),
             )
         return max(0, int(self.HOYOLAB_CACHE_TTL_SECONDS))
+
+    @property
+    def effective_roster_cache_ttl_seconds(self) -> int:
+        if not self.MOCK_MODE:
+            return max(
+                LIVE_MIN_ROSTER_CACHE_TTL_SECONDS,
+                min(
+                    LIVE_MAX_ROSTER_CACHE_TTL_SECONDS,
+                    int(self.HOYOLAB_ROSTER_CACHE_TTL_SECONDS),
+                ),
+            )
+        return max(0, int(self.HOYOLAB_ROSTER_CACHE_TTL_SECONDS))
 
     @property
     def resolved_database_path(self) -> str:

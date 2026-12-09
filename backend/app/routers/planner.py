@@ -5,16 +5,31 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response,
 
 from app.db import get_db
 from app.schemas.planner import (
+    AscensionCalculateRequest,
+    AscensionCalculateResponse,
+    BuildMaterialProgressUpdate,
+    CharacterBuildCreate,
+    CharacterBuildResponse,
+    CharacterBuildUpdate,
+    DayOfWeek,
     FarmingGoalCreate,
     FarmingGoalResponse,
     FarmingGoalUpdate,
     PlannerCatalogResponse,
+    PlannerRosterResponse,
     PlannerTodayResponse,
 )
 from app.services import planner as planner_service
+from app.services.ascension import build_calculate_response, get_character_full_or_none
+from app.services.hoyolab import HoyolabService
 from app.services.schedule import compute_server_schedule, get_catalog, get_open_domains
 
 router = APIRouter(prefix="/api/planner", tags=["planner"])
+
+
+def _get_server_day(request: Request) -> DayOfWeek:
+    settings = request.app.state.settings
+    return compute_server_schedule(server_region=settings.resolved_server_region).server_day
 
 
 @router.get("/today", response_model=PlannerTodayResponse)
@@ -90,5 +105,149 @@ async def delete_farming_goal(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Farming goal not found.",
+        )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/roster", response_model=PlannerRosterResponse)
+async def get_planner_roster(
+    request: Request,
+    refresh: bool = Query(default=False),
+) -> PlannerRosterResponse:
+    service: HoyolabService = request.app.state.hoyolab_service
+    return await service.get_roster(refresh=refresh)
+
+
+@router.post("/calculate", response_model=AscensionCalculateResponse)
+async def calculate_ascension(
+    request: Request,
+    payload: AscensionCalculateRequest,
+) -> AscensionCalculateResponse:
+    char = get_character_full_or_none(payload.character_key)
+    if char is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Character '{payload.character_key}' not found.",
+        )
+    return build_calculate_response(
+        char,
+        server_day=_get_server_day(request),
+        current_level=payload.current_level,
+        current_ascended=payload.current_ascended,
+        target_level=payload.target_level,
+        normal_current=payload.normal_current,
+        normal_target=payload.normal_target,
+        skill_current=payload.skill_current,
+        skill_target=payload.skill_target,
+        burst_current=payload.burst_current,
+        burst_target=payload.burst_target,
+    )
+
+
+@router.get("/builds", response_model=list[CharacterBuildResponse])
+async def list_character_builds(
+    request: Request,
+    completed: bool | None = Query(default=None),
+    db: aiosqlite.Connection = Depends(get_db),
+) -> list[CharacterBuildResponse]:
+    return await planner_service.list_builds(
+        db,
+        completed=completed,
+        server_day=_get_server_day(request),
+    )
+
+
+@router.post(
+    "/builds",
+    response_model=CharacterBuildResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_character_build(
+    request: Request,
+    payload: CharacterBuildCreate,
+    db: aiosqlite.Connection = Depends(get_db),
+) -> CharacterBuildResponse:
+    try:
+        return await planner_service.create_build(
+            db,
+            payload,
+            server_day=_get_server_day(request),
+        )
+    except planner_service.UnknownCharacterError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+
+
+@router.patch("/builds/{build_id}", response_model=CharacterBuildResponse)
+async def update_character_build(
+    request: Request,
+    build_id: int,
+    payload: CharacterBuildUpdate,
+    db: aiosqlite.Connection = Depends(get_db),
+) -> CharacterBuildResponse:
+    try:
+        updated = await planner_service.update_build(
+            db,
+            build_id,
+            payload,
+            server_day=_get_server_day(request),
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=str(exc),
+        ) from exc
+    if updated is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Character build not found.",
+        )
+    return updated
+
+
+@router.patch(
+    "/builds/{build_id}/materials/{material_key}",
+    response_model=CharacterBuildResponse,
+)
+async def update_character_build_material(
+    request: Request,
+    build_id: int,
+    material_key: str,
+    payload: BuildMaterialProgressUpdate,
+    db: aiosqlite.Connection = Depends(get_db),
+) -> CharacterBuildResponse:
+    try:
+        updated = await planner_service.update_build_material_progress(
+            db,
+            build_id,
+            material_key,
+            payload.owned_count,
+            server_day=_get_server_day(request),
+        )
+    except planner_service.UnknownBuildMaterialError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+    if updated is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Character build not found.",
+        )
+    return updated
+
+
+@router.delete("/builds/{build_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_character_build(
+    build_id: int,
+    db: aiosqlite.Connection = Depends(get_db),
+) -> Response:
+    deleted = await planner_service.delete_build(db, build_id)
+    if not deleted:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Character build not found.",
         )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
