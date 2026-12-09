@@ -854,6 +854,7 @@ export function ExplorationMap({
       const overlay = L.imageOverlay(mapConfig.reference_url, MAP_BOUNDS, {
         interactive: false,
         opacity: 0.96,
+        pane: "tilePane",
       }).addTo(map);
       overlay.bringToBack();
       referenceOverlayRef.current = overlay;
@@ -867,8 +868,9 @@ export function ExplorationMap({
         bounds: MAP_BOUNDS,
         noWrap: true,
         tileSize: 256,
-        zIndex: 5,
+        zIndex: 10,
       }).addTo(map);
+      hdLayer.bringToFront();
       hdTileLayerRef.current = hdLayer;
     }
 
