@@ -2,9 +2,8 @@
 
 Real-world issues spotted during live testing on Monitor 1 + Monitor 2 to tackle next:
 
-- [ ] **1. Update & properly calibrate the Teyvat map (include latest regions: Natlan & Snezhnaya)**
-  - The current `backend/data/user/map/teyvat.png` fetched from HoYoLAB's legacy `map_id=2` slice list is outdated (missing Natlan and Snezhnaya).
-  - Fetch/build the latest full Teyvat map (or multi-zoom XYZ tile pack) covering all current regions, and calibrate `MAP_BOUNDS`, `origin`, and seeded pins accurately to the new map's exact coordinate system.
+- [x] **1. Update & properly calibrate the Teyvat map (include latest regions: Natlan & Snezhnaya)**
+  - Downloaded latest HoYoLAB `detail_v2` `36864 × 32768` (`N3`, 288 tiles) into `backend/data/user/map/teyvat.png` (`4096 × 4096`, covering Mondstadt through Natlan & Snezhnaya/Nod-Krai) and calibrated all 17 starter pins to exact `detail_v2` coordinates (`origin: [24207, 16411]`).
 
 - [x] **2. Fix Expedition names showing hash strings instead of character names / `Expedition #N`**
   - Fixed in `backend/app/services/hoyolab.py`: rejects 16+ char hex hashes and numeric slugs, checks `exp.character.name`, and falls back cleanly to `Expedition #N`. Covered by unit test.
