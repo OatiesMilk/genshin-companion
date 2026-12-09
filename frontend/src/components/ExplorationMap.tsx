@@ -522,7 +522,7 @@ export function ExplorationMap({
       attributionControl: false,
     });
 
-    createTeyvatGridLayer().addTo(map);
+    createTeyvatGridLayer().setZIndex(1).addTo(map);
     const explorationCanvas = L.canvas({ padding: 0.5 });
     const explorationLayer = L.layerGroup().addTo(map);
     const pinsLayer = L.layerGroup().addTo(map);
@@ -855,13 +855,16 @@ export function ExplorationMap({
         interactive: false,
         opacity: 0.96,
         pane: "tilePane",
+        zIndex: 2,
       }).addTo(map);
-      overlay.bringToBack();
       referenceOverlayRef.current = overlay;
     }
 
     if (mapConfig?.tiles_url) {
-      const hdLayer = L.tileLayer(mapConfig.tiles_url, {
+      const cacheBustedUrl = mapConfig.tiles_url.includes("?")
+        ? `${mapConfig.tiles_url}&v=p0`
+        : `${mapConfig.tiles_url}?v=p0`;
+      const hdLayer = L.tileLayer(cacheBustedUrl, {
         minZoom: 3,
         maxZoom,
         maxNativeZoom: 6,
@@ -870,7 +873,6 @@ export function ExplorationMap({
         tileSize: 256,
         zIndex: 10,
       }).addTo(map);
-      hdLayer.bringToFront();
       hdTileLayerRef.current = hdLayer;
     }
 
