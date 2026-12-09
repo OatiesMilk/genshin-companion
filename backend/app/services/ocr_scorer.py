@@ -911,14 +911,20 @@ def decode_image_bytes(raw_bytes: bytes) -> np.ndarray:
 
 
 def capture_monitor_frame(monitor_index: int) -> np.ndarray:
+    from app.services.minimap_cv import _find_genshin_client_rect
+
     try:
         with mss.mss() as sct:
-            monitors = sct.monitors
-            if not monitors:
-                raise ArtifactCaptureError("No display monitors detected by mss.")
-            fallback_idx = 1 if len(monitors) > 1 else 0
-            idx = monitor_index if 1 <= monitor_index < len(monitors) else fallback_idx
-            shot = sct.grab(monitors[idx])
+            client_rect = _find_genshin_client_rect()
+            if client_rect is not None:
+                shot = sct.grab(client_rect)
+            else:
+                monitors = sct.monitors
+                if not monitors:
+                    raise ArtifactCaptureError("No display monitors detected by mss.")
+                fallback_idx = 1 if len(monitors) > 1 else 0
+                idx = monitor_index if 1 <= monitor_index < len(monitors) else fallback_idx
+                shot = sct.grab(monitors[idx])
             bgra = np.array(shot, dtype=np.uint8)
     except ArtifactCaptureError:
         raise
