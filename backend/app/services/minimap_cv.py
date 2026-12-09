@@ -538,6 +538,10 @@ def match_minimap_to_world(
         int(round((reference_map.minimap_world_span / WORLD_SPAN) * reference_map.width)),
     )
 
+    # Light 3x3 blur on high-res real maps suppresses sharp minimap UI icons (shops/quests)
+    use_blur = reference_map.width >= 2048
+    bgr_match = cv2.GaussianBlur(bgr, (3, 3), 0) if use_blur else bgr
+
     def _refine_in_roi(
         center_px: float,
         center_py: float,
@@ -548,6 +552,8 @@ def match_minimap_to_world(
         x1 = min(reference_map.width, int(round(center_px + roi_half)))
         y1 = min(reference_map.height, int(round(center_py + roi_half)))
         roi_bgr = reference_map.atlas_bgr[y0:y1, x0:x1]
+        if use_blur and roi_bgr.size > 0:
+            roi_bgr = cv2.GaussianBlur(roi_bgr, (3, 3), 0)
 
         best_score = 0.0
         best_cx = center_px
@@ -558,7 +564,7 @@ def match_minimap_to_world(
             tpl_size = max(16, int(round(base_tpl * scale)))
             if roi_bgr.shape[0] < tpl_size or roi_bgr.shape[1] < tpl_size:
                 continue
-            tpl_bgr = cv2.resize(bgr, (tpl_size, tpl_size), interpolation=cv2.INTER_AREA)
+            tpl_bgr = cv2.resize(bgr_match, (tpl_size, tpl_size), interpolation=cv2.INTER_AREA)
             tpl_mask = cv2.resize(mask_256, (tpl_size, tpl_size), interpolation=cv2.INTER_NEAREST)
             score, loc_x, loc_y = _run_masked_template_match(roi_bgr, tpl_bgr, tpl_mask)
             if score > best_score:
@@ -576,7 +582,8 @@ def match_minimap_to_world(
         if matched_patch.size == 0 or float(np.std(matched_patch)) < 6.0:
             return 0.0, 0.0, 0.0
 
-        if 0.40 <= best_score < 0.72:
+        # Only apply ORB secondary check on synthetic/low-res atlases (56px real patches lack kp)
+        if not use_blur and 0.40 <= best_score < 0.72:
             orb_score = _orb_verify_patch(minimap_gray, matched_patch)
             best_score = min(1.0, max(0.0, best_score * 0.92 + orb_score * 0.08))
 
@@ -586,8 +593,10 @@ def match_minimap_to_world(
     # 1. Fast local ROI refinement around previous tracked coordinate
     if prev_world_pos is not None:
         prev_px, prev_py = reference_map.world_to_atlas_px(*prev_world_pos)
-        wx, wy, score = _refine_in_roi(prev_px, prev_py, roi_half=112)
-        if score >= 0.72:
+        local_half = 144 if use_blur else 112
+        local_accept = 0.50 if use_blur else 0.72
+        wx, wy, score = _refine_in_roi(prev_px, prev_py, roi_half=local_half)
+        if score >= local_accept:
             return wx, wy, score
 
     # 2. Coarse pass across downsampled BGR atlas -> refine top-6 peaks at full resolution

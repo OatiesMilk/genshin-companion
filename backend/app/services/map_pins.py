@@ -20,8 +20,8 @@ CURATED_TEYVAT_PINS: tuple[dict[str, Any], ...] = (
         "title": "Mondstadt Teleport Waypoint",
         "category": "waypoint",
         "region": "Mondstadt",
-        "x": 2199.4,
-        "y": 71.3,
+        "x": 2043.9,
+        "y": -25.6,
         "notes": "Main city gate waypoint near Katheryne.",
     },
     {
