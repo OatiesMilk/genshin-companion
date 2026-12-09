@@ -862,8 +862,8 @@ export function ExplorationMap({
 
     if (mapConfig?.tiles_url) {
       const cacheBustedUrl = mapConfig.tiles_url.includes("?")
-        ? `${mapConfig.tiles_url}&v=p0`
-        : `${mapConfig.tiles_url}?v=p0`;
+        ? `${mapConfig.tiles_url}&v=p0_2`
+        : `${mapConfig.tiles_url}?v=p0_2`;
       const hdLayer = L.tileLayer(cacheBustedUrl, {
         minZoom: 3,
         maxZoom,

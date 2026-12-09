@@ -90,10 +90,11 @@ async def get_map_tile_image(
         y,
         allow_network=not settings.MOCK_MODE,
     )
+    cache_header = "public, max-age=86400" if len(png_bytes) > 1000 else "no-store"
     return Response(
         content=png_bytes,
         media_type="image/png",
-        headers={"Cache-Control": "public, max-age=86400"},
+        headers={"Cache-Control": cache_header},
     )
 
 
