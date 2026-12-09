@@ -171,6 +171,11 @@ export function PlannerPanel({
   const [expandedExtraDrawers, setExpandedExtraDrawers] = useState<
     Record<number, boolean>
   >({});
+  const [sliderDrafts, setSliderDrafts] = useState<Record<string, number>>({});
+  const [editingMaterialKey, setEditingMaterialKey] = useState<string | null>(
+    null
+  );
+  const [editingMaterialText, setEditingMaterialText] = useState<string>("");
   const calcSeqRef = useRef(0);
   const onCalculateAscensionRef = useRef(onCalculateAscension);
   onCalculateAscensionRef.current = onCalculateAscension;
@@ -462,81 +467,195 @@ export function PlannerPanel({
   ) => {
     const busyKey = `${build.id}:${item.key}`;
     const itemBusy = Boolean(busyMaterialKeys[busyKey]);
-    const done = item.owned >= item.required;
+    const displayOwned =
+      sliderDrafts[busyKey] !== undefined ? sliderDrafts[busyKey] : item.owned;
+    const done = displayOwned >= item.required;
     const isActiveOverlay =
       item.map_material_key !== null &&
       activeMaterialOverlay?.material_key === item.map_material_key;
+    const showSlider = item.required >= 15;
+    const stepSize =
+      item.required >= 100_000 ? 10_000 : item.required >= 500 ? 10 : 1;
+    const isEditing = editingMaterialKey === busyKey;
+
+    const commitSliderValue = (nextVal: number) => {
+      setSliderDrafts((prev) => {
+        if (!(busyKey in prev)) return prev;
+        const copy = { ...prev };
+        delete copy[busyKey];
+        return copy;
+      });
+      const clamped = Math.max(0, Math.round(nextVal));
+      if (clamped !== item.owned) {
+        void handleUpdateMaterial(build.id, item.key, clamped);
+      }
+    };
+
+    const commitInlineEdit = () => {
+      const parsed = Number.parseInt(
+        editingMaterialText.replace(/,/g, "").trim(),
+        10
+      );
+      setEditingMaterialKey(null);
+      if (!Number.isNaN(parsed) && parsed >= 0 && parsed !== item.owned) {
+        void handleUpdateMaterial(build.id, item.key, parsed);
+      }
+    };
 
     return (
       <div
         key={item.key}
-        className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-[11px] ${
+        className={`rounded-lg border px-2.5 py-1.5 text-[11px] space-y-1.5 ${
           done
             ? "bg-emerald-500/10 border-emerald-500/30"
             : "bg-[#0B101B]/80 border-[#1E293B]"
         }`}
       >
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            <span
-              className={`truncate font-medium ${
-                done ? "text-emerald-200" : "text-slate-200"
-              }`}
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5">
+              <span
+                className={`truncate font-medium ${
+                  done ? "text-emerald-200" : "text-slate-200"
+                }`}
+              >
+                {item.name}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0 tabular-nums">
+            {item.map_material_key !== null && onShowMaterialOnMap && (
+              <button
+                type="button"
+                onClick={() => void onShowMaterialOnMap(item.map_material_key!)}
+                title={`Show ${item.name} spawn nodes on map`}
+                className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold transition-colors ${
+                  isActiveOverlay
+                    ? "bg-[#D4AF37]/25 border-[#F0C75E] text-[#F0C75E]"
+                    : "bg-[#161F30] hover:bg-[#1C263B] border-[#2D3B55] text-[#4CC2F1] hover:border-[#4CC2F1]/50"
+                }`}
+              >
+                <MapPin className="w-2.5 h-2.5" />
+                <span>Show on Map</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              disabled={itemBusy || displayOwned <= 0}
+              onClick={() =>
+                void handleUpdateMaterial(
+                  build.id,
+                  item.key,
+                  Math.max(0, item.owned - stepSize)
+                )
+              }
+              aria-label={`Decrement ${item.name}`}
+              title={stepSize > 1 ? `-${stepSize.toLocaleString()}` : "-1"}
+              className="flex h-5 w-5 items-center justify-center rounded bg-[#161F30] border border-[#1E293B] text-slate-300 hover:border-[#D4AF37] disabled:opacity-40"
             >
-              {item.name}
-            </span>
+              <Minus className="w-2.5 h-2.5" />
+            </button>
+
+            {isEditing ? (
+              <input
+                type="number"
+                min={0}
+                max={99_999_999}
+                autoFocus
+                value={editingMaterialText}
+                onChange={(e) => setEditingMaterialText(e.target.value)}
+                onBlur={commitInlineEdit}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    commitInlineEdit();
+                  } else if (e.key === "Escape") {
+                    setEditingMaterialKey(null);
+                  }
+                }}
+                aria-label={`Set owned ${item.name}`}
+                className="w-20 rounded bg-[#161F30] border border-[#D4AF37]/60 px-1.5 py-0.5 text-center text-[11px] font-semibold text-slate-100 outline-none tabular-nums"
+              />
+            ) : (
+              <button
+                type="button"
+                disabled={itemBusy}
+                onClick={() => {
+                  setEditingMaterialKey(busyKey);
+                  setEditingMaterialText(String(item.owned));
+                }}
+                title="Click to type exact amount"
+                className={`min-w-[56px] rounded px-1 py-0.5 text-center font-semibold hover:bg-[#161F30] transition-colors ${
+                  done ? "text-emerald-300" : "text-slate-200"
+                }`}
+              >
+                {displayOwned.toLocaleString()}/{item.required.toLocaleString()}
+              </button>
+            )}
+
+            <button
+              type="button"
+              disabled={itemBusy}
+              onClick={() =>
+                void handleUpdateMaterial(
+                  build.id,
+                  item.key,
+                  item.owned + stepSize
+                )
+              }
+              aria-label={`Increment ${item.name}`}
+              title={stepSize > 1 ? `+${stepSize.toLocaleString()}` : "+1"}
+              className="flex h-5 w-5 items-center justify-center rounded bg-[#161F30] border border-[#1E293B] text-slate-300 hover:border-[#D4AF37] disabled:opacity-40"
+            >
+              <Plus className="w-2.5 h-2.5" />
+            </button>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0 tabular-nums">
-          {item.map_material_key !== null && onShowMaterialOnMap && (
-            <button
-              type="button"
-              onClick={() => void onShowMaterialOnMap(item.map_material_key!)}
-              title={`Show ${item.name} spawn nodes on map`}
-              className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold transition-colors ${
-                isActiveOverlay
-                  ? "bg-[#D4AF37]/25 border-[#F0C75E] text-[#F0C75E]"
-                  : "bg-[#161F30] hover:bg-[#1C263B] border-[#2D3B55] text-[#4CC2F1] hover:border-[#4CC2F1]/50"
+        {showSlider && (
+          <div className="flex items-center gap-2">
+            <input
+              type="range"
+              min={0}
+              max={item.required}
+              step={stepSize}
+              disabled={itemBusy}
+              value={Math.min(item.required, displayOwned)}
+              aria-label={`${item.name} progress slider`}
+              onChange={(e) => {
+                const val = Number(e.target.value);
+                setSliderDrafts((prev) => ({ ...prev, [busyKey]: val }));
+              }}
+              onMouseUp={(e) =>
+                commitSliderValue(Number((e.target as HTMLInputElement).value))
+              }
+              onTouchEnd={(e) =>
+                commitSliderValue(Number((e.target as HTMLInputElement).value))
+              }
+              onKeyUp={(e) =>
+                commitSliderValue(Number((e.target as HTMLInputElement).value))
+              }
+              className={`h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-[#161F30] ${
+                done ? "accent-emerald-400" : "accent-[#D4AF37]"
               }`}
-            >
-              <MapPin className="w-2.5 h-2.5" />
-              <span>Show on Map</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            disabled={itemBusy || item.owned <= 0}
-            onClick={() =>
-              void handleUpdateMaterial(build.id, item.key, item.owned - 1)
-            }
-            aria-label={`Decrement ${item.name}`}
-            className="flex h-5 w-5 items-center justify-center rounded bg-[#161F30] border border-[#1E293B] text-slate-300 hover:border-[#D4AF37] disabled:opacity-40"
-          >
-            <Minus className="w-2.5 h-2.5" />
-          </button>
-
-          <span
-            className={`min-w-[56px] text-center font-semibold ${
-              done ? "text-emerald-300" : "text-slate-200"
-            }`}
-          >
-            {item.owned.toLocaleString()}/{item.required.toLocaleString()}
-          </span>
-
-          <button
-            type="button"
-            disabled={itemBusy}
-            onClick={() =>
-              void handleUpdateMaterial(build.id, item.key, item.owned + 1)
-            }
-            aria-label={`Increment ${item.name}`}
-            className="flex h-5 w-5 items-center justify-center rounded bg-[#161F30] border border-[#1E293B] text-slate-300 hover:border-[#D4AF37] disabled:opacity-40"
-          >
-            <Plus className="w-2.5 h-2.5" />
-          </button>
-        </div>
+            />
+            {!done && (
+              <button
+                type="button"
+                disabled={itemBusy}
+                onClick={() =>
+                  void handleUpdateMaterial(build.id, item.key, item.required)
+                }
+                title={`Set ${item.name} to ${item.required.toLocaleString()}`}
+                className="rounded border border-[#2D3B55] bg-[#161F30] hover:border-[#D4AF37]/60 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-slate-300 hover:text-[#F0C75E] transition-colors disabled:opacity-40"
+              >
+                Max
+              </button>
+            )}
+          </div>
+        )}
       </div>
     );
   };
