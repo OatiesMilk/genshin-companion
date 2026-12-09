@@ -4,6 +4,7 @@ import L from "leaflet";
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Compass,
   Crosshair,
@@ -118,13 +119,70 @@ interface PinCategoryStyle {
 
 const EXPLORATION_LAYER_STYLE: Record<
   ExplorationLayerKey,
-  { color: string; radius: number; shortLabel: string }
+  {
+    color: string;
+    radius: number;
+    shortLabel: string;
+    subtypes: Array<{ value: string; label: string }>;
+  }
 > = {
-  waypoints: { color: "#4CC2F1", radius: 5, shortLabel: "Waypoints" },
-  domains: { color: "#818CF8", radius: 6, shortLabel: "Domains" },
-  oculi: { color: "#74C2A8", radius: 5.5, shortLabel: "Oculi" },
-  shrines: { color: "#D4AF37", radius: 6, shortLabel: "Shrines" },
-  chests: { color: "#F59E0B", radius: 4.5, shortLabel: "Chests" },
+  waypoints: {
+    color: "#4CC2F1",
+    radius: 5,
+    shortLabel: "Waypoints",
+    subtypes: [
+      { value: "Teleport Waypoint", label: "Teleport Waypoint" },
+      { value: "Statue of The Seven", label: "Statue of The Seven" },
+    ],
+  },
+  domains: {
+    color: "#818CF8",
+    radius: 6,
+    shortLabel: "Domains",
+    subtypes: [{ value: "Domain", label: "Domain" }],
+  },
+  oculi: {
+    color: "#74C2A8",
+    radius: 5.5,
+    shortLabel: "Oculi",
+    subtypes: [
+      { value: "Anemoculus", label: "Anemoculus" },
+      { value: "Geoculus", label: "Geoculus" },
+      { value: "Electroculus", label: "Electroculus" },
+      { value: "Dendroculus", label: "Dendroculus" },
+      { value: "Hydroculus", label: "Hydroculus" },
+      { value: "Pyroculus", label: "Pyroculus" },
+      { value: "Lunoculus", label: "Lunoculus (Nod-Krai)" },
+      { value: "Cryoculus", label: "Cryoculus (Snezhnaya)" },
+    ],
+  },
+  shrines: {
+    color: "#D4AF37",
+    radius: 6,
+    shortLabel: "Shrines",
+    subtypes: [
+      { value: "Mondstadt Shrine of Depths", label: "Mondstadt" },
+      { value: "Liyue Shrine of Depths", label: "Liyue" },
+      { value: "Inazuma Shrine of Depths", label: "Inazuma" },
+      { value: "Sumeru Shrine of Depths", label: "Sumeru" },
+      { value: "Fontaine Shrine of Depths", label: "Fontaine" },
+      { value: "Natlan Shrines of Depths", label: "Natlan" },
+      { value: "Borderland Shrine of Depths", label: "Nod-Krai" },
+      { value: "Snezhnaya Shrine of Depths", label: "Snezhnaya" },
+    ],
+  },
+  chests: {
+    color: "#F59E0B",
+    radius: 4.5,
+    shortLabel: "Chests",
+    subtypes: [
+      { value: "Common Chest", label: "Common" },
+      { value: "Exquisite Chest", label: "Exquisite" },
+      { value: "Precious Chest", label: "Precious" },
+      { value: "Luxurious Chest", label: "Luxurious" },
+      { value: "Remarkable Chest", label: "Remarkable" },
+    ],
+  },
 };
 
 const PIN_CATEGORY_STYLES: Record<PinCategory, PinCategoryStyle> = {
@@ -343,15 +401,20 @@ export function ExplorationMap({
   const [layerSummaries, setLayerSummaries] = useState<
     ExplorationLayerSummary[]
   >([]);
-  const [activeLayerKeys, setActiveLayerKeys] = useState<
-    Record<ExplorationLayerKey, boolean>
+  const [enabledSubtypes, setEnabledSubtypes] = useState<
+    Record<ExplorationLayerKey, string[]>
   >({
-    waypoints: false,
-    domains: false,
-    oculi: false,
-    shrines: false,
-    chests: false,
+    waypoints: [],
+    domains: [],
+    oculi: [],
+    shrines: [],
+    chests: [],
   });
+  const [showMyPins, setShowMyPins] = useState(true);
+  const [openDropdown, setOpenDropdown] = useState<
+    ExplorationLayerKey | "my_pins" | null
+  >(null);
+  const filterBarRef = useRef<HTMLDivElement | null>(null);
   const [loadedLayers, setLoadedLayers] = useState<
     Partial<Record<ExplorationLayerKey, ExplorationLayerResponse>>
   >({});
@@ -565,7 +628,31 @@ export function ExplorationMap({
     };
   }, [addPinMode, pendingPinDraft]);
 
-  // Render filtered map pins onto Leaflet layer group
+  // Close layer subtype dropdown on outside click or Escape
+  useEffect(() => {
+    if (!openDropdown) return;
+    const onPointerDown = (ev: MouseEvent) => {
+      if (
+        filterBarRef.current &&
+        !filterBarRef.current.contains(ev.target as Node)
+      ) {
+        setOpenDropdown(null);
+      }
+    };
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") {
+        setOpenDropdown(null);
+      }
+    };
+    window.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [openDropdown]);
+
+  // Render personal/custom pins onto pinsLayerRef (when My Pins is enabled)
   useEffect(() => {
     const map = mapRef.current;
     const layer = pinsLayerRef.current;
@@ -573,6 +660,7 @@ export function ExplorationMap({
     if (!map || !layer || !popup) return;
 
     layer.clearLayers();
+    if (!showMyPins) return;
 
     for (const pin of filteredPins) {
       const marker = L.marker(worldToLatLng(pin.x, pin.y), {
@@ -588,6 +676,7 @@ export function ExplorationMap({
       marker.on("click", () => {
         if (addPinModeRef.current) return;
         setSelectedMaterialNodeId(null);
+        setSelectedExplorationRef(null);
         setSelectedPinId(pin.id);
         popup.setLatLng(worldToLatLng(pin.x, pin.y));
         popup.openOn(map);
@@ -595,7 +684,7 @@ export function ExplorationMap({
 
       marker.addTo(layer);
     }
-  }, [filteredPins]);
+  }, [filteredPins, showMyPins]);
 
   // Render dedicated Material Overlay nodes onto materialLayerRef
   useEffect(() => {
@@ -676,16 +765,21 @@ export function ExplorationMap({
     if (!map || !layerGroup || !canvasRenderer || !popup) return;
 
     layerGroup.clearLayers();
+    const query = searchQuery.trim().toLowerCase();
 
-    (Object.keys(activeLayerKeys) as ExplorationLayerKey[]).forEach(
+    (Object.keys(enabledSubtypes) as ExplorationLayerKey[]).forEach(
       (layerKey) => {
-        if (!activeLayerKeys[layerKey]) return;
+        const selected = enabledSubtypes[layerKey];
+        if (selected.length === 0) return;
         const data = loadedLayers[layerKey];
         if (!data) return;
 
+        const selectedSet = new Set(selected);
         const style = EXPLORATION_LAYER_STYLE[layerKey];
         for (const node of data.nodes) {
+          if (!selectedSet.has(node.subtype)) continue;
           if (hideCollected && node.collected) continue;
+          if (query && !node.subtype.toLowerCase().includes(query)) continue;
           const marker = L.circleMarker(worldToLatLng(node.x, node.y), {
             renderer: canvasRenderer,
             radius: node.collected ? style.radius - 1 : style.radius,
@@ -706,7 +800,7 @@ export function ExplorationMap({
         }
       }
     );
-  }, [activeLayerKeys, loadedLayers, hideCollected]);
+  }, [enabledSubtypes, loadedLayers, hideCollected, searchQuery]);
 
   // Close popup if selected pin was deleted or filtered out
   useEffect(() => {
@@ -955,23 +1049,54 @@ export function ExplorationMap({
     }
   };
 
-  const handleToggleExplorationLayer = async (layerKey: ExplorationLayerKey) => {
-    const nextEnabled = !activeLayerKeys[layerKey];
-    setActiveLayerKeys((prev) => ({ ...prev, [layerKey]: nextEnabled }));
-    if (!nextEnabled && selectedExplorationRef?.layerKey === layerKey) {
+  const ensureExplorationLayerLoaded = async (
+    layerKey: ExplorationLayerKey
+  ) => {
+    if (loadedLayers[layerKey] || loadingLayerKeys[layerKey]) return;
+    setLoadingLayerKeys((prev) => ({ ...prev, [layerKey]: true }));
+    try {
+      const res = await api.getExplorationLayer(layerKey);
+      setLoadedLayers((prev) => ({ ...prev, [layerKey]: res }));
+    } catch {
+      setEnabledSubtypes((prev) => ({ ...prev, [layerKey]: [] }));
+    } finally {
+      setLoadingLayerKeys((prev) => ({ ...prev, [layerKey]: false }));
+    }
+  };
+
+  const handleToggleLayerSubtype = async (
+    layerKey: ExplorationLayerKey,
+    subtype: string
+  ) => {
+    const current = enabledSubtypes[layerKey];
+    const exists = current.includes(subtype);
+    const next = exists
+      ? current.filter((s) => s !== subtype)
+      : [...current, subtype];
+    setEnabledSubtypes((prev) => ({ ...prev, [layerKey]: next }));
+    if (next.length === 0 && selectedExplorationRef?.layerKey === layerKey) {
       mapRef.current?.closePopup();
       setSelectedExplorationRef(null);
     }
-    if (nextEnabled && !loadedLayers[layerKey] && !loadingLayerKeys[layerKey]) {
-      setLoadingLayerKeys((prev) => ({ ...prev, [layerKey]: true }));
-      try {
-        const res = await api.getExplorationLayer(layerKey);
-        setLoadedLayers((prev) => ({ ...prev, [layerKey]: res }));
-      } catch {
-        setActiveLayerKeys((prev) => ({ ...prev, [layerKey]: false }));
-      } finally {
-        setLoadingLayerKeys((prev) => ({ ...prev, [layerKey]: false }));
-      }
+    if (next.length > 0) {
+      await ensureExplorationLayerLoaded(layerKey);
+    }
+  };
+
+  const handleSetAllLayerSubtypes = async (
+    layerKey: ExplorationLayerKey,
+    enableAll: boolean
+  ) => {
+    const next = enableAll
+      ? EXPLORATION_LAYER_STYLE[layerKey].subtypes.map((s) => s.value)
+      : [];
+    setEnabledSubtypes((prev) => ({ ...prev, [layerKey]: next }));
+    if (!enableAll && selectedExplorationRef?.layerKey === layerKey) {
+      mapRef.current?.closePopup();
+      setSelectedExplorationRef(null);
+    }
+    if (enableAll) {
+      await ensureExplorationLayerLoaded(layerKey);
     }
   };
 
@@ -1169,37 +1294,243 @@ export function ExplorationMap({
           </div>
         </div>
 
-        {/* Category Filter Pills + Hide Collected + Search */}
-        <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
+        {/* Unified Single-Row Map Layer & Filter Bar */}
+        <div
+          ref={filterBarRef}
+          className="pointer-events-auto flex flex-wrap items-center gap-1.5"
+        >
           <div className="flex flex-wrap items-center gap-1 rounded-xl bg-[#111827]/90 border border-[#1E293B] p-1 shadow-lg backdrop-blur-md">
-            {CATEGORY_FILTER_ORDER.map((category) => {
-              const active = categoryFilter === category;
-              const label =
-                category === "all"
-                  ? "All"
-                  : PIN_CATEGORY_STYLES[category].label;
-              const dotColor =
-                category === "all" ? "#F0C75E" : PIN_CATEGORY_STYLES[category].color;
+            {/* Official Teyvat Layer Chips with Subtype Popovers */}
+            {layerSummaries.map((summary) => {
+              if (summary.total_count === 0) return null;
+              const style = EXPLORATION_LAYER_STYLE[summary.layer_key];
+              const selected = enabledSubtypes[summary.layer_key];
+              const activeCount = selected.length;
+              const isSingleSubtype = style.subtypes.length === 1;
+              const isOpen = openDropdown === summary.layer_key;
+              const loading = Boolean(loadingLayerKeys[summary.layer_key]);
+              const loaded = loadedLayers[summary.layer_key];
 
               return (
-                <button
-                  key={category}
-                  type="button"
-                  onClick={() => onCategoryFilterChange(category)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium transition-colors ${
-                    active
-                      ? "bg-[#161F30] text-[#F0C75E] border border-[#D4AF37]/40"
-                      : "text-slate-400 hover:text-slate-200 border border-transparent"
-                  }`}
-                >
-                  <span
-                    className="h-1.5 w-1.5 rounded-full"
-                    style={{ backgroundColor: dotColor }}
-                  />
-                  <span>{label}</span>
-                </button>
+                <div key={summary.layer_key} className="relative">
+                  <button
+                    type="button"
+                    disabled={loading}
+                    aria-pressed={activeCount > 0}
+                    aria-expanded={isSingleSubtype ? undefined : isOpen}
+                    onClick={() => {
+                      if (isSingleSubtype) {
+                        void handleToggleLayerSubtype(
+                          summary.layer_key,
+                          style.subtypes[0].value
+                        );
+                      } else {
+                        setOpenDropdown(isOpen ? null : summary.layer_key);
+                        if (!loaded) {
+                          void ensureExplorationLayerLoaded(summary.layer_key);
+                        }
+                      }
+                    }}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium transition-colors tabular-nums ${
+                      activeCount > 0
+                        ? "bg-[#161F30] text-[#F0C75E] border border-[#D4AF37]/45"
+                        : isOpen
+                          ? "bg-[#161F30] text-slate-100 border border-[#2D3B55]"
+                          : "text-slate-400 hover:text-slate-200 border border-transparent"
+                    }`}
+                  >
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: style.color }}
+                    />
+                    <span>{style.shortLabel}</span>
+                    {loading ? (
+                      <span className="text-[10px] text-slate-500">...</span>
+                    ) : activeCount > 0 && !isSingleSubtype ? (
+                      <span className="rounded bg-[#D4AF37]/20 px-1 text-[10px] font-semibold text-[#F0C75E]">
+                        {activeCount === style.subtypes.length
+                          ? "All"
+                          : activeCount}
+                      </span>
+                    ) : null}
+                    {!isSingleSubtype && (
+                      <ChevronDown
+                        className={`w-3 h-3 text-slate-500 transition-transform ${
+                          isOpen ? "rotate-180 text-[#F0C75E]" : ""
+                        }`}
+                      />
+                    )}
+                  </button>
+
+                  {!isSingleSubtype && isOpen && (
+                    <div className="absolute left-0 top-full mt-1.5 z-50 w-56 rounded-xl bg-[#0F172A]/95 border border-[#2D3B55] p-2 shadow-2xl backdrop-blur-md">
+                      <div className="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-[#1E293B]">
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                          {summary.label}
+                        </span>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void handleSetAllLayerSubtypes(
+                                summary.layer_key,
+                                true
+                              )
+                            }
+                            className="rounded px-1.5 py-0.5 text-[10px] font-semibold text-[#F0C75E] hover:bg-[#D4AF37]/15"
+                          >
+                            All
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void handleSetAllLayerSubtypes(
+                                summary.layer_key,
+                                false
+                              )
+                            }
+                            className="rounded px-1.5 py-0.5 text-[10px] font-semibold text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+                          >
+                            None
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="max-h-60 overflow-y-auto space-y-0.5">
+                        {style.subtypes.map((sub) => {
+                          const checked = selected.includes(sub.value);
+                          const subCount = loaded
+                            ? loaded.nodes.filter(
+                                (n) => n.subtype === sub.value
+                              ).length
+                            : null;
+                          return (
+                            <button
+                              key={sub.value}
+                              type="button"
+                              onClick={() =>
+                                void handleToggleLayerSubtype(
+                                  summary.layer_key,
+                                  sub.value
+                                )
+                              }
+                              className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[11px] transition-colors ${
+                                checked
+                                  ? "bg-[#D4AF37]/15 text-[#F0C75E] font-semibold"
+                                  : "text-slate-300 hover:bg-[#161F30]"
+                              }`}
+                            >
+                              <span className="flex items-center gap-2 truncate">
+                                <span
+                                  className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded border text-[9px] ${
+                                    checked
+                                      ? "bg-[#D4AF37] border-[#F0C75E] text-[#0B101B] font-bold"
+                                      : "border-slate-600 bg-[#0B101B]"
+                                  }`}
+                                >
+                                  {checked ? "✓" : ""}
+                                </span>
+                                <span className="truncate">{sub.label}</span>
+                              </span>
+                              {subCount !== null && (
+                                <span className="text-[10px] text-slate-500 tabular-nums">
+                                  {subCount}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
               );
             })}
+
+            {layerSummaries.some((s) => s.total_count > 0) && (
+              <span className="mx-0.5 h-4 w-px bg-[#1E293B]" />
+            )}
+
+            {/* Personal / Custom Pins Dropdown */}
+            <div className="relative">
+              <button
+                type="button"
+                aria-pressed={showMyPins}
+                aria-expanded={openDropdown === "my_pins"}
+                onClick={() =>
+                  setOpenDropdown(openDropdown === "my_pins" ? null : "my_pins")
+                }
+                className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium transition-colors ${
+                  showMyPins
+                    ? "bg-[#161F30] text-[#F0C75E] border border-[#D4AF37]/40"
+                    : "text-slate-400 hover:text-slate-200 border border-transparent"
+                }`}
+              >
+                <span className="h-2 w-2 rounded-full bg-[#F0C75E]" />
+                <span>
+                  My Pins
+                  {showMyPins && categoryFilter !== "all"
+                    ? `: ${PIN_CATEGORY_STYLES[categoryFilter].shortLabel}`
+                    : ""}
+                </span>
+                <ChevronDown
+                  className={`w-3 h-3 text-slate-500 transition-transform ${
+                    openDropdown === "my_pins" ? "rotate-180 text-[#F0C75E]" : ""
+                  }`}
+                />
+              </button>
+
+              {openDropdown === "my_pins" && (
+                <div className="absolute left-0 top-full mt-1.5 z-50 w-48 rounded-xl bg-[#0F172A]/95 border border-[#2D3B55] p-2 shadow-2xl backdrop-blur-md space-y-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowMyPins((prev) => !prev)}
+                    className={`flex w-full items-center justify-between rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition-colors ${
+                      showMyPins
+                        ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300"
+                        : "bg-[#0B101B] border-[#1E293B] text-slate-400"
+                    }`}
+                  >
+                    <span>Show My Pins</span>
+                    <span>{showMyPins ? "ON" : "OFF"}</span>
+                  </button>
+
+                  {showMyPins && (
+                    <div className="pt-1 border-t border-[#1E293B] space-y-0.5">
+                      {CATEGORY_FILTER_ORDER.map((category) => {
+                        const active = categoryFilter === category;
+                        const label =
+                          category === "all"
+                            ? "All Categories"
+                            : PIN_CATEGORY_STYLES[category].label;
+                        const dotColor =
+                          category === "all"
+                            ? "#F0C75E"
+                            : PIN_CATEGORY_STYLES[category].color;
+                        return (
+                          <button
+                            key={category}
+                            type="button"
+                            onClick={() => onCategoryFilterChange(category)}
+                            className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-[11px] transition-colors ${
+                              active
+                                ? "bg-[#D4AF37]/15 text-[#F0C75E] font-semibold"
+                                : "text-slate-300 hover:bg-[#161F30]"
+                            }`}
+                          >
+                            <span
+                              className="h-1.5 w-1.5 rounded-full"
+                              style={{ backgroundColor: dotColor }}
+                            />
+                            <span>{label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
 
           <button
@@ -1242,50 +1573,6 @@ export function ExplorationMap({
             )}
           </div>
         </div>
-
-        {/* Official Teyvat Layers (60fps Canvas toggle bar, incl. Natlan & Snezhnaya) */}
-        {layerSummaries.some((s) => s.total_count > 0) && (
-          <div className="pointer-events-auto flex flex-wrap items-center gap-1 self-start rounded-xl bg-[#111827]/90 border border-[#1E293B] p-1 shadow-lg backdrop-blur-md">
-            <span className="px-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-              Teyvat
-            </span>
-            {layerSummaries.map((summary) => {
-              if (summary.total_count === 0) return null;
-              const style = EXPLORATION_LAYER_STYLE[summary.layer_key];
-              const active = activeLayerKeys[summary.layer_key];
-              const loading = Boolean(loadingLayerKeys[summary.layer_key]);
-              return (
-                <button
-                  key={summary.layer_key}
-                  type="button"
-                  disabled={loading}
-                  aria-pressed={active}
-                  onClick={() =>
-                    void handleToggleExplorationLayer(summary.layer_key)
-                  }
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium transition-colors tabular-nums ${
-                    active
-                      ? "bg-[#161F30] text-slate-100 border border-[#D4AF37]/50"
-                      : "text-slate-400 hover:text-slate-200 border border-transparent"
-                  }`}
-                >
-                  <span
-                    className="h-2 w-2 rounded-full"
-                    style={{ backgroundColor: style.color }}
-                  />
-                  <span>{style.shortLabel}</span>
-                  <span className="text-[10px] text-slate-500">
-                    {loading
-                      ? "..."
-                      : summary.collected_count > 0
-                        ? `${summary.collected_count}/${summary.total_count}`
-                        : summary.total_count.toLocaleString()}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        )}
 
         {/* Active Material Overlay Banner */}
         {(activeMaterialOverlay || materialOverlayLoading) && (
