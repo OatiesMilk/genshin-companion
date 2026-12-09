@@ -18,11 +18,21 @@ from app.schemas.planner import (
     PlannerCatalogResponse,
     PlannerRosterResponse,
     PlannerTodayResponse,
+    WeaponBuildCreate,
+    WeaponBuildResponse,
+    WeaponBuildUpdate,
+    WeaponCalculateRequest,
+    WeaponCalculateResponse,
+    WeaponRosterResponse,
 )
 from app.services import planner as planner_service
 from app.services.ascension import build_calculate_response, get_character_full_or_none
 from app.services.hoyolab import HoyolabService
 from app.services.schedule import compute_server_schedule, get_catalog, get_open_domains
+from app.services.weapon_ascension import (
+    build_weapon_calculate_response,
+    get_weapon_full_or_none,
+)
 
 router = APIRouter(prefix="/api/planner", tags=["planner"])
 
@@ -249,5 +259,144 @@ async def delete_character_build(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Character build not found.",
+        )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/weapons/roster", response_model=WeaponRosterResponse)
+async def get_planner_weapon_roster(
+    request: Request,
+    refresh: bool = Query(default=False),
+) -> WeaponRosterResponse:
+    service: HoyolabService = request.app.state.hoyolab_service
+    return await service.get_weapon_roster(refresh=refresh)
+
+
+@router.post("/weapons/calculate", response_model=WeaponCalculateResponse)
+async def calculate_weapon_ascension(
+    request: Request,
+    payload: WeaponCalculateRequest,
+) -> WeaponCalculateResponse:
+    weapon = get_weapon_full_or_none(payload.weapon_key)
+    if weapon is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Weapon '{payload.weapon_key}' not found.",
+        )
+    return build_weapon_calculate_response(
+        weapon,
+        server_day=_get_server_day(request),
+        current_level=payload.current_level,
+        current_ascended=payload.current_ascended,
+        target_level=payload.target_level,
+        target_ascended=payload.target_ascended,
+    )
+
+
+@router.get("/weapons/builds", response_model=list[WeaponBuildResponse])
+async def list_weapon_builds(
+    request: Request,
+    completed: bool | None = Query(default=None),
+    db: aiosqlite.Connection = Depends(get_db),
+) -> list[WeaponBuildResponse]:
+    return await planner_service.list_weapon_builds(
+        db,
+        completed=completed,
+        server_day=_get_server_day(request),
+    )
+
+
+@router.post(
+    "/weapons/builds",
+    response_model=WeaponBuildResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_weapon_build(
+    request: Request,
+    payload: WeaponBuildCreate,
+    db: aiosqlite.Connection = Depends(get_db),
+) -> WeaponBuildResponse:
+    try:
+        return await planner_service.create_weapon_build(
+            db,
+            payload,
+            server_day=_get_server_day(request),
+        )
+    except planner_service.UnknownWeaponError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+
+
+@router.patch("/weapons/builds/{build_id}", response_model=WeaponBuildResponse)
+async def update_weapon_build(
+    request: Request,
+    build_id: int,
+    payload: WeaponBuildUpdate,
+    db: aiosqlite.Connection = Depends(get_db),
+) -> WeaponBuildResponse:
+    try:
+        updated = await planner_service.update_weapon_build(
+            db,
+            build_id,
+            payload,
+            server_day=_get_server_day(request),
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=str(exc),
+        ) from exc
+    if updated is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Weapon build not found.",
+        )
+    return updated
+
+
+@router.patch(
+    "/weapons/builds/{build_id}/materials/{material_key}",
+    response_model=WeaponBuildResponse,
+)
+async def update_weapon_build_material(
+    request: Request,
+    build_id: int,
+    material_key: str,
+    payload: BuildMaterialProgressUpdate,
+    db: aiosqlite.Connection = Depends(get_db),
+) -> WeaponBuildResponse:
+    try:
+        updated = await planner_service.update_weapon_build_material_progress(
+            db,
+            build_id,
+            material_key,
+            payload.owned_count,
+            server_day=_get_server_day(request),
+        )
+    except planner_service.UnknownBuildMaterialError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+    if updated is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Weapon build not found.",
+        )
+    return updated
+
+
+@router.delete("/weapons/builds/{build_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_weapon_build(
+    build_id: int,
+    db: aiosqlite.Connection = Depends(get_db),
+) -> Response:
+    deleted = await planner_service.delete_weapon_build(db, build_id)
+    if not deleted:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Weapon build not found.",
         )
     return Response(status_code=status.HTTP_204_NO_CONTENT)

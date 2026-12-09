@@ -28,6 +28,12 @@ import type {
   TimerCreate,
   TimerPreset,
   TimerResponse,
+  WeaponBuildCreate,
+  WeaponBuildResponse,
+  WeaponBuildUpdate,
+  WeaponCalculateRequest,
+  WeaponCalculateResponse,
+  WeaponRosterResponse,
 } from "../types/api";
 import { ArtifactPanel } from "./ArtifactPanel";
 import { PlannerPanel } from "./PlannerPanel";
@@ -74,6 +80,24 @@ interface SidebarProps {
   onDeleteBuild: (buildId: number) => Promise<void>;
   activeMaterialOverlay: MaterialOverlayResponse | null;
   onShowMaterialOnMap: (materialKey: string) => Promise<unknown>;
+  weaponRoster?: WeaponRosterResponse | null;
+  weaponRosterLoading?: boolean;
+  onRefreshWeaponRoster?: () => Promise<void>;
+  weaponBuilds?: WeaponBuildResponse[];
+  onCalculateWeaponAscension?: (
+    payload: WeaponCalculateRequest
+  ) => Promise<WeaponCalculateResponse>;
+  onCreateWeaponBuild?: (payload: WeaponBuildCreate) => Promise<void>;
+  onUpdateWeaponBuild?: (
+    buildId: number,
+    payload: WeaponBuildUpdate
+  ) => Promise<void>;
+  onUpdateWeaponBuildMaterial?: (
+    buildId: number,
+    materialKey: string,
+    ownedCount: number
+  ) => Promise<void>;
+  onDeleteWeaponBuild?: (buildId: number) => Promise<void>;
   timers: TimerResponse[];
   presets: TimerPreset[];
   onCreateTimer: (payload: TimerCreate) => Promise<void>;
@@ -128,6 +152,15 @@ export function Sidebar({
   onDeleteBuild,
   activeMaterialOverlay,
   onShowMaterialOnMap,
+  weaponRoster = null,
+  weaponRosterLoading = false,
+  onRefreshWeaponRoster,
+  weaponBuilds = [],
+  onCalculateWeaponAscension,
+  onCreateWeaponBuild,
+  onUpdateWeaponBuild,
+  onUpdateWeaponBuildMaterial,
+  onDeleteWeaponBuild,
   timers,
   presets,
   onCreateTimer,
@@ -295,6 +328,15 @@ export function Sidebar({
               onDeleteBuild={onDeleteBuild}
               activeMaterialOverlay={activeMaterialOverlay}
               onShowMaterialOnMap={onShowMaterialOnMap}
+              weaponRoster={weaponRoster}
+              weaponRosterLoading={weaponRosterLoading}
+              onRefreshWeaponRoster={onRefreshWeaponRoster}
+              weaponBuilds={weaponBuilds}
+              onCalculateWeaponAscension={onCalculateWeaponAscension}
+              onCreateWeaponBuild={onCreateWeaponBuild}
+              onUpdateWeaponBuild={onUpdateWeaponBuild}
+              onUpdateWeaponBuildMaterial={onUpdateWeaponBuildMaterial}
+              onDeleteWeaponBuild={onDeleteWeaponBuild}
             />
           </div>
         )}

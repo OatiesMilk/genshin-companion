@@ -484,5 +484,89 @@
       "Night-Wind's Mystic Revelation"
     ],
     "schedule_days": ["Wednesday", "Saturday", "Sunday"]
+  },
+  {
+    "id": "weapon_nod_krai_artful_device",
+    "domain_name": "Lost Mooncourt",
+    "region": "Nod-Krai",
+    "category": "weapon",
+    "series_name": "Artful Device",
+    "materials": [
+      "Artful Device Fragment",
+      "Artful Device Replica",
+      "Artful Device Inheritance",
+      "Artful Device Wish"
+    ],
+    "schedule_days": ["Monday", "Thursday", "Sunday"]
+  },
+  {
+    "id": "weapon_nod_krai_long_night_flint",
+    "domain_name": "Lost Mooncourt",
+    "region": "Nod-Krai",
+    "category": "weapon",
+    "series_name": "Long Night Flint",
+    "materials": [
+      "Ember of Long Night Flint",
+      "Afterglow of Long Night Flint",
+      "Flare of Long Night Flint",
+      "Blaze of Long Night Flint"
+    ],
+    "schedule_days": ["Tuesday", "Friday", "Sunday"]
+  },
+  {
+    "id": "weapon_nod_krai_far_north_scions",
+    "domain_name": "Lost Mooncourt",
+    "region": "Nod-Krai",
+    "category": "weapon",
+    "series_name": "Far-North Scions",
+    "materials": [
+      "Sundered Glory of the Far-North Scions",
+      "Unyielding Delusion of the Far-North Scions",
+      "Oblation of the Far-North Scions",
+      "Aureate Radiance of the Far-North Scions"
+    ],
+    "schedule_days": ["Wednesday", "Saturday", "Sunday"]
+  },
+  {
+    "id": "weapon_snezhnaya_pale_star_army",
+    "domain_name": "Scars of Cursed Obsession",
+    "region": "Snezhnaya",
+    "category": "weapon",
+    "series_name": "Pale Star Army",
+    "materials": [
+      "Rise of the Pale Star Army",
+      "Muster of the Pale Star Army",
+      "Clarion of the Pale Star Army",
+      "Triumph of the Pale Star Army"
+    ],
+    "schedule_days": ["Monday", "Thursday", "Sunday"]
+  },
+  {
+    "id": "weapon_snezhnaya_cellared_spiritual_nectar",
+    "domain_name": "Scars of Cursed Obsession",
+    "region": "Snezhnaya",
+    "category": "weapon",
+    "series_name": "Cellared Spiritual Nectar",
+    "materials": [
+      "Measured Pour of the Cellared Spiritual Nectar",
+      "Intoxication of the Cellared Spiritual Nectar",
+      "Exhilaration of the Cellared Spiritual Nectar",
+      "Revelry of the Cellared Spiritual Nectar"
+    ],
+    "schedule_days": ["Tuesday", "Friday", "Sunday"]
+  },
+  {
+    "id": "weapon_snezhnaya_the_frost_emperor",
+    "domain_name": "Scars of Cursed Obsession",
+    "region": "Snezhnaya",
+    "category": "weapon",
+    "series_name": "The Frost Emperor",
+    "materials": [
+      "The Frost Emperor's Revival",
+      "The Frost Emperor's Ceremony",
+      "The Frost Emperor's Lament",
+      "The Frost Emperor's Farewell"
+    ],
+    "schedule_days": ["Wednesday", "Saturday", "Sunday"]
   }
 ]

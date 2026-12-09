@@ -1,0 +1,6760 @@
+[
+  {
+    "key": "a_teaspoon_of_transcendence",
+    "name": "A Teaspoon of Transcendence",
+    "rarity": 5,
+    "weapon_type": "Claymore",
+    "material_series": "Far-North Scions",
+    "domain_name": "Lost Mooncourt",
+    "domain_region": "Nod-Krai",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Sundered Glory of the Far-North Scions",
+      "Unyielding Delusion of the Far-North Scions",
+      "Oblation of the Far-North Scions",
+      "Aureate Radiance of the Far-North Scions"
+    ],
+    "elite_materials": [
+      "Fractured Lunar Iron",
+      "Depleted Lunar Iron",
+      "Unblemished Lunar Iron"
+    ],
+    "common_materials": [
+      "Tattered Warrant",
+      "Immaculate Warrant",
+      "Frost-Etched Warrant"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "a_thousand_blazing_suns",
+    "name": "A Thousand Blazing Suns",
+    "rarity": 5,
+    "weapon_type": "Claymore",
+    "material_series": "Blazing Sacrificial Heart",
+    "domain_name": "Ancient Watchtower",
+    "domain_region": "Natlan",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Blazing Sacrificial Heart's Terror",
+      "Blazing Sacrificial Heart's Hesitance",
+      "Blazing Sacrificial Heart's Resolve",
+      "Blazing Sacrificial Heart's Splendor"
+    ],
+    "elite_materials": [
+      "Axis of the Secret Source",
+      "Sheath of the Secret Source",
+      "Heart of the Secret Source"
+    ],
+    "common_materials": [
+      "Juvenile Fang",
+      "Seasoned Fang",
+      "Tyrant's Fang"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "a_thousand_floating_dreams",
+    "name": "A Thousand Floating Dreams",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "material_series": "Oasis Garden",
+    "domain_name": "Tower of Abject Pride",
+    "domain_region": "Sumeru",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Oasis Garden's Reminiscence",
+      "Oasis Garden's Kindness",
+      "Oasis Garden's Mourning",
+      "Oasis Garden's Truth"
+    ],
+    "elite_materials": [
+      "Damaged Prism",
+      "Turbid Prism",
+      "Radiant Prism"
+    ],
+    "common_materials": [
+      "Fungal Spores",
+      "Luminescent Pollen",
+      "Crystalline Cyst Dust"
+    ],
+    "substat": "Elemental Mastery"
+  },
+  {
+    "key": "absolution",
+    "name": "Absolution",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "material_series": "Ancient Chord",
+    "domain_name": "Echoes of the Deep Tides",
+    "domain_region": "Fontaine",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Fragment of an Ancient Chord",
+      "Chapter of an Ancient Chord",
+      "Movement of an Ancient Chord",
+      "Echo of an Ancient Chord"
+    ],
+    "elite_materials": [
+      "Old Operative's Pocket Watch",
+      "Operative's Standard Pocket Watch",
+      "Operative's Constancy"
+    ],
+    "common_materials": [
+      "Meshing Gear",
+      "Mechanical Spur Gear",
+      "Artificed Dynamic Gear"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "akuoumaru",
+    "name": "Akuoumaru",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "material_series": "Distant Sea",
+    "domain_name": "Court of Flowing Sand",
+    "domain_region": "Inazuma",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Coral Branch of a Distant Sea",
+      "Jeweled Branch of a Distant Sea",
+      "Jade Branch of a Distant Sea",
+      "Golden Branch of a Distant Sea"
+    ],
+    "elite_materials": [
+      "Concealed Claw",
+      "Concealed Unguis",
+      "Concealed Talon"
+    ],
+    "common_materials": [
+      "Old Handguard",
+      "Kageuchi Handguard",
+      "Famed Handguard"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "alley_hunter",
+    "name": "Alley Hunter",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "material_series": "Dandelion Gladiator",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Fetters of the Dandelion Gladiator",
+      "Chains of the Dandelion Gladiator",
+      "Shackles of the Dandelion Gladiator",
+      "Dream of the Dandelion Gladiator"
+    ],
+    "elite_materials": [
+      "Chaos Device",
+      "Chaos Circuit",
+      "Chaos Core"
+    ],
+    "common_materials": [
+      "Slime Condensate",
+      "Slime Secretions",
+      "Slime Concentrate"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "amenoma_kageuchi",
+    "name": "Amenoma Kageuchi",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "material_series": "Distant Sea",
+    "domain_name": "Court of Flowing Sand",
+    "domain_region": "Inazuma",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Coral Branch of a Distant Sea",
+      "Jeweled Branch of a Distant Sea",
+      "Jade Branch of a Distant Sea",
+      "Golden Branch of a Distant Sea"
+    ],
+    "elite_materials": [
+      "Chaos Gear",
+      "Chaos Axis",
+      "Chaos Oculus"
+    ],
+    "common_materials": [
+      "Old Handguard",
+      "Kageuchi Handguard",
+      "Famed Handguard"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "amos_bow",
+    "name": "Amos' Bow",
+    "rarity": 5,
+    "weapon_type": "Bow",
+    "material_series": "Dandelion Gladiator",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Fetters of the Dandelion Gladiator",
+      "Chains of the Dandelion Gladiator",
+      "Shackles of the Dandelion Gladiator",
+      "Dream of the Dandelion Gladiator"
+    ],
+    "elite_materials": [
+      "Chaos Device",
+      "Chaos Circuit",
+      "Chaos Core"
+    ],
+    "common_materials": [
+      "Slime Condensate",
+      "Slime Secretions",
+      "Slime Concentrate"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "angelos_heptades",
+    "name": "Angelos' Heptades",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "material_series": "Artful Device",
+    "domain_name": "Lost Mooncourt",
+    "domain_region": "Nod-Krai",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Artful Device Fragment",
+      "Artful Device Replica",
+      "Artful Device Inheritance",
+      "Artful Device Wish"
+    ],
+    "elite_materials": [
+      "Faded Flaming Hilt",
+      "Fractured Flaming Hilt",
+      "Jeweled Flaming Hilt"
+    ],
+    "common_materials": [
+      "Broken Drive Shaft",
+      "Reinforced Drive Shaft",
+      "Precision Drive Shaft"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "aqua_simulacra",
+    "name": "Aqua Simulacra",
+    "rarity": 5,
+    "weapon_type": "Bow",
+    "material_series": "Guyun",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Luminous Sands from Guyun",
+      "Lustrous Stone from Guyun",
+      "Relic from Guyun",
+      "Divine Body from Guyun"
+    ],
+    "elite_materials": [
+      "Gloomy Statuette",
+      "Dark Statuette",
+      "Deathly Statuette"
+    ],
+    "common_materials": [
+      "Spectral Husk",
+      "Spectral Heart",
+      "Spectral Nucleus"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "aquila_favonia",
+    "name": "Aquila Favonia",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "material_series": "Decarabian",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Tile of Decarabian's Tower",
+      "Debris of Decarabian's City",
+      "Fragment of Decarabian's Epic",
+      "Scattered Piece of Decarabian's Dream"
+    ],
+    "elite_materials": [
+      "Heavy Horn",
+      "Black Bronze Horn",
+      "Black Crystal Horn"
+    ],
+    "common_materials": [
+      "Firm Arrowhead",
+      "Sharp Arrowhead",
+      "Weathered Arrowhead"
+    ],
+    "substat": "Physical DMG Bonus"
+  },
+  {
+    "key": "ash_graven_drinking_horn",
+    "name": "Ash-Graven Drinking Horn",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "material_series": "Night-Wind's Mystic Consideration",
+    "domain_name": "Ancient Watchtower",
+    "domain_region": "Natlan",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Night-Wind's Mystic Consideration",
+      "Night-Wind's Mystic Premonition",
+      "Night-Wind's Mystic Augury",
+      "Night-Wind's Mystic Revelation"
+    ],
+    "elite_materials": [
+      "Axis of the Secret Source",
+      "Sheath of the Secret Source",
+      "Heart of the Secret Source"
+    ],
+    "common_materials": [
+      "Juvenile Fang",
+      "Seasoned Fang",
+      "Tyrant's Fang"
+    ],
+    "substat": "HP%"
+  },
+  {
+    "key": "astral_vultures_crimson_plumage",
+    "name": "Astral Vulture's Crimson Plumage",
+    "rarity": 5,
+    "weapon_type": "Bow",
+    "material_series": "Night-Wind's Mystic Consideration",
+    "domain_name": "Ancient Watchtower",
+    "domain_region": "Natlan",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Night-Wind's Mystic Consideration",
+      "Night-Wind's Mystic Premonition",
+      "Night-Wind's Mystic Augury",
+      "Night-Wind's Mystic Revelation"
+    ],
+    "elite_materials": [
+      "Refractive Bud",
+      "Bewildering Broadleaf",
+      "Illusory Leafcoil"
+    ],
+    "common_materials": [
+      "Sentry's Wooden Whistle",
+      "Warrior's Metal Whistle",
+      "Saurian-Crowned Warrior's Golden Whistle"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "athame_artis",
+    "name": "Athame Artis",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "material_series": "Decarabian",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Tile of Decarabian's Tower",
+      "Debris of Decarabian's City",
+      "Fragment of Decarabian's Epic",
+      "Scattered Piece of Decarabian's Dream"
+    ],
+    "elite_materials": [
+      "Frostnight's Glimmer",
+      "Frostnight's Glow",
+      "Frostnight's Glory"
+    ],
+    "common_materials": [
+      "Broken Drive Shaft",
+      "Reinforced Drive Shaft",
+      "Precision Drive Shaft"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "azurelight",
+    "name": "Azurelight",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "material_series": "Night-Wind's Mystic Consideration",
+    "domain_name": "Ancient Watchtower",
+    "domain_region": "Natlan",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Night-Wind's Mystic Consideration",
+      "Night-Wind's Mystic Premonition",
+      "Night-Wind's Mystic Augury",
+      "Night-Wind's Mystic Revelation"
+    ],
+    "elite_materials": [
+      "Refractive Bud",
+      "Bewildering Broadleaf",
+      "Illusory Leafcoil"
+    ],
+    "common_materials": [
+      "Sentry's Wooden Whistle",
+      "Warrior's Metal Whistle",
+      "Saurian-Crowned Warrior's Golden Whistle"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "ballad_of_the_boundless_blue",
+    "name": "Ballad of the Boundless Blue",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "material_series": "Boreal Wolf",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Boreal Wolf's Milk Tooth",
+      "Boreal Wolf's Cracked Tooth",
+      "Boreal Wolf's Broken Fang",
+      "Boreal Wolf's Nostalgia"
+    ],
+    "elite_materials": [
+      "Fragile Bone Shard",
+      "Sturdy Bone Shard",
+      "Fossilized Bone Shard"
+    ],
+    "common_materials": [
+      "Treasure Hoarder Insignia",
+      "Silver Raven Insignia",
+      "Golden Raven Insignia"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "ballad_of_the_fjords",
+    "name": "Ballad of the Fjords",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "material_series": "Pristine Sea",
+    "domain_name": "Echoes of the Deep Tides",
+    "domain_region": "Fontaine",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Broken Goblet of the Pristine Sea",
+      "Wine Goblet of the Pristine Sea",
+      "Silver Goblet of the Pristine Sea",
+      "Golden Goblet of the Pristine Sea"
+    ],
+    "elite_materials": [
+      "A Flower Yet to Bloom",
+      "Treasured Flower",
+      "Wanderer's Blooming Flower"
+    ],
+    "common_materials": [
+      "Whopperflower Nectar",
+      "Shimmering Nectar",
+      "Energy Nectar"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "beacon_of_the_reed_sea",
+    "name": "Beacon of the Reed Sea",
+    "rarity": 5,
+    "weapon_type": "Claymore",
+    "material_series": "Scorching Might",
+    "domain_name": "Tower of Abject Pride",
+    "domain_region": "Sumeru",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Echo of Scorching Might",
+      "Remnant Glow of Scorching Might",
+      "Dream of Scorching Might",
+      "Olden Days of Scorching Might"
+    ],
+    "elite_materials": [
+      "Desiccated Shell",
+      "Sturdy Shell",
+      "Marked Shell"
+    ],
+    "common_materials": [
+      "Faded Red Satin",
+      "Trimmed Red Silk",
+      "Rich Red Brocade"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "beyond_the_chrysalis",
+    "name": "Beyond the Chrysalis",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "material_series": "Pale Star Army",
+    "domain_name": "Scars of Cursed Obsession",
+    "domain_region": "Snezhnaya",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Rise of the Pale Star Army",
+      "Muster of the Pale Star Army",
+      "Clarion of the Pale Star Army",
+      "Triumph of the Pale Star Army"
+    ],
+    "elite_materials": [
+      "Hollow Root of Life",
+      "Sprout Node of Life",
+      "Coiled Core of Life"
+    ],
+    "common_materials": [
+      "Chimeric Core",
+      "Symbiotic Chimeric Nucleus",
+      "Prime Chimeric Nexus"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "blackcliff_agate",
+    "name": "Blackcliff Agate",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "material_series": "Guyun",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Luminous Sands from Guyun",
+      "Lustrous Stone from Guyun",
+      "Relic from Guyun",
+      "Divine Body from Guyun"
+    ],
+    "elite_materials": [
+      "Hunter's Sacrificial Knife",
+      "Agent's Sacrificial Knife",
+      "Inspector's Sacrificial Knife"
+    ],
+    "common_materials": [
+      "Divining Scroll",
+      "Sealed Scroll",
+      "Forbidden Curse Scroll"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "blackcliff_longsword",
+    "name": "Blackcliff Longsword",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "material_series": "Guyun",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Luminous Sands from Guyun",
+      "Lustrous Stone from Guyun",
+      "Relic from Guyun",
+      "Divine Body from Guyun"
+    ],
+    "elite_materials": [
+      "Hunter's Sacrificial Knife",
+      "Agent's Sacrificial Knife",
+      "Inspector's Sacrificial Knife"
+    ],
+    "common_materials": [
+      "Firm Arrowhead",
+      "Sharp Arrowhead",
+      "Weathered Arrowhead"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "blackcliff_pole",
+    "name": "Blackcliff Pole",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "material_series": "Mist Veiled Elixir",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Mist Veiled Lead Elixir",
+      "Mist Veiled Mercury Elixir",
+      "Mist Veiled Gold Elixir",
+      "Mist Veiled Primo Elixir"
+    ],
+    "elite_materials": [
+      "Mist Grass Pollen",
+      "Mist Grass",
+      "Mist Grass Wick"
+    ],
+    "common_materials": [
+      "Recruit's Insignia",
+      "Sergeant's Insignia",
+      "Lieutenant's Insignia"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "blackcliff_slasher",
+    "name": "Blackcliff Slasher",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "material_series": "Mist Veiled Elixir",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Mist Veiled Lead Elixir",
+      "Mist Veiled Mercury Elixir",
+      "Mist Veiled Gold Elixir",
+      "Mist Veiled Primo Elixir"
+    ],
+    "elite_materials": [
+      "Mist Grass Pollen",
+      "Mist Grass",
+      "Mist Grass Wick"
+    ],
+    "common_materials": [
+      "Recruit's Insignia",
+      "Sergeant's Insignia",
+      "Lieutenant's Insignia"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "blackcliff_warbow",
+    "name": "Blackcliff Warbow",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "material_series": "Guyun",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Luminous Sands from Guyun",
+      "Lustrous Stone from Guyun",
+      "Relic from Guyun",
+      "Divine Body from Guyun"
+    ],
+    "elite_materials": [
+      "Hunter's Sacrificial Knife",
+      "Agent's Sacrificial Knife",
+      "Inspector's Sacrificial Knife"
+    ],
+    "common_materials": [
+      "Whopperflower Nectar",
+      "Shimmering Nectar",
+      "Energy Nectar"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "blackmarrow_lantern",
+    "name": "Blackmarrow Lantern",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "material_series": "Artful Device",
+    "domain_name": "Lost Mooncourt",
+    "domain_region": "Nod-Krai",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Artful Device Fragment",
+      "Artful Device Replica",
+      "Artful Device Inheritance",
+      "Artful Device Wish"
+    ],
+    "elite_materials": [
+      "Frostnight's Glimmer",
+      "Frostnight's Glow",
+      "Frostnight's Glory"
+    ],
+    "common_materials": [
+      "Tattered Warrant",
+      "Immaculate Warrant",
+      "Frost-Etched Warrant"
+    ],
+    "substat": "Elemental Mastery"
+  },
+  {
+    "key": "blade_of_atonement",
+    "name": "Blade of Atonement",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "material_series": "Pale Star Army",
+    "domain_name": "Scars of Cursed Obsession",
+    "domain_region": "Snezhnaya",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Rise of the Pale Star Army",
+      "Muster of the Pale Star Army",
+      "Clarion of the Pale Star Army",
+      "Triumph of the Pale Star Army"
+    ],
+    "elite_materials": [
+      "Hollow Root of Life",
+      "Sprout Node of Life",
+      "Coiled Core of Life"
+    ],
+    "common_materials": [
+      "Chimeric Core",
+      "Symbiotic Chimeric Nucleus",
+      "Prime Chimeric Nexus"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "bloodsoaked_ruins",
+    "name": "Bloodsoaked Ruins",
+    "rarity": 5,
+    "weapon_type": "Polearm",
+    "material_series": "Long Night Flint",
+    "domain_name": "Lost Mooncourt",
+    "domain_region": "Nod-Krai",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Ember of Long Night Flint",
+      "Afterglow of Long Night Flint",
+      "Flare of Long Night Flint",
+      "Blaze of Long Night Flint"
+    ],
+    "elite_materials": [
+      "Mistshroud Manifestation",
+      "Mistshroud Plate",
+      "Mistshroud Helmet"
+    ],
+    "common_materials": [
+      "Tattered Warrant",
+      "Immaculate Warrant",
+      "Frost-Etched Warrant"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "breezeborne_refrain",
+    "name": "Breezeborne Refrain",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "material_series": "The Frost Emperor",
+    "domain_name": "Scars of Cursed Obsession",
+    "domain_region": "Snezhnaya",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "The Frost Emperor's Revival",
+      "The Frost Emperor's Ceremony",
+      "The Frost Emperor's Lament",
+      "The Frost Emperor's Farewell"
+    ],
+    "elite_materials": [
+      "Accreted Fragment",
+      "Accreted Mass",
+      "Accreted Growth"
+    ],
+    "common_materials": [
+      "Chimeric Core",
+      "Symbiotic Chimeric Nucleus",
+      "Prime Chimeric Nexus"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "calamity_of_eshu",
+    "name": "Calamity of Eshu",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "material_series": "Delirious Decadence",
+    "domain_name": "Ancient Watchtower",
+    "domain_region": "Natlan",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Delirious Decadence of the Sacred Lord",
+      "Delirious Desolation of the Sacred Lord",
+      "Delirious Demeanor of the Sacred Lord",
+      "Delirious Divinity of the Sacred Lord"
+    ],
+    "elite_materials": [
+      "Refractive Bud",
+      "Bewildering Broadleaf",
+      "Illusory Leafcoil"
+    ],
+    "common_materials": [
+      "Sentry's Wooden Whistle",
+      "Warrior's Metal Whistle",
+      "Saurian-Crowned Warrior's Golden Whistle"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "calamity_queller",
+    "name": "Calamity Queller",
+    "rarity": 5,
+    "weapon_type": "Polearm",
+    "material_series": "Mist Veiled Elixir",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Mist Veiled Lead Elixir",
+      "Mist Veiled Mercury Elixir",
+      "Mist Veiled Gold Elixir",
+      "Mist Veiled Primo Elixir"
+    ],
+    "elite_materials": [
+      "Mist Grass Pollen",
+      "Mist Grass",
+      "Mist Grass Wick"
+    ],
+    "common_materials": [
+      "Whopperflower Nectar",
+      "Shimmering Nectar",
+      "Energy Nectar"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "cashflow_supervision",
+    "name": "Cashflow Supervision",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "material_series": "Pristine Sea",
+    "domain_name": "Echoes of the Deep Tides",
+    "domain_region": "Fontaine",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Broken Goblet of the Pristine Sea",
+      "Wine Goblet of the Pristine Sea",
+      "Silver Goblet of the Pristine Sea",
+      "Golden Goblet of the Pristine Sea"
+    ],
+    "elite_materials": [
+      "Old Operative's Pocket Watch",
+      "Operative's Standard Pocket Watch",
+      "Operative's Constancy"
+    ],
+    "common_materials": [
+      "Transoceanic Pearl",
+      "Transoceanic Chunk",
+      "Xenochromatic Crystal"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "chain_breaker",
+    "name": "Chain Breaker",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "material_series": "Night-Wind's Mystic Consideration",
+    "domain_name": "Ancient Watchtower",
+    "domain_region": "Natlan",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Night-Wind's Mystic Consideration",
+      "Night-Wind's Mystic Premonition",
+      "Night-Wind's Mystic Augury",
+      "Night-Wind's Mystic Revelation"
+    ],
+    "elite_materials": [
+      "Feathery Fin",
+      "Lunar Fin",
+      "Chasmlight Fin"
+    ],
+    "common_materials": [
+      "Juvenile Fang",
+      "Seasoned Fang",
+      "Tyrant's Fang"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "cinnabar_spindle",
+    "name": "Cinnabar Spindle",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "material_series": "Decarabian",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Tile of Decarabian's Tower",
+      "Debris of Decarabian's City",
+      "Fragment of Decarabian's Epic",
+      "Scattered Piece of Decarabian's Dream"
+    ],
+    "elite_materials": [
+      "Chaos Device",
+      "Chaos Circuit",
+      "Chaos Core"
+    ],
+    "common_materials": [
+      "Damaged Mask",
+      "Stained Mask",
+      "Ominous Mask"
+    ],
+    "substat": "DEF%"
+  },
+  {
+    "key": "clash_of_kings",
+    "name": "Clash of Kings",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "material_series": "Forest Dew",
+    "domain_name": "Tower of Abject Pride",
+    "domain_region": "Sumeru",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Copper Talisman of the Forest Dew",
+      "Iron Talisman of the Forest Dew",
+      "Silver Talisman of the Forest Dew",
+      "Golden Talisman of the Forest Dew"
+    ],
+    "elite_materials": [
+      "Damaged Prism",
+      "Turbid Prism",
+      "Radiant Prism"
+    ],
+    "common_materials": [
+      "Faded Red Satin",
+      "Trimmed Red Silk",
+      "Rich Red Brocade"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "cloudforged",
+    "name": "Cloudforged",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "material_series": "Aerosiderite",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Grain of Aerosiderite",
+      "Piece of Aerosiderite",
+      "Bit of Aerosiderite",
+      "Chunk of Aerosiderite"
+    ],
+    "elite_materials": [
+      "Ruined Hilt",
+      "Splintered Hilt",
+      "Still-Smoldering Hilt"
+    ],
+    "common_materials": [
+      "Recruit's Insignia",
+      "Sergeant's Insignia",
+      "Lieutenant's Insignia"
+    ],
+    "substat": "Elemental Mastery"
+  },
+  {
+    "key": "compound_bow",
+    "name": "Compound Bow",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "material_series": "Aerosiderite",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Grain of Aerosiderite",
+      "Piece of Aerosiderite",
+      "Bit of Aerosiderite",
+      "Chunk of Aerosiderite"
+    ],
+    "elite_materials": [
+      "Fragile Bone Shard",
+      "Sturdy Bone Shard",
+      "Fossilized Bone Shard"
+    ],
+    "common_materials": [
+      "Recruit's Insignia",
+      "Sergeant's Insignia",
+      "Lieutenant's Insignia"
+    ],
+    "substat": "Physical DMG Bonus"
+  },
+  {
+    "key": "covenant_of_frost_and_snow",
+    "name": "Covenant of Frost and Snow",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "material_series": "Pale Star Army",
+    "domain_name": "Scars of Cursed Obsession",
+    "domain_region": "Snezhnaya",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Rise of the Pale Star Army",
+      "Muster of the Pale Star Army",
+      "Clarion of the Pale Star Army",
+      "Triumph of the Pale Star Army"
+    ],
+    "elite_materials": [
+      "Hollow Root of Life",
+      "Sprout Node of Life",
+      "Coiled Core of Life"
+    ],
+    "common_materials": [
+      "Chimeric Core",
+      "Symbiotic Chimeric Nucleus",
+      "Prime Chimeric Nexus"
+    ],
+    "substat": "DEF%"
+  },
+  {
+    "key": "cranes_echoing_call",
+    "name": "Crane's Echoing Call",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "material_series": "Mist Veiled Elixir",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Mist Veiled Lead Elixir",
+      "Mist Veiled Mercury Elixir",
+      "Mist Veiled Gold Elixir",
+      "Mist Veiled Primo Elixir"
+    ],
+    "elite_materials": [
+      "Feathery Fin",
+      "Lunar Fin",
+      "Chasmlight Fin"
+    ],
+    "common_materials": [
+      "Divining Scroll",
+      "Sealed Scroll",
+      "Forbidden Curse Scroll"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "crescent_pike",
+    "name": "Crescent Pike",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "material_series": "Guyun",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Luminous Sands from Guyun",
+      "Lustrous Stone from Guyun",
+      "Relic from Guyun",
+      "Divine Body from Guyun"
+    ],
+    "elite_materials": [
+      "Hunter's Sacrificial Knife",
+      "Agent's Sacrificial Knife",
+      "Inspector's Sacrificial Knife"
+    ],
+    "common_materials": [
+      "Treasure Hoarder Insignia",
+      "Silver Raven Insignia",
+      "Golden Raven Insignia"
+    ],
+    "substat": "Physical DMG Bonus"
+  },
+  {
+    "key": "crimson_moons_semblance",
+    "name": "Crimson Moon's Semblance",
+    "rarity": 5,
+    "weapon_type": "Polearm",
+    "material_series": "Pristine Sea",
+    "domain_name": "Echoes of the Deep Tides",
+    "domain_region": "Fontaine",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Broken Goblet of the Pristine Sea",
+      "Wine Goblet of the Pristine Sea",
+      "Silver Goblet of the Pristine Sea",
+      "Golden Goblet of the Pristine Sea"
+    ],
+    "elite_materials": [
+      "Ruined Hilt",
+      "Splintered Hilt",
+      "Still-Smoldering Hilt"
+    ],
+    "common_materials": [
+      "Meshing Gear",
+      "Mechanical Spur Gear",
+      "Artificed Dynamic Gear"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "dawning_frost",
+    "name": "Dawning Frost",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "material_series": "Artful Device",
+    "domain_name": "Lost Mooncourt",
+    "domain_region": "Nod-Krai",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Artful Device Fragment",
+      "Artful Device Replica",
+      "Artful Device Inheritance",
+      "Artful Device Wish"
+    ],
+    "elite_materials": [
+      "Frostnight's Glimmer",
+      "Frostnight's Glow",
+      "Frostnight's Glory"
+    ],
+    "common_materials": [
+      "Tattered Warrant",
+      "Immaculate Warrant",
+      "Frost-Etched Warrant"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "deathmatch",
+    "name": "Deathmatch",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "material_series": "Boreal Wolf",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Boreal Wolf's Milk Tooth",
+      "Boreal Wolf's Cracked Tooth",
+      "Boreal Wolf's Broken Fang",
+      "Boreal Wolf's Nostalgia"
+    ],
+    "elite_materials": [
+      "Dead Ley Line Branch",
+      "Dead Ley Line Leaves",
+      "Ley Line Sprout"
+    ],
+    "common_materials": [
+      "Whopperflower Nectar",
+      "Shimmering Nectar",
+      "Energy Nectar"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "dialogues_of_the_desert_sages",
+    "name": "Dialogues of the Desert Sages",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "material_series": "Forest Dew",
+    "domain_name": "Tower of Abject Pride",
+    "domain_region": "Sumeru",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Copper Talisman of the Forest Dew",
+      "Iron Talisman of the Forest Dew",
+      "Silver Talisman of the Forest Dew",
+      "Golden Talisman of the Forest Dew"
+    ],
+    "elite_materials": [
+      "Feathery Fin",
+      "Lunar Fin",
+      "Chasmlight Fin"
+    ],
+    "common_materials": [
+      "Spectral Husk",
+      "Spectral Heart",
+      "Spectral Nucleus"
+    ],
+    "substat": "HP%"
+  },
+  {
+    "key": "disaster_and_remorse",
+    "name": "Disaster and Remorse",
+    "rarity": 5,
+    "weapon_type": "Polearm",
+    "material_series": "Decarabian",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Tile of Decarabian's Tower",
+      "Debris of Decarabian's City",
+      "Fragment of Decarabian's Epic",
+      "Scattered Piece of Decarabian's Dream"
+    ],
+    "elite_materials": [
+      "Lightless Bone",
+      "Glowing Remains",
+      "Radiant Exoskeleton"
+    ],
+    "common_materials": [
+      "Whopperflower Nectar",
+      "Shimmering Nectar",
+      "Energy Nectar"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "dodoco_tales",
+    "name": "Dodoco Tales",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "material_series": "Boreal Wolf",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Boreal Wolf's Milk Tooth",
+      "Boreal Wolf's Cracked Tooth",
+      "Boreal Wolf's Broken Fang",
+      "Boreal Wolf's Nostalgia"
+    ],
+    "elite_materials": [
+      "Dead Ley Line Branch",
+      "Dead Ley Line Leaves",
+      "Ley Line Sprout"
+    ],
+    "common_materials": [
+      "Damaged Mask",
+      "Stained Mask",
+      "Ominous Mask"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "dragons_bane",
+    "name": "Dragon's Bane",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "material_series": "Mist Veiled Elixir",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Mist Veiled Lead Elixir",
+      "Mist Veiled Mercury Elixir",
+      "Mist Veiled Gold Elixir",
+      "Mist Veiled Primo Elixir"
+    ],
+    "elite_materials": [
+      "Mist Grass Pollen",
+      "Mist Grass",
+      "Mist Grass Wick"
+    ],
+    "common_materials": [
+      "Divining Scroll",
+      "Sealed Scroll",
+      "Forbidden Curse Scroll"
+    ],
+    "substat": "Elemental Mastery"
+  },
+  {
+    "key": "dragonspine_spear",
+    "name": "Dragonspine Spear",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "material_series": "Boreal Wolf",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Boreal Wolf's Milk Tooth",
+      "Boreal Wolf's Cracked Tooth",
+      "Boreal Wolf's Broken Fang",
+      "Boreal Wolf's Nostalgia"
+    ],
+    "elite_materials": [
+      "Mist Grass Pollen",
+      "Mist Grass",
+      "Mist Grass Wick"
+    ],
+    "common_materials": [
+      "Recruit's Insignia",
+      "Sergeant's Insignia",
+      "Lieutenant's Insignia"
+    ],
+    "substat": "Physical DMG Bonus"
+  },
+  {
+    "key": "earth_shaker",
+    "name": "Earth Shaker",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "material_series": "Blazing Sacrificial Heart",
+    "domain_name": "Ancient Watchtower",
+    "domain_region": "Natlan",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Blazing Sacrificial Heart's Terror",
+      "Blazing Sacrificial Heart's Hesitance",
+      "Blazing Sacrificial Heart's Resolve",
+      "Blazing Sacrificial Heart's Splendor"
+    ],
+    "elite_materials": [
+      "Ignited Stone",
+      "Ignited Seed of Life",
+      "Ignited Seeing Eye"
+    ],
+    "common_materials": [
+      "Sentry's Wooden Whistle",
+      "Warrior's Metal Whistle",
+      "Saurian-Crowned Warrior's Golden Whistle"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "echoes_of_the_heart",
+    "name": "Echoes of the Heart",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "material_series": "Pale Star Army",
+    "domain_name": "Scars of Cursed Obsession",
+    "domain_region": "Snezhnaya",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Rise of the Pale Star Army",
+      "Muster of the Pale Star Army",
+      "Clarion of the Pale Star Army",
+      "Triumph of the Pale Star Army"
+    ],
+    "elite_materials": [
+      "Accreted Fragment",
+      "Accreted Mass",
+      "Accreted Growth"
+    ],
+    "common_materials": [
+      "Ethereal Glimmershard",
+      "Ethereal Crystal",
+      "Ethereal Crystalscale Stone"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "elegy_for_the_end",
+    "name": "Elegy for the End",
+    "rarity": 5,
+    "weapon_type": "Bow",
+    "material_series": "Boreal Wolf",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Boreal Wolf's Milk Tooth",
+      "Boreal Wolf's Cracked Tooth",
+      "Boreal Wolf's Broken Fang",
+      "Boreal Wolf's Nostalgia"
+    ],
+    "elite_materials": [
+      "Heavy Horn",
+      "Black Bronze Horn",
+      "Black Crystal Horn"
+    ],
+    "common_materials": [
+      "Recruit's Insignia",
+      "Sergeant's Insignia",
+      "Lieutenant's Insignia"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "emberwell",
+    "name": "Emberwell",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "material_series": "Pale Star Army",
+    "domain_name": "Scars of Cursed Obsession",
+    "domain_region": "Snezhnaya",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Rise of the Pale Star Army",
+      "Muster of the Pale Star Army",
+      "Clarion of the Pale Star Army",
+      "Triumph of the Pale Star Army"
+    ],
+    "elite_materials": [
+      "Accreted Fragment",
+      "Accreted Mass",
+      "Accreted Growth"
+    ],
+    "common_materials": [
+      "Ethereal Glimmershard",
+      "Ethereal Crystal",
+      "Ethereal Crystalscale Stone"
+    ],
+    "substat": "Elemental Mastery"
+  },
+  {
+    "key": "end_of_the_line",
+    "name": "End of the Line",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "material_series": "Scorching Might",
+    "domain_name": "Tower of Abject Pride",
+    "domain_region": "Sumeru",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Echo of Scorching Might",
+      "Remnant Glow of Scorching Might",
+      "Dream of Scorching Might",
+      "Olden Days of Scorching Might"
+    ],
+    "elite_materials": [
+      "Inactivated Fungal Nucleus",
+      "Dormant Fungal Nucleus",
+      "Robust Fungal Nucleus"
+    ],
+    "common_materials": [
+      "Fungal Spores",
+      "Luminescent Pollen",
+      "Crystalline Cyst Dust"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "engulfing_lightning",
+    "name": "Engulfing Lightning",
+    "rarity": 5,
+    "weapon_type": "Polearm",
+    "material_series": "Mask",
+    "domain_name": "Court of Flowing Sand",
+    "domain_region": "Inazuma",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Mask of the Wicked Lieutenant",
+      "Mask of the Tiger's Bite",
+      "Mask of the One-Horned",
+      "Mask of the Kijin"
+    ],
+    "elite_materials": [
+      "Chaos Gear",
+      "Chaos Axis",
+      "Chaos Oculus"
+    ],
+    "common_materials": [
+      "Old Handguard",
+      "Kageuchi Handguard",
+      "Famed Handguard"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "etherlight_spindlelute",
+    "name": "Etherlight Spindlelute",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "material_series": "Far-North Scions",
+    "domain_name": "Lost Mooncourt",
+    "domain_region": "Nod-Krai",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Sundered Glory of the Far-North Scions",
+      "Unyielding Delusion of the Far-North Scions",
+      "Oblation of the Far-North Scions",
+      "Aureate Radiance of the Far-North Scions"
+    ],
+    "elite_materials": [
+      "Lightless Bone",
+      "Glowing Remains",
+      "Radiant Exoskeleton"
+    ],
+    "common_materials": [
+      "Tattered Warrant",
+      "Immaculate Warrant",
+      "Frost-Etched Warrant"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "everlasting_moonglow",
+    "name": "Everlasting Moonglow",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "material_series": "Distant Sea",
+    "domain_name": "Court of Flowing Sand",
+    "domain_region": "Inazuma",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Coral Branch of a Distant Sea",
+      "Jeweled Branch of a Distant Sea",
+      "Jade Branch of a Distant Sea",
+      "Golden Branch of a Distant Sea"
+    ],
+    "elite_materials": [
+      "Dismal Prism",
+      "Crystal Prism",
+      "Polarizing Prism"
+    ],
+    "common_materials": [
+      "Spectral Husk",
+      "Spectral Heart",
+      "Spectral Nucleus"
+    ],
+    "substat": "HP%"
+  },
+  {
+    "key": "eye_of_perception",
+    "name": "Eye of Perception",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "material_series": "Mist Veiled Elixir",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Mist Veiled Lead Elixir",
+      "Mist Veiled Mercury Elixir",
+      "Mist Veiled Gold Elixir",
+      "Mist Veiled Primo Elixir"
+    ],
+    "elite_materials": [
+      "Mist Grass Pollen",
+      "Mist Grass",
+      "Mist Grass Wick"
+    ],
+    "common_materials": [
+      "Damaged Mask",
+      "Stained Mask",
+      "Ominous Mask"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "fading_twilight",
+    "name": "Fading Twilight",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "material_series": "Aerosiderite",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Grain of Aerosiderite",
+      "Piece of Aerosiderite",
+      "Bit of Aerosiderite",
+      "Chunk of Aerosiderite"
+    ],
+    "elite_materials": [
+      "Hunter's Sacrificial Knife",
+      "Agent's Sacrificial Knife",
+      "Inspector's Sacrificial Knife"
+    ],
+    "common_materials": [
+      "Divining Scroll",
+      "Sealed Scroll",
+      "Forbidden Curse Scroll"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "fang_of_the_mountain_king",
+    "name": "Fang of the Mountain King",
+    "rarity": 5,
+    "weapon_type": "Claymore",
+    "material_series": "Delirious Decadence",
+    "domain_name": "Ancient Watchtower",
+    "domain_region": "Natlan",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Delirious Decadence of the Sacred Lord",
+      "Delirious Desolation of the Sacred Lord",
+      "Delirious Demeanor of the Sacred Lord",
+      "Delirious Divinity of the Sacred Lord"
+    ],
+    "elite_materials": [
+      "Ignited Stone",
+      "Ignited Seed of Life",
+      "Ignited Seeing Eye"
+    ],
+    "common_materials": [
+      "Sentry's Wooden Whistle",
+      "Warrior's Metal Whistle",
+      "Saurian-Crowned Warrior's Golden Whistle"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "favonius_codex",
+    "name": "Favonius Codex",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "material_series": "Decarabian",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Tile of Decarabian's Tower",
+      "Debris of Decarabian's City",
+      "Fragment of Decarabian's Epic",
+      "Scattered Piece of Decarabian's Dream"
+    ],
+    "elite_materials": [
+      "Heavy Horn",
+      "Black Bronze Horn",
+      "Black Crystal Horn"
+    ],
+    "common_materials": [
+      "Divining Scroll",
+      "Sealed Scroll",
+      "Forbidden Curse Scroll"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "favonius_greatsword",
+    "name": "Favonius Greatsword",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "material_series": "Dandelion Gladiator",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Fetters of the Dandelion Gladiator",
+      "Chains of the Dandelion Gladiator",
+      "Shackles of the Dandelion Gladiator",
+      "Dream of the Dandelion Gladiator"
+    ],
+    "elite_materials": [
+      "Chaos Device",
+      "Chaos Circuit",
+      "Chaos Core"
+    ],
+    "common_materials": [
+      "Recruit's Insignia",
+      "Sergeant's Insignia",
+      "Lieutenant's Insignia"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "favonius_lance",
+    "name": "Favonius Lance",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "material_series": "Dandelion Gladiator",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Fetters of the Dandelion Gladiator",
+      "Chains of the Dandelion Gladiator",
+      "Shackles of the Dandelion Gladiator",
+      "Dream of the Dandelion Gladiator"
+    ],
+    "elite_materials": [
+      "Chaos Device",
+      "Chaos Circuit",
+      "Chaos Core"
+    ],
+    "common_materials": [
+      "Slime Condensate",
+      "Slime Secretions",
+      "Slime Concentrate"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "favonius_sword",
+    "name": "Favonius Sword",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "material_series": "Decarabian",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Tile of Decarabian's Tower",
+      "Debris of Decarabian's City",
+      "Fragment of Decarabian's Epic",
+      "Scattered Piece of Decarabian's Dream"
+    ],
+    "elite_materials": [
+      "Heavy Horn",
+      "Black Bronze Horn",
+      "Black Crystal Horn"
+    ],
+    "common_materials": [
+      "Firm Arrowhead",
+      "Sharp Arrowhead",
+      "Weathered Arrowhead"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "favonius_warbow",
+    "name": "Favonius Warbow",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "material_series": "Dandelion Gladiator",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Fetters of the Dandelion Gladiator",
+      "Chains of the Dandelion Gladiator",
+      "Shackles of the Dandelion Gladiator",
+      "Dream of the Dandelion Gladiator"
+    ],
+    "elite_materials": [
+      "Chaos Device",
+      "Chaos Circuit",
+      "Chaos Core"
+    ],
+    "common_materials": [
+      "Whopperflower Nectar",
+      "Shimmering Nectar",
+      "Energy Nectar"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "festering_desire",
+    "name": "Festering Desire",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "material_series": "Dandelion Gladiator",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Fetters of the Dandelion Gladiator",
+      "Chains of the Dandelion Gladiator",
+      "Shackles of the Dandelion Gladiator",
+      "Dream of the Dandelion Gladiator"
+    ],
+    "elite_materials": [
+      "Heavy Horn",
+      "Black Bronze Horn",
+      "Black Crystal Horn"
+    ],
+    "common_materials": [
+      "Recruit's Insignia",
+      "Sergeant's Insignia",
+      "Lieutenant's Insignia"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "finale_of_the_deep",
+    "name": "Finale of the Deep",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "material_series": "Pure Sacred Dewdrop",
+    "domain_name": "Echoes of the Deep Tides",
+    "domain_region": "Fontaine",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Dross of Pure Sacred Dewdrop",
+      "Sublimation of Pure Sacred Dewdrop",
+      "Spring of Pure Sacred Dewdrop",
+      "Essence of Pure Sacred Dewdrop"
+    ],
+    "elite_materials": [
+      "Drop of Tainted Water",
+      "Scoop of Tainted Water",
+      "Newborn Tainted Hydro Phantasm"
+    ],
+    "common_materials": [
+      "Old Handguard",
+      "Kageuchi Handguard",
+      "Famed Handguard"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "flame_forged_insight",
+    "name": "Flame-Forged Insight",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "material_series": "Delirious Decadence",
+    "domain_name": "Ancient Watchtower",
+    "domain_region": "Natlan",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Delirious Decadence of the Sacred Lord",
+      "Delirious Desolation of the Sacred Lord",
+      "Delirious Demeanor of the Sacred Lord",
+      "Delirious Divinity of the Sacred Lord"
+    ],
+    "elite_materials": [
+      "Cold-Cracked Shellshard",
+      "Warm Back-Shell",
+      "Blazing Prismshell"
+    ],
+    "common_materials": [
+      "Transoceanic Pearl",
+      "Transoceanic Chunk",
+      "Xenochromatic Crystal"
+    ],
+    "substat": "Elemental Mastery"
+  },
+  {
+    "key": "fleuve_cendre_ferryman",
+    "name": "Fleuve Cendre Ferryman",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "material_series": "Ancient Chord",
+    "domain_name": "Echoes of the Deep Tides",
+    "domain_region": "Fontaine",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Fragment of an Ancient Chord",
+      "Chapter of an Ancient Chord",
+      "Movement of an Ancient Chord",
+      "Echo of an Ancient Chord"
+    ],
+    "elite_materials": [
+      "Drop of Tainted Water",
+      "Scoop of Tainted Water",
+      "Newborn Tainted Hydro Phantasm"
+    ],
+    "common_materials": [
+      "Transoceanic Pearl",
+      "Transoceanic Chunk",
+      "Xenochromatic Crystal"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "flower_wreathed_feathers",
+    "name": "Flower-Wreathed Feathers",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "material_series": "Night-Wind's Mystic Consideration",
+    "domain_name": "Ancient Watchtower",
+    "domain_region": "Natlan",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Night-Wind's Mystic Consideration",
+      "Night-Wind's Mystic Premonition",
+      "Night-Wind's Mystic Augury",
+      "Night-Wind's Mystic Revelation"
+    ],
+    "elite_materials": [
+      "Ignited Stone",
+      "Ignited Seed of Life",
+      "Ignited Seeing Eye"
+    ],
+    "common_materials": [
+      "Sentry's Wooden Whistle",
+      "Warrior's Metal Whistle",
+      "Saurian-Crowned Warrior's Golden Whistle"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "flowing_purity",
+    "name": "Flowing Purity",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "material_series": "Pure Sacred Dewdrop",
+    "domain_name": "Echoes of the Deep Tides",
+    "domain_region": "Fontaine",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Dross of Pure Sacred Dewdrop",
+      "Sublimation of Pure Sacred Dewdrop",
+      "Spring of Pure Sacred Dewdrop",
+      "Essence of Pure Sacred Dewdrop"
+    ],
+    "elite_materials": [
+      "Rift Core",
+      "Foreign Synapse",
+      "Alien Life Core"
+    ],
+    "common_materials": [
+      "Transoceanic Pearl",
+      "Transoceanic Chunk",
+      "Xenochromatic Crystal"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "flute_of_ezpitzal",
+    "name": "Flute of Ezpitzal",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "material_series": "Blazing Sacrificial Heart",
+    "domain_name": "Ancient Watchtower",
+    "domain_region": "Natlan",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Blazing Sacrificial Heart's Terror",
+      "Blazing Sacrificial Heart's Hesitance",
+      "Blazing Sacrificial Heart's Resolve",
+      "Blazing Sacrificial Heart's Splendor"
+    ],
+    "elite_materials": [
+      "Ruined Hilt",
+      "Splintered Hilt",
+      "Still-Smoldering Hilt"
+    ],
+    "common_materials": [
+      "Juvenile Fang",
+      "Seasoned Fang",
+      "Tyrant's Fang"
+    ],
+    "substat": "DEF%"
+  },
+  {
+    "key": "footprint_of_the_rainbow",
+    "name": "Footprint of the Rainbow",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "material_series": "Delirious Decadence",
+    "domain_name": "Ancient Watchtower",
+    "domain_region": "Natlan",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Delirious Decadence of the Sacred Lord",
+      "Delirious Desolation of the Sacred Lord",
+      "Delirious Demeanor of the Sacred Lord",
+      "Delirious Divinity of the Sacred Lord"
+    ],
+    "elite_materials": [
+      "Axis of the Secret Source",
+      "Sheath of the Secret Source",
+      "Heart of the Secret Source"
+    ],
+    "common_materials": [
+      "Sentry's Wooden Whistle",
+      "Warrior's Metal Whistle",
+      "Saurian-Crowned Warrior's Golden Whistle"
+    ],
+    "substat": "DEF%"
+  },
+  {
+    "key": "forest_regalia",
+    "name": "Forest Regalia",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "material_series": "Forest Dew",
+    "domain_name": "Tower of Abject Pride",
+    "domain_region": "Sumeru",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Copper Talisman of the Forest Dew",
+      "Iron Talisman of the Forest Dew",
+      "Silver Talisman of the Forest Dew",
+      "Golden Talisman of the Forest Dew"
+    ],
+    "elite_materials": [
+      "Chaos Storage",
+      "Chaos Module",
+      "Chaos Bolt"
+    ],
+    "common_materials": [
+      "Faded Red Satin",
+      "Trimmed Red Silk",
+      "Rich Red Brocade"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "forged_by_the_golden_melody",
+    "name": "Forged by the Golden Melody",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "material_series": "Pure Sacred Dewdrop",
+    "domain_name": "Echoes of the Deep Tides",
+    "domain_region": "Fontaine",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Dross of Pure Sacred Dewdrop",
+      "Sublimation of Pure Sacred Dewdrop",
+      "Spring of Pure Sacred Dewdrop",
+      "Essence of Pure Sacred Dewdrop"
+    ],
+    "elite_materials": [
+      "Ruined Hilt",
+      "Splintered Hilt",
+      "Still-Smoldering Hilt"
+    ],
+    "common_materials": [
+      "Transoceanic Pearl",
+      "Transoceanic Chunk",
+      "Xenochromatic Crystal"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "fractured_halo",
+    "name": "Fractured Halo",
+    "rarity": 5,
+    "weapon_type": "Polearm",
+    "material_series": "Blazing Sacrificial Heart",
+    "domain_name": "Ancient Watchtower",
+    "domain_region": "Natlan",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Blazing Sacrificial Heart's Terror",
+      "Blazing Sacrificial Heart's Hesitance",
+      "Blazing Sacrificial Heart's Resolve",
+      "Blazing Sacrificial Heart's Splendor"
+    ],
+    "elite_materials": [
+      "Cold-Cracked Shellshard",
+      "Warm Back-Shell",
+      "Blazing Prismshell"
+    ],
+    "common_materials": [
+      "Juvenile Fang",
+      "Seasoned Fang",
+      "Tyrant's Fang"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "freedom_sworn",
+    "name": "Freedom-Sworn",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "material_series": "Dandelion Gladiator",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Fetters of the Dandelion Gladiator",
+      "Chains of the Dandelion Gladiator",
+      "Shackles of the Dandelion Gladiator",
+      "Dream of the Dandelion Gladiator"
+    ],
+    "elite_materials": [
+      "Chaos Device",
+      "Chaos Circuit",
+      "Chaos Core"
+    ],
+    "common_materials": [
+      "Divining Scroll",
+      "Sealed Scroll",
+      "Forbidden Curse Scroll"
+    ],
+    "substat": "Elemental Mastery"
+  },
+  {
+    "key": "frostbearer",
+    "name": "Frostbearer",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "material_series": "Dandelion Gladiator",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Fetters of the Dandelion Gladiator",
+      "Chains of the Dandelion Gladiator",
+      "Shackles of the Dandelion Gladiator",
+      "Dream of the Dandelion Gladiator"
+    ],
+    "elite_materials": [
+      "Chaos Device",
+      "Chaos Circuit",
+      "Chaos Core"
+    ],
+    "common_materials": [
+      "Whopperflower Nectar",
+      "Shimmering Nectar",
+      "Energy Nectar"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "frostbreath",
+    "name": "Frostbreath",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "material_series": "Cellared Spiritual Nectar",
+    "domain_name": "Scars of Cursed Obsession",
+    "domain_region": "Snezhnaya",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Measured Pour of the Cellared Spiritual Nectar",
+      "Intoxication of the Cellared Spiritual Nectar",
+      "Exhilaration of the Cellared Spiritual Nectar",
+      "Revelry of the Cellared Spiritual Nectar"
+    ],
+    "elite_materials": [
+      "Accreted Fragment",
+      "Accreted Mass",
+      "Accreted Growth"
+    ],
+    "common_materials": [
+      "Chimeric Core",
+      "Symbiotic Chimeric Nucleus",
+      "Prime Chimeric Nexus"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "fruit_of_fulfillment",
+    "name": "Fruit of Fulfillment",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "material_series": "Oasis Garden",
+    "domain_name": "Tower of Abject Pride",
+    "domain_region": "Sumeru",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Oasis Garden's Reminiscence",
+      "Oasis Garden's Kindness",
+      "Oasis Garden's Mourning",
+      "Oasis Garden's Truth"
+    ],
+    "elite_materials": [
+      "Gloomy Statuette",
+      "Dark Statuette",
+      "Deathly Statuette"
+    ],
+    "common_materials": [
+      "Fungal Spores",
+      "Luminescent Pollen",
+      "Crystalline Cyst Dust"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "fruitful_hook",
+    "name": "Fruitful Hook",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "material_series": "Night-Wind's Mystic Consideration",
+    "domain_name": "Ancient Watchtower",
+    "domain_region": "Natlan",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Night-Wind's Mystic Consideration",
+      "Night-Wind's Mystic Premonition",
+      "Night-Wind's Mystic Augury",
+      "Night-Wind's Mystic Revelation"
+    ],
+    "elite_materials": [
+      "Axis of the Secret Source",
+      "Sheath of the Secret Source",
+      "Heart of the Secret Source"
+    ],
+    "common_materials": [
+      "Juvenile Fang",
+      "Seasoned Fang",
+      "Tyrant's Fang"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "gest_of_the_mighty_wolf",
+    "name": "Gest of the Mighty Wolf",
+    "rarity": 5,
+    "weapon_type": "Claymore",
+    "material_series": "Boreal Wolf",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Boreal Wolf's Milk Tooth",
+      "Boreal Wolf's Cracked Tooth",
+      "Boreal Wolf's Broken Fang",
+      "Boreal Wolf's Nostalgia"
+    ],
+    "elite_materials": [
+      "Fractured Eye of the Deep Shadow",
+      "Aberrant Core of the Deep Shadow",
+      "Hooked Beak of the Deep Shadow"
+    ],
+    "common_materials": [
+      "Recruit's Insignia",
+      "Sergeant's Insignia",
+      "Lieutenant's Insignia"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "golden_frostbound_oath",
+    "name": "Golden Frostbound Oath",
+    "rarity": 5,
+    "weapon_type": "Bow",
+    "material_series": "Long Night Flint",
+    "domain_name": "Lost Mooncourt",
+    "domain_region": "Nod-Krai",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Ember of Long Night Flint",
+      "Afterglow of Long Night Flint",
+      "Flare of Long Night Flint",
+      "Blaze of Long Night Flint"
+    ],
+    "elite_materials": [
+      "Faded Flaming Hilt",
+      "Fractured Flaming Hilt",
+      "Jeweled Flaming Hilt"
+    ],
+    "common_materials": [
+      "Tattered Warrant",
+      "Immaculate Warrant",
+      "Frost-Etched Warrant"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "hakushin_ring",
+    "name": "Hakushin Ring",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "material_series": "Distant Sea",
+    "domain_name": "Court of Flowing Sand",
+    "domain_region": "Inazuma",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Coral Branch of a Distant Sea",
+      "Jeweled Branch of a Distant Sea",
+      "Jade Branch of a Distant Sea",
+      "Golden Branch of a Distant Sea"
+    ],
+    "elite_materials": [
+      "Dismal Prism",
+      "Crystal Prism",
+      "Polarizing Prism"
+    ],
+    "common_materials": [
+      "Divining Scroll",
+      "Sealed Scroll",
+      "Forbidden Curse Scroll"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "hamayumi",
+    "name": "Hamayumi",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "material_series": "Narukami",
+    "domain_name": "Court of Flowing Sand",
+    "domain_region": "Inazuma",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Narukami's Wisdom",
+      "Narukami's Joy",
+      "Narukami's Affection",
+      "Narukami's Valor"
+    ],
+    "elite_materials": [
+      "Dismal Prism",
+      "Crystal Prism",
+      "Polarizing Prism"
+    ],
+    "common_materials": [
+      "Firm Arrowhead",
+      "Sharp Arrowhead",
+      "Weathered Arrowhead"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "haran_geppaku_futsu",
+    "name": "Haran Geppaku Futsu",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "material_series": "Narukami",
+    "domain_name": "Court of Flowing Sand",
+    "domain_region": "Inazuma",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Narukami's Wisdom",
+      "Narukami's Joy",
+      "Narukami's Affection",
+      "Narukami's Valor"
+    ],
+    "elite_materials": [
+      "Gloomy Statuette",
+      "Dark Statuette",
+      "Deathly Statuette"
+    ],
+    "common_materials": [
+      "Old Handguard",
+      "Kageuchi Handguard",
+      "Famed Handguard"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "heretics_molten_blade",
+    "name": "Heretic's Molten Blade",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "material_series": "Blazing Sacrificial Heart",
+    "domain_name": "Ancient Watchtower",
+    "domain_region": "Natlan",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Blazing Sacrificial Heart's Terror",
+      "Blazing Sacrificial Heart's Hesitance",
+      "Blazing Sacrificial Heart's Resolve",
+      "Blazing Sacrificial Heart's Splendor"
+    ],
+    "elite_materials": [
+      "Cold-Cracked Shellshard",
+      "Warm Back-Shell",
+      "Blazing Prismshell"
+    ],
+    "common_materials": [
+      "Sentry's Wooden Whistle",
+      "Warrior's Metal Whistle",
+      "Saurian-Crowned Warrior's Golden Whistle"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "hunters_path",
+    "name": "Hunter's Path",
+    "rarity": 5,
+    "weapon_type": "Bow",
+    "material_series": "Scorching Might",
+    "domain_name": "Tower of Abject Pride",
+    "domain_region": "Sumeru",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Echo of Scorching Might",
+      "Remnant Glow of Scorching Might",
+      "Dream of Scorching Might",
+      "Olden Days of Scorching Might"
+    ],
+    "elite_materials": [
+      "Inactivated Fungal Nucleus",
+      "Dormant Fungal Nucleus",
+      "Robust Fungal Nucleus"
+    ],
+    "common_materials": [
+      "Faded Red Satin",
+      "Trimmed Red Silk",
+      "Rich Red Brocade"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "hymn_of_the_maelstrom",
+    "name": "Hymn of the Maelstrom",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "material_series": "Cellared Spiritual Nectar",
+    "domain_name": "Scars of Cursed Obsession",
+    "domain_region": "Snezhnaya",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Measured Pour of the Cellared Spiritual Nectar",
+      "Intoxication of the Cellared Spiritual Nectar",
+      "Exhilaration of the Cellared Spiritual Nectar",
+      "Revelry of the Cellared Spiritual Nectar"
+    ],
+    "elite_materials": [
+      "Accreted Fragment",
+      "Accreted Mass",
+      "Accreted Growth"
+    ],
+    "common_materials": [
+      "Ethereal Glimmershard",
+      "Ethereal Crystal",
+      "Ethereal Crystalscale Stone"
+    ],
+    "substat": "HP%"
+  },
+  {
+    "key": "ibis_piercer",
+    "name": "Ibis Piercer",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "material_series": "Forest Dew",
+    "domain_name": "Tower of Abject Pride",
+    "domain_region": "Sumeru",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Copper Talisman of the Forest Dew",
+      "Iron Talisman of the Forest Dew",
+      "Silver Talisman of the Forest Dew",
+      "Golden Talisman of the Forest Dew"
+    ],
+    "elite_materials": [
+      "A Flower Yet to Bloom",
+      "Treasured Flower",
+      "Wanderer's Blooming Flower"
+    ],
+    "common_materials": [
+      "Faded Red Satin",
+      "Trimmed Red Silk",
+      "Rich Red Brocade"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "iron_sting",
+    "name": "Iron Sting",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "material_series": "Aerosiderite",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Grain of Aerosiderite",
+      "Piece of Aerosiderite",
+      "Bit of Aerosiderite",
+      "Chunk of Aerosiderite"
+    ],
+    "elite_materials": [
+      "Fragile Bone Shard",
+      "Sturdy Bone Shard",
+      "Fossilized Bone Shard"
+    ],
+    "common_materials": [
+      "Whopperflower Nectar",
+      "Shimmering Nectar",
+      "Energy Nectar"
+    ],
+    "substat": "Elemental Mastery"
+  },
+  {
+    "key": "jade_vista",
+    "name": "Jade Vista",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "material_series": "Aerosiderite",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Grain of Aerosiderite",
+      "Piece of Aerosiderite",
+      "Bit of Aerosiderite",
+      "Chunk of Aerosiderite"
+    ],
+    "elite_materials": [
+      "Fragile Bone Shard",
+      "Sturdy Bone Shard",
+      "Fossilized Bone Shard"
+    ],
+    "common_materials": [
+      "Recruit's Insignia",
+      "Sergeant's Insignia",
+      "Lieutenant's Insignia"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "jadefalls_splendor",
+    "name": "Jadefall's Splendor",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "material_series": "Guyun",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Luminous Sands from Guyun",
+      "Lustrous Stone from Guyun",
+      "Relic from Guyun",
+      "Divine Body from Guyun"
+    ],
+    "elite_materials": [
+      "A Flower Yet to Bloom",
+      "Treasured Flower",
+      "Wanderer's Blooming Flower"
+    ],
+    "common_materials": [
+      "Fungal Spores",
+      "Luminescent Pollen",
+      "Crystalline Cyst Dust"
+    ],
+    "substat": "HP%"
+  },
+  {
+    "key": "kagotsurube_isshin",
+    "name": "Kagotsurube Isshin",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "material_series": "Mask",
+    "domain_name": "Court of Flowing Sand",
+    "domain_region": "Inazuma",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Mask of the Wicked Lieutenant",
+      "Mask of the Tiger's Bite",
+      "Mask of the One-Horned",
+      "Mask of the Kijin"
+    ],
+    "elite_materials": [
+      "Gloomy Statuette",
+      "Dark Statuette",
+      "Deathly Statuette"
+    ],
+    "common_materials": [
+      "Spectral Husk",
+      "Spectral Heart",
+      "Spectral Nucleus"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "kaguras_verity",
+    "name": "Kagura's Verity",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "material_series": "Mask",
+    "domain_name": "Court of Flowing Sand",
+    "domain_region": "Inazuma",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Mask of the Wicked Lieutenant",
+      "Mask of the Tiger's Bite",
+      "Mask of the One-Horned",
+      "Mask of the Kijin"
+    ],
+    "elite_materials": [
+      "Concealed Claw",
+      "Concealed Unguis",
+      "Concealed Talon"
+    ],
+    "common_materials": [
+      "Spectral Husk",
+      "Spectral Heart",
+      "Spectral Nucleus"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "katsuragikiri_nagamasa",
+    "name": "Katsuragikiri Nagamasa",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "material_series": "Narukami",
+    "domain_name": "Court of Flowing Sand",
+    "domain_region": "Inazuma",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Narukami's Wisdom",
+      "Narukami's Joy",
+      "Narukami's Affection",
+      "Narukami's Valor"
+    ],
+    "elite_materials": [
+      "Chaos Gear",
+      "Chaos Axis",
+      "Chaos Oculus"
+    ],
+    "common_materials": [
+      "Old Handguard",
+      "Kageuchi Handguard",
+      "Famed Handguard"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "key_of_khaj_nisut",
+    "name": "Key of Khaj-Nisut",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "material_series": "Forest Dew",
+    "domain_name": "Tower of Abject Pride",
+    "domain_region": "Sumeru",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Copper Talisman of the Forest Dew",
+      "Iron Talisman of the Forest Dew",
+      "Silver Talisman of the Forest Dew",
+      "Golden Talisman of the Forest Dew"
+    ],
+    "elite_materials": [
+      "Damaged Prism",
+      "Turbid Prism",
+      "Radiant Prism"
+    ],
+    "common_materials": [
+      "Faded Red Satin",
+      "Trimmed Red Silk",
+      "Rich Red Brocade"
+    ],
+    "substat": "HP%"
+  },
+  {
+    "key": "kings_squire",
+    "name": "King's Squire",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "material_series": "Scorching Might",
+    "domain_name": "Tower of Abject Pride",
+    "domain_region": "Sumeru",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Echo of Scorching Might",
+      "Remnant Glow of Scorching Might",
+      "Dream of Scorching Might",
+      "Olden Days of Scorching Might"
+    ],
+    "elite_materials": [
+      "Inactivated Fungal Nucleus",
+      "Dormant Fungal Nucleus",
+      "Robust Fungal Nucleus"
+    ],
+    "common_materials": [
+      "Firm Arrowhead",
+      "Sharp Arrowhead",
+      "Weathered Arrowhead"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "kitain_cross_spear",
+    "name": "Kitain Cross Spear",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "material_series": "Mask",
+    "domain_name": "Court of Flowing Sand",
+    "domain_region": "Inazuma",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Mask of the Wicked Lieutenant",
+      "Mask of the Tiger's Bite",
+      "Mask of the One-Horned",
+      "Mask of the Kijin"
+    ],
+    "elite_materials": [
+      "Chaos Gear",
+      "Chaos Axis",
+      "Chaos Oculus"
+    ],
+    "common_materials": [
+      "Treasure Hoarder Insignia",
+      "Silver Raven Insignia",
+      "Golden Raven Insignia"
+    ],
+    "substat": "Elemental Mastery"
+  },
+  {
+    "key": "light_of_foliar_incision",
+    "name": "Light of Foliar Incision",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "material_series": "Forest Dew",
+    "domain_name": "Tower of Abject Pride",
+    "domain_region": "Sumeru",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Copper Talisman of the Forest Dew",
+      "Iron Talisman of the Forest Dew",
+      "Silver Talisman of the Forest Dew",
+      "Golden Talisman of the Forest Dew"
+    ],
+    "elite_materials": [
+      "Desiccated Shell",
+      "Sturdy Shell",
+      "Marked Shell"
+    ],
+    "common_materials": [
+      "Faded Red Satin",
+      "Trimmed Red Silk",
+      "Rich Red Brocade"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "lightbearing_moonshard",
+    "name": "Lightbearing Moonshard",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "material_series": "Aerosiderite",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Grain of Aerosiderite",
+      "Piece of Aerosiderite",
+      "Bit of Aerosiderite",
+      "Chunk of Aerosiderite"
+    ],
+    "elite_materials": [
+      "Mistshroud Manifestation",
+      "Mistshroud Plate",
+      "Mistshroud Helmet"
+    ],
+    "common_materials": [
+      "Broken Drive Shaft",
+      "Reinforced Drive Shaft",
+      "Precision Drive Shaft"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "lions_roar",
+    "name": "Lion's Roar",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "material_series": "Guyun",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Luminous Sands from Guyun",
+      "Lustrous Stone from Guyun",
+      "Relic from Guyun",
+      "Divine Body from Guyun"
+    ],
+    "elite_materials": [
+      "Hunter's Sacrificial Knife",
+      "Agent's Sacrificial Knife",
+      "Inspector's Sacrificial Knife"
+    ],
+    "common_materials": [
+      "Treasure Hoarder Insignia",
+      "Silver Raven Insignia",
+      "Golden Raven Insignia"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "lithic_blade",
+    "name": "Lithic Blade",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "material_series": "Guyun",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Luminous Sands from Guyun",
+      "Lustrous Stone from Guyun",
+      "Relic from Guyun",
+      "Divine Body from Guyun"
+    ],
+    "elite_materials": [
+      "Hunter's Sacrificial Knife",
+      "Agent's Sacrificial Knife",
+      "Inspector's Sacrificial Knife"
+    ],
+    "common_materials": [
+      "Firm Arrowhead",
+      "Sharp Arrowhead",
+      "Weathered Arrowhead"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "lithic_spear",
+    "name": "Lithic Spear",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "material_series": "Aerosiderite",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Grain of Aerosiderite",
+      "Piece of Aerosiderite",
+      "Bit of Aerosiderite",
+      "Chunk of Aerosiderite"
+    ],
+    "elite_materials": [
+      "Fragile Bone Shard",
+      "Sturdy Bone Shard",
+      "Fossilized Bone Shard"
+    ],
+    "common_materials": [
+      "Firm Arrowhead",
+      "Sharp Arrowhead",
+      "Weathered Arrowhead"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "lost_prayer_to_the_sacred_winds",
+    "name": "Lost Prayer to the Sacred Winds",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "material_series": "Dandelion Gladiator",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Fetters of the Dandelion Gladiator",
+      "Chains of the Dandelion Gladiator",
+      "Shackles of the Dandelion Gladiator",
+      "Dream of the Dandelion Gladiator"
+    ],
+    "elite_materials": [
+      "Chaos Device",
+      "Chaos Circuit",
+      "Chaos Core"
+    ],
+    "common_materials": [
+      "Slime Condensate",
+      "Slime Secretions",
+      "Slime Concentrate"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "lumidouce_elegy",
+    "name": "Lumidouce Elegy",
+    "rarity": 5,
+    "weapon_type": "Polearm",
+    "material_series": "Pristine Sea",
+    "domain_name": "Echoes of the Deep Tides",
+    "domain_region": "Fontaine",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Broken Goblet of the Pristine Sea",
+      "Wine Goblet of the Pristine Sea",
+      "Silver Goblet of the Pristine Sea",
+      "Golden Goblet of the Pristine Sea"
+    ],
+    "elite_materials": [
+      "Ruined Hilt",
+      "Splintered Hilt",
+      "Still-Smoldering Hilt"
+    ],
+    "common_materials": [
+      "Whopperflower Nectar",
+      "Shimmering Nectar",
+      "Energy Nectar"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "luxurious_sea_lord",
+    "name": "Luxurious Sea-Lord",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "material_series": "Aerosiderite",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Grain of Aerosiderite",
+      "Piece of Aerosiderite",
+      "Bit of Aerosiderite",
+      "Chunk of Aerosiderite"
+    ],
+    "elite_materials": [
+      "Fragile Bone Shard",
+      "Sturdy Bone Shard",
+      "Fossilized Bone Shard"
+    ],
+    "common_materials": [
+      "Slime Condensate",
+      "Slime Secretions",
+      "Slime Concentrate"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "mailed_flower",
+    "name": "Mailed Flower",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "material_series": "Dandelion Gladiator",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Fetters of the Dandelion Gladiator",
+      "Chains of the Dandelion Gladiator",
+      "Shackles of the Dandelion Gladiator",
+      "Dream of the Dandelion Gladiator"
+    ],
+    "elite_materials": [
+      "Desiccated Shell",
+      "Sturdy Shell",
+      "Marked Shell"
+    ],
+    "common_materials": [
+      "Spectral Husk",
+      "Spectral Heart",
+      "Spectral Nucleus"
+    ],
+    "substat": "Elemental Mastery"
+  },
+  {
+    "key": "makhaira_aquamarine",
+    "name": "Makhaira Aquamarine",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "material_series": "Scorching Might",
+    "domain_name": "Tower of Abject Pride",
+    "domain_region": "Sumeru",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Echo of Scorching Might",
+      "Remnant Glow of Scorching Might",
+      "Dream of Scorching Might",
+      "Olden Days of Scorching Might"
+    ],
+    "elite_materials": [
+      "Chaos Storage",
+      "Chaos Module",
+      "Chaos Bolt"
+    ],
+    "common_materials": [
+      "Treasure Hoarder Insignia",
+      "Silver Raven Insignia",
+      "Golden Raven Insignia"
+    ],
+    "substat": "Elemental Mastery"
+  },
+  {
+    "key": "mappa_mare",
+    "name": "Mappa Mare",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "material_series": "Aerosiderite",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Grain of Aerosiderite",
+      "Piece of Aerosiderite",
+      "Bit of Aerosiderite",
+      "Chunk of Aerosiderite"
+    ],
+    "elite_materials": [
+      "Fragile Bone Shard",
+      "Sturdy Bone Shard",
+      "Fossilized Bone Shard"
+    ],
+    "common_materials": [
+      "Slime Condensate",
+      "Slime Secretions",
+      "Slime Concentrate"
+    ],
+    "substat": "Elemental Mastery"
+  },
+  {
+    "key": "master_key",
+    "name": "Master Key",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "material_series": "Far-North Scions",
+    "domain_name": "Lost Mooncourt",
+    "domain_region": "Nod-Krai",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Sundered Glory of the Far-North Scions",
+      "Unyielding Delusion of the Far-North Scions",
+      "Oblation of the Far-North Scions",
+      "Aureate Radiance of the Far-North Scions"
+    ],
+    "elite_materials": [
+      "Lightless Bone",
+      "Glowing Remains",
+      "Radiant Exoskeleton"
+    ],
+    "common_materials": [
+      "Broken Drive Shaft",
+      "Reinforced Drive Shaft",
+      "Precision Drive Shaft"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "memory_of_dust",
+    "name": "Memory of Dust",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "material_series": "Aerosiderite",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Grain of Aerosiderite",
+      "Piece of Aerosiderite",
+      "Bit of Aerosiderite",
+      "Chunk of Aerosiderite"
+    ],
+    "elite_materials": [
+      "Fragile Bone Shard",
+      "Sturdy Bone Shard",
+      "Fossilized Bone Shard"
+    ],
+    "common_materials": [
+      "Damaged Mask",
+      "Stained Mask",
+      "Ominous Mask"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "missive_windspear",
+    "name": "Missive Windspear",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "material_series": "Boreal Wolf",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Boreal Wolf's Milk Tooth",
+      "Boreal Wolf's Cracked Tooth",
+      "Boreal Wolf's Broken Fang",
+      "Boreal Wolf's Nostalgia"
+    ],
+    "elite_materials": [
+      "Gloomy Statuette",
+      "Dark Statuette",
+      "Deathly Statuette"
+    ],
+    "common_materials": [
+      "Slime Condensate",
+      "Slime Secretions",
+      "Slime Concentrate"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "mistsplitter_reforged",
+    "name": "Mistsplitter Reforged",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "material_series": "Distant Sea",
+    "domain_name": "Court of Flowing Sand",
+    "domain_region": "Inazuma",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Coral Branch of a Distant Sea",
+      "Jeweled Branch of a Distant Sea",
+      "Jade Branch of a Distant Sea",
+      "Golden Branch of a Distant Sea"
+    ],
+    "elite_materials": [
+      "Chaos Gear",
+      "Chaos Axis",
+      "Chaos Oculus"
+    ],
+    "common_materials": [
+      "Old Handguard",
+      "Kageuchi Handguard",
+      "Famed Handguard"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "mitternachts_waltz",
+    "name": "Mitternachts Waltz",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "material_series": "Decarabian",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Tile of Decarabian's Tower",
+      "Debris of Decarabian's City",
+      "Fragment of Decarabian's Epic",
+      "Scattered Piece of Decarabian's Dream"
+    ],
+    "elite_materials": [
+      "Heavy Horn",
+      "Black Bronze Horn",
+      "Black Crystal Horn"
+    ],
+    "common_materials": [
+      "Treasure Hoarder Insignia",
+      "Silver Raven Insignia",
+      "Golden Raven Insignia"
+    ],
+    "substat": "Physical DMG Bonus"
+  },
+  {
+    "key": "moonpiercer",
+    "name": "Moonpiercer",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "material_series": "Oasis Garden",
+    "domain_name": "Tower of Abject Pride",
+    "domain_region": "Sumeru",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Oasis Garden's Reminiscence",
+      "Oasis Garden's Kindness",
+      "Oasis Garden's Mourning",
+      "Oasis Garden's Truth"
+    ],
+    "elite_materials": [
+      "Chaos Storage",
+      "Chaos Module",
+      "Chaos Bolt"
+    ],
+    "common_materials": [
+      "Recruit's Insignia",
+      "Sergeant's Insignia",
+      "Lieutenant's Insignia"
+    ],
+    "substat": "Elemental Mastery"
+  },
+  {
+    "key": "moonweavers_dawn",
+    "name": "Moonweaver's Dawn",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "material_series": "Far-North Scions",
+    "domain_name": "Lost Mooncourt",
+    "domain_region": "Nod-Krai",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Sundered Glory of the Far-North Scions",
+      "Unyielding Delusion of the Far-North Scions",
+      "Oblation of the Far-North Scions",
+      "Aureate Radiance of the Far-North Scions"
+    ],
+    "elite_materials": [
+      "Lightless Bone",
+      "Glowing Remains",
+      "Radiant Exoskeleton"
+    ],
+    "common_materials": [
+      "Broken Drive Shaft",
+      "Reinforced Drive Shaft",
+      "Precision Drive Shaft"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "mountain_bracing_bolt",
+    "name": "Mountain-Bracing Bolt",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "material_series": "Delirious Decadence",
+    "domain_name": "Ancient Watchtower",
+    "domain_region": "Natlan",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Delirious Decadence of the Sacred Lord",
+      "Delirious Desolation of the Sacred Lord",
+      "Delirious Demeanor of the Sacred Lord",
+      "Delirious Divinity of the Sacred Lord"
+    ],
+    "elite_materials": [
+      "Ignited Stone",
+      "Ignited Seed of Life",
+      "Ignited Seeing Eye"
+    ],
+    "common_materials": [
+      "Whopperflower Nectar",
+      "Shimmering Nectar",
+      "Energy Nectar"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "mouuns_moon",
+    "name": "Mouun's Moon",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "material_series": "Narukami",
+    "domain_name": "Court of Flowing Sand",
+    "domain_region": "Inazuma",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Narukami's Wisdom",
+      "Narukami's Joy",
+      "Narukami's Affection",
+      "Narukami's Valor"
+    ],
+    "elite_materials": [
+      "Dismal Prism",
+      "Crystal Prism",
+      "Polarizing Prism"
+    ],
+    "common_materials": [
+      "Spectral Husk",
+      "Spectral Heart",
+      "Spectral Nucleus"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "new_bough",
+    "name": "New Bough",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "material_series": "Cellared Spiritual Nectar",
+    "domain_name": "Scars of Cursed Obsession",
+    "domain_region": "Snezhnaya",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Measured Pour of the Cellared Spiritual Nectar",
+      "Intoxication of the Cellared Spiritual Nectar",
+      "Exhilaration of the Cellared Spiritual Nectar",
+      "Revelry of the Cellared Spiritual Nectar"
+    ],
+    "elite_materials": [
+      "Hollow Root of Life",
+      "Sprout Node of Life",
+      "Coiled Core of Life"
+    ],
+    "common_materials": [
+      "Chimeric Core",
+      "Symbiotic Chimeric Nucleus",
+      "Prime Chimeric Nexus"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "nightweavers_looking_glass",
+    "name": "Nightweaver's Looking Glass",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "material_series": "Artful Device",
+    "domain_name": "Lost Mooncourt",
+    "domain_region": "Nod-Krai",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Artful Device Fragment",
+      "Artful Device Replica",
+      "Artful Device Inheritance",
+      "Artful Device Wish"
+    ],
+    "elite_materials": [
+      "Frostnight's Glimmer",
+      "Frostnight's Glow",
+      "Frostnight's Glory"
+    ],
+    "common_materials": [
+      "Broken Drive Shaft",
+      "Reinforced Drive Shaft",
+      "Precision Drive Shaft"
+    ],
+    "substat": "Elemental Mastery"
+  },
+  {
+    "key": "nocturnes_curtain_call",
+    "name": "Nocturne's Curtain Call",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "material_series": "Far-North Scions",
+    "domain_name": "Lost Mooncourt",
+    "domain_region": "Nod-Krai",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Sundered Glory of the Far-North Scions",
+      "Unyielding Delusion of the Far-North Scions",
+      "Oblation of the Far-North Scions",
+      "Aureate Radiance of the Far-North Scions"
+    ],
+    "elite_materials": [
+      "Fractured Eye of the Deep Shadow",
+      "Aberrant Core of the Deep Shadow",
+      "Hooked Beak of the Deep Shadow"
+    ],
+    "common_materials": [
+      "Tattered Warrant",
+      "Immaculate Warrant",
+      "Frost-Etched Warrant"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "oathsworn_eye",
+    "name": "Oathsworn Eye",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "material_series": "Distant Sea",
+    "domain_name": "Court of Flowing Sand",
+    "domain_region": "Inazuma",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Coral Branch of a Distant Sea",
+      "Jeweled Branch of a Distant Sea",
+      "Jade Branch of a Distant Sea",
+      "Golden Branch of a Distant Sea"
+    ],
+    "elite_materials": [
+      "Concealed Claw",
+      "Concealed Unguis",
+      "Concealed Talon"
+    ],
+    "common_materials": [
+      "Spectral Husk",
+      "Spectral Heart",
+      "Spectral Nucleus"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "peak_patrol_song",
+    "name": "Peak Patrol Song",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "material_series": "Night-Wind's Mystic Consideration",
+    "domain_name": "Ancient Watchtower",
+    "domain_region": "Natlan",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Night-Wind's Mystic Consideration",
+      "Night-Wind's Mystic Premonition",
+      "Night-Wind's Mystic Augury",
+      "Night-Wind's Mystic Revelation"
+    ],
+    "elite_materials": [
+      "Axis of the Secret Source",
+      "Sheath of the Secret Source",
+      "Heart of the Secret Source"
+    ],
+    "common_materials": [
+      "Juvenile Fang",
+      "Seasoned Fang",
+      "Tyrant's Fang"
+    ],
+    "substat": "DEF%"
+  },
+  {
+    "key": "polar_star",
+    "name": "Polar Star",
+    "rarity": 5,
+    "weapon_type": "Bow",
+    "material_series": "Mask",
+    "domain_name": "Court of Flowing Sand",
+    "domain_region": "Inazuma",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Mask of the Wicked Lieutenant",
+      "Mask of the Tiger's Bite",
+      "Mask of the One-Horned",
+      "Mask of the Kijin"
+    ],
+    "elite_materials": [
+      "Concealed Claw",
+      "Concealed Unguis",
+      "Concealed Talon"
+    ],
+    "common_materials": [
+      "Spectral Husk",
+      "Spectral Heart",
+      "Spectral Nucleus"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "portable_power_saw",
+    "name": "Portable Power Saw",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "material_series": "Pristine Sea",
+    "domain_name": "Echoes of the Deep Tides",
+    "domain_region": "Fontaine",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Broken Goblet of the Pristine Sea",
+      "Wine Goblet of the Pristine Sea",
+      "Silver Goblet of the Pristine Sea",
+      "Golden Goblet of the Pristine Sea"
+    ],
+    "elite_materials": [
+      "Rift Core",
+      "Foreign Synapse",
+      "Alien Life Core"
+    ],
+    "common_materials": [
+      "Meshing Gear",
+      "Mechanical Spur Gear",
+      "Artificed Dynamic Gear"
+    ],
+    "substat": "HP%"
+  },
+  {
+    "key": "predator",
+    "name": "Predator",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "material_series": "Narukami",
+    "domain_name": "Court of Flowing Sand",
+    "domain_region": "Inazuma",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Narukami's Wisdom",
+      "Narukami's Joy",
+      "Narukami's Affection",
+      "Narukami's Valor"
+    ],
+    "elite_materials": [
+      "Dismal Prism",
+      "Crystal Prism",
+      "Polarizing Prism"
+    ],
+    "common_materials": [
+      "Firm Arrowhead",
+      "Sharp Arrowhead",
+      "Weathered Arrowhead"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "primordial_jade_cutter",
+    "name": "Primordial Jade Cutter",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "material_series": "Mist Veiled Elixir",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Mist Veiled Lead Elixir",
+      "Mist Veiled Mercury Elixir",
+      "Mist Veiled Gold Elixir",
+      "Mist Veiled Primo Elixir"
+    ],
+    "elite_materials": [
+      "Mist Grass Pollen",
+      "Mist Grass",
+      "Mist Grass Wick"
+    ],
+    "common_materials": [
+      "Treasure Hoarder Insignia",
+      "Silver Raven Insignia",
+      "Golden Raven Insignia"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "primordial_jade_winged_spear",
+    "name": "Primordial Jade Winged-Spear",
+    "rarity": 5,
+    "weapon_type": "Polearm",
+    "material_series": "Guyun",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Luminous Sands from Guyun",
+      "Lustrous Stone from Guyun",
+      "Relic from Guyun",
+      "Divine Body from Guyun"
+    ],
+    "elite_materials": [
+      "Hunter's Sacrificial Knife",
+      "Agent's Sacrificial Knife",
+      "Inspector's Sacrificial Knife"
+    ],
+    "common_materials": [
+      "Recruit's Insignia",
+      "Sergeant's Insignia",
+      "Lieutenant's Insignia"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "prospectors_drill",
+    "name": "Prospector's Drill",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "material_series": "Ancient Chord",
+    "domain_name": "Echoes of the Deep Tides",
+    "domain_region": "Fontaine",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Fragment of an Ancient Chord",
+      "Chapter of an Ancient Chord",
+      "Movement of an Ancient Chord",
+      "Echo of an Ancient Chord"
+    ],
+    "elite_materials": [
+      "Old Operative's Pocket Watch",
+      "Operative's Standard Pocket Watch",
+      "Operative's Constancy"
+    ],
+    "common_materials": [
+      "Meshing Gear",
+      "Mechanical Spur Gear",
+      "Artificed Dynamic Gear"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "prospectors_shovel",
+    "name": "Prospector's Shovel",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "material_series": "Long Night Flint",
+    "domain_name": "Lost Mooncourt",
+    "domain_region": "Nod-Krai",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Ember of Long Night Flint",
+      "Afterglow of Long Night Flint",
+      "Flare of Long Night Flint",
+      "Blaze of Long Night Flint"
+    ],
+    "elite_materials": [
+      "Mistshroud Manifestation",
+      "Mistshroud Plate",
+      "Mistshroud Helmet"
+    ],
+    "common_materials": [
+      "Broken Drive Shaft",
+      "Reinforced Drive Shaft",
+      "Precision Drive Shaft"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "prototype_amber",
+    "name": "Prototype Amber",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "material_series": "Mist Veiled Elixir",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Mist Veiled Lead Elixir",
+      "Mist Veiled Mercury Elixir",
+      "Mist Veiled Gold Elixir",
+      "Mist Veiled Primo Elixir"
+    ],
+    "elite_materials": [
+      "Mist Grass Pollen",
+      "Mist Grass",
+      "Mist Grass Wick"
+    ],
+    "common_materials": [
+      "Firm Arrowhead",
+      "Sharp Arrowhead",
+      "Weathered Arrowhead"
+    ],
+    "substat": "HP%"
+  },
+  {
+    "key": "prototype_archaic",
+    "name": "Prototype Archaic",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "material_series": "Aerosiderite",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Grain of Aerosiderite",
+      "Piece of Aerosiderite",
+      "Bit of Aerosiderite",
+      "Chunk of Aerosiderite"
+    ],
+    "elite_materials": [
+      "Fragile Bone Shard",
+      "Sturdy Bone Shard",
+      "Fossilized Bone Shard"
+    ],
+    "common_materials": [
+      "Damaged Mask",
+      "Stained Mask",
+      "Ominous Mask"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "prototype_crescent",
+    "name": "Prototype Crescent",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "material_series": "Mist Veiled Elixir",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Mist Veiled Lead Elixir",
+      "Mist Veiled Mercury Elixir",
+      "Mist Veiled Gold Elixir",
+      "Mist Veiled Primo Elixir"
+    ],
+    "elite_materials": [
+      "Mist Grass Pollen",
+      "Mist Grass",
+      "Mist Grass Wick"
+    ],
+    "common_materials": [
+      "Treasure Hoarder Insignia",
+      "Silver Raven Insignia",
+      "Golden Raven Insignia"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "prototype_rancour",
+    "name": "Prototype Rancour",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "material_series": "Mist Veiled Elixir",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Mist Veiled Lead Elixir",
+      "Mist Veiled Mercury Elixir",
+      "Mist Veiled Gold Elixir",
+      "Mist Veiled Primo Elixir"
+    ],
+    "elite_materials": [
+      "Mist Grass Pollen",
+      "Mist Grass",
+      "Mist Grass Wick"
+    ],
+    "common_materials": [
+      "Recruit's Insignia",
+      "Sergeant's Insignia",
+      "Lieutenant's Insignia"
+    ],
+    "substat": "Physical DMG Bonus"
+  },
+  {
+    "key": "prototype_starglitter",
+    "name": "Prototype Starglitter",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "material_series": "Aerosiderite",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Grain of Aerosiderite",
+      "Piece of Aerosiderite",
+      "Bit of Aerosiderite",
+      "Chunk of Aerosiderite"
+    ],
+    "elite_materials": [
+      "Fragile Bone Shard",
+      "Sturdy Bone Shard",
+      "Fossilized Bone Shard"
+    ],
+    "common_materials": [
+      "Damaged Mask",
+      "Stained Mask",
+      "Ominous Mask"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "rainbow_serpents_rain_bow",
+    "name": "Rainbow Serpent's Rain Bow",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "material_series": "Night-Wind's Mystic Consideration",
+    "domain_name": "Ancient Watchtower",
+    "domain_region": "Natlan",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Night-Wind's Mystic Consideration",
+      "Night-Wind's Mystic Premonition",
+      "Night-Wind's Mystic Augury",
+      "Night-Wind's Mystic Revelation"
+    ],
+    "elite_materials": [
+      "Refractive Bud",
+      "Bewildering Broadleaf",
+      "Illusory Leafcoil"
+    ],
+    "common_materials": [
+      "Tattered Warrant",
+      "Immaculate Warrant",
+      "Frost-Etched Warrant"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "rainslasher",
+    "name": "Rainslasher",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "material_series": "Mist Veiled Elixir",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Mist Veiled Lead Elixir",
+      "Mist Veiled Mercury Elixir",
+      "Mist Veiled Gold Elixir",
+      "Mist Veiled Primo Elixir"
+    ],
+    "elite_materials": [
+      "Mist Grass Pollen",
+      "Mist Grass",
+      "Mist Grass Wick"
+    ],
+    "common_materials": [
+      "Divining Scroll",
+      "Sealed Scroll",
+      "Forbidden Curse Scroll"
+    ],
+    "substat": "Elemental Mastery"
+  },
+  {
+    "key": "range_gauge",
+    "name": "Range Gauge",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "material_series": "Ancient Chord",
+    "domain_name": "Echoes of the Deep Tides",
+    "domain_region": "Fontaine",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Fragment of an Ancient Chord",
+      "Chapter of an Ancient Chord",
+      "Movement of an Ancient Chord",
+      "Echo of an Ancient Chord"
+    ],
+    "elite_materials": [
+      "Drop of Tainted Water",
+      "Scoop of Tainted Water",
+      "Newborn Tainted Hydro Phantasm"
+    ],
+    "common_materials": [
+      "Transoceanic Pearl",
+      "Transoceanic Chunk",
+      "Xenochromatic Crystal"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "redhorn_stonethresher",
+    "name": "Redhorn Stonethresher",
+    "rarity": 5,
+    "weapon_type": "Claymore",
+    "material_series": "Narukami",
+    "domain_name": "Court of Flowing Sand",
+    "domain_region": "Inazuma",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Narukami's Wisdom",
+      "Narukami's Joy",
+      "Narukami's Affection",
+      "Narukami's Valor"
+    ],
+    "elite_materials": [
+      "Concealed Claw",
+      "Concealed Unguis",
+      "Concealed Talon"
+    ],
+    "common_materials": [
+      "Old Handguard",
+      "Kageuchi Handguard",
+      "Famed Handguard"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "reliquary_of_truth",
+    "name": "Reliquary of Truth",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "material_series": "Oasis Garden",
+    "domain_name": "Tower of Abject Pride",
+    "domain_region": "Sumeru",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Oasis Garden's Reminiscence",
+      "Oasis Garden's Kindness",
+      "Oasis Garden's Mourning",
+      "Oasis Garden's Truth"
+    ],
+    "elite_materials": [
+      "Lightless Bone",
+      "Glowing Remains",
+      "Radiant Exoskeleton"
+    ],
+    "common_materials": [
+      "Fungal Spores",
+      "Luminescent Pollen",
+      "Crystalline Cyst Dust"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "rightful_reward",
+    "name": "Rightful Reward",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "material_series": "Pristine Sea",
+    "domain_name": "Echoes of the Deep Tides",
+    "domain_region": "Fontaine",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Broken Goblet of the Pristine Sea",
+      "Wine Goblet of the Pristine Sea",
+      "Silver Goblet of the Pristine Sea",
+      "Golden Goblet of the Pristine Sea"
+    ],
+    "elite_materials": [
+      "Rift Core",
+      "Foreign Synapse",
+      "Alien Life Core"
+    ],
+    "common_materials": [
+      "Meshing Gear",
+      "Mechanical Spur Gear",
+      "Artificed Dynamic Gear"
+    ],
+    "substat": "HP%"
+  },
+  {
+    "key": "ring_of_yaxche",
+    "name": "Ring of Yaxche",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "material_series": "Delirious Decadence",
+    "domain_name": "Ancient Watchtower",
+    "domain_region": "Natlan",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Delirious Decadence of the Sacred Lord",
+      "Delirious Desolation of the Sacred Lord",
+      "Delirious Demeanor of the Sacred Lord",
+      "Delirious Divinity of the Sacred Lord"
+    ],
+    "elite_materials": [
+      "Shard of a Shattered Will",
+      "Locus of a Clear Will",
+      "Sigil of a Striding Will"
+    ],
+    "common_materials": [
+      "Damaged Mask",
+      "Stained Mask",
+      "Ominous Mask"
+    ],
+    "substat": "HP%"
+  },
+  {
+    "key": "royal_bow",
+    "name": "Royal Bow",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "material_series": "Dandelion Gladiator",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Fetters of the Dandelion Gladiator",
+      "Chains of the Dandelion Gladiator",
+      "Shackles of the Dandelion Gladiator",
+      "Dream of the Dandelion Gladiator"
+    ],
+    "elite_materials": [
+      "Chaos Device",
+      "Chaos Circuit",
+      "Chaos Core"
+    ],
+    "common_materials": [
+      "Divining Scroll",
+      "Sealed Scroll",
+      "Forbidden Curse Scroll"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "royal_greatsword",
+    "name": "Royal Greatsword",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "material_series": "Dandelion Gladiator",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Fetters of the Dandelion Gladiator",
+      "Chains of the Dandelion Gladiator",
+      "Shackles of the Dandelion Gladiator",
+      "Dream of the Dandelion Gladiator"
+    ],
+    "elite_materials": [
+      "Chaos Device",
+      "Chaos Circuit",
+      "Chaos Core"
+    ],
+    "common_materials": [
+      "Slime Condensate",
+      "Slime Secretions",
+      "Slime Concentrate"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "royal_grimoire",
+    "name": "Royal Grimoire",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "material_series": "Decarabian",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Tile of Decarabian's Tower",
+      "Debris of Decarabian's City",
+      "Fragment of Decarabian's Epic",
+      "Scattered Piece of Decarabian's Dream"
+    ],
+    "elite_materials": [
+      "Heavy Horn",
+      "Black Bronze Horn",
+      "Black Crystal Horn"
+    ],
+    "common_materials": [
+      "Recruit's Insignia",
+      "Sergeant's Insignia",
+      "Lieutenant's Insignia"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "royal_longsword",
+    "name": "Royal Longsword",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "material_series": "Decarabian",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Tile of Decarabian's Tower",
+      "Debris of Decarabian's City",
+      "Fragment of Decarabian's Epic",
+      "Scattered Piece of Decarabian's Dream"
+    ],
+    "elite_materials": [
+      "Heavy Horn",
+      "Black Bronze Horn",
+      "Black Crystal Horn"
+    ],
+    "common_materials": [
+      "Damaged Mask",
+      "Stained Mask",
+      "Ominous Mask"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "royal_spear",
+    "name": "Royal Spear",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "material_series": "Mist Veiled Elixir",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Mist Veiled Lead Elixir",
+      "Mist Veiled Mercury Elixir",
+      "Mist Veiled Gold Elixir",
+      "Mist Veiled Primo Elixir"
+    ],
+    "elite_materials": [
+      "Mist Grass Pollen",
+      "Mist Grass",
+      "Mist Grass Wick"
+    ],
+    "common_materials": [
+      "Recruit's Insignia",
+      "Sergeant's Insignia",
+      "Lieutenant's Insignia"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "rust",
+    "name": "Rust",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "material_series": "Guyun",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Luminous Sands from Guyun",
+      "Lustrous Stone from Guyun",
+      "Relic from Guyun",
+      "Divine Body from Guyun"
+    ],
+    "elite_materials": [
+      "Hunter's Sacrificial Knife",
+      "Agent's Sacrificial Knife",
+      "Inspector's Sacrificial Knife"
+    ],
+    "common_materials": [
+      "Damaged Mask",
+      "Stained Mask",
+      "Ominous Mask"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "sacrificers_staff",
+    "name": "Sacrificer's Staff",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "material_series": "Long Night Flint",
+    "domain_name": "Lost Mooncourt",
+    "domain_region": "Nod-Krai",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Ember of Long Night Flint",
+      "Afterglow of Long Night Flint",
+      "Flare of Long Night Flint",
+      "Blaze of Long Night Flint"
+    ],
+    "elite_materials": [
+      "Mistshroud Manifestation",
+      "Mistshroud Plate",
+      "Mistshroud Helmet"
+    ],
+    "common_materials": [
+      "Broken Drive Shaft",
+      "Reinforced Drive Shaft",
+      "Precision Drive Shaft"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "sacrificial_bow",
+    "name": "Sacrificial Bow",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "material_series": "Boreal Wolf",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Boreal Wolf's Milk Tooth",
+      "Boreal Wolf's Cracked Tooth",
+      "Boreal Wolf's Broken Fang",
+      "Boreal Wolf's Nostalgia"
+    ],
+    "elite_materials": [
+      "Dead Ley Line Branch",
+      "Dead Ley Line Leaves",
+      "Ley Line Sprout"
+    ],
+    "common_materials": [
+      "Slime Condensate",
+      "Slime Secretions",
+      "Slime Concentrate"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "sacrificial_fragments",
+    "name": "Sacrificial Fragments",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "material_series": "Dandelion Gladiator",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Fetters of the Dandelion Gladiator",
+      "Chains of the Dandelion Gladiator",
+      "Shackles of the Dandelion Gladiator",
+      "Dream of the Dandelion Gladiator"
+    ],
+    "elite_materials": [
+      "Chaos Device",
+      "Chaos Circuit",
+      "Chaos Core"
+    ],
+    "common_materials": [
+      "Treasure Hoarder Insignia",
+      "Silver Raven Insignia",
+      "Golden Raven Insignia"
+    ],
+    "substat": "Elemental Mastery"
+  },
+  {
+    "key": "sacrificial_greatsword",
+    "name": "Sacrificial Greatsword",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "material_series": "Boreal Wolf",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Boreal Wolf's Milk Tooth",
+      "Boreal Wolf's Cracked Tooth",
+      "Boreal Wolf's Broken Fang",
+      "Boreal Wolf's Nostalgia"
+    ],
+    "elite_materials": [
+      "Dead Ley Line Branch",
+      "Dead Ley Line Leaves",
+      "Ley Line Sprout"
+    ],
+    "common_materials": [
+      "Firm Arrowhead",
+      "Sharp Arrowhead",
+      "Weathered Arrowhead"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "sacrificial_jade",
+    "name": "Sacrificial Jade",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "material_series": "Guyun",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Luminous Sands from Guyun",
+      "Lustrous Stone from Guyun",
+      "Relic from Guyun",
+      "Divine Body from Guyun"
+    ],
+    "elite_materials": [
+      "Mist Grass Pollen",
+      "Mist Grass",
+      "Mist Grass Wick"
+    ],
+    "common_materials": [
+      "Divining Scroll",
+      "Sealed Scroll",
+      "Forbidden Curse Scroll"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "sacrificial_sword",
+    "name": "Sacrificial Sword",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "material_series": "Dandelion Gladiator",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Fetters of the Dandelion Gladiator",
+      "Chains of the Dandelion Gladiator",
+      "Shackles of the Dandelion Gladiator",
+      "Dream of the Dandelion Gladiator"
+    ],
+    "elite_materials": [
+      "Chaos Device",
+      "Chaos Circuit",
+      "Chaos Core"
+    ],
+    "common_materials": [
+      "Divining Scroll",
+      "Sealed Scroll",
+      "Forbidden Curse Scroll"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "sapwood_blade",
+    "name": "Sapwood Blade",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "material_series": "Forest Dew",
+    "domain_name": "Tower of Abject Pride",
+    "domain_region": "Sumeru",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Copper Talisman of the Forest Dew",
+      "Iron Talisman of the Forest Dew",
+      "Silver Talisman of the Forest Dew",
+      "Golden Talisman of the Forest Dew"
+    ],
+    "elite_materials": [
+      "Chaos Storage",
+      "Chaos Module",
+      "Chaos Bolt"
+    ],
+    "common_materials": [
+      "Faded Red Satin",
+      "Trimmed Red Silk",
+      "Rich Red Brocade"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "scion_of_the_blazing_sun",
+    "name": "Scion of the Blazing Sun",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "material_series": "Scorching Might",
+    "domain_name": "Tower of Abject Pride",
+    "domain_region": "Sumeru",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Echo of Scorching Might",
+      "Remnant Glow of Scorching Might",
+      "Dream of Scorching Might",
+      "Olden Days of Scorching Might"
+    ],
+    "elite_materials": [
+      "A Flower Yet to Bloom",
+      "Treasured Flower",
+      "Wanderer's Blooming Flower"
+    ],
+    "common_materials": [
+      "Fungal Spores",
+      "Luminescent Pollen",
+      "Crystalline Cyst Dust"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "sequence_of_solitude",
+    "name": "Sequence of Solitude",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "material_series": "Ancient Chord",
+    "domain_name": "Echoes of the Deep Tides",
+    "domain_region": "Fontaine",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Fragment of an Ancient Chord",
+      "Chapter of an Ancient Chord",
+      "Movement of an Ancient Chord",
+      "Echo of an Ancient Chord"
+    ],
+    "elite_materials": [
+      "Cold-Cracked Shellshard",
+      "Warm Back-Shell",
+      "Blazing Prismshell"
+    ],
+    "common_materials": [
+      "Meshing Gear",
+      "Mechanical Spur Gear",
+      "Artificed Dynamic Gear"
+    ],
+    "substat": "HP%"
+  },
+  {
+    "key": "serenitys_call",
+    "name": "Serenity's Call",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "material_series": "Artful Device",
+    "domain_name": "Lost Mooncourt",
+    "domain_region": "Nod-Krai",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Artful Device Fragment",
+      "Artful Device Replica",
+      "Artful Device Inheritance",
+      "Artful Device Wish"
+    ],
+    "elite_materials": [
+      "Frostnight's Glimmer",
+      "Frostnight's Glow",
+      "Frostnight's Glory"
+    ],
+    "common_materials": [
+      "Tattered Warrant",
+      "Immaculate Warrant",
+      "Frost-Etched Warrant"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "serpent_spine",
+    "name": "Serpent Spine",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "material_series": "Aerosiderite",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Grain of Aerosiderite",
+      "Piece of Aerosiderite",
+      "Bit of Aerosiderite",
+      "Chunk of Aerosiderite"
+    ],
+    "elite_materials": [
+      "Fragile Bone Shard",
+      "Sturdy Bone Shard",
+      "Fossilized Bone Shard"
+    ],
+    "common_materials": [
+      "Whopperflower Nectar",
+      "Shimmering Nectar",
+      "Energy Nectar"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "silver_light",
+    "name": "Silver Light",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "material_series": "Aerosiderite",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Grain of Aerosiderite",
+      "Piece of Aerosiderite",
+      "Bit of Aerosiderite",
+      "Chunk of Aerosiderite"
+    ],
+    "elite_materials": [
+      "Fragile Bone Shard",
+      "Sturdy Bone Shard",
+      "Fossilized Bone Shard"
+    ],
+    "common_materials": [
+      "Recruit's Insignia",
+      "Sergeant's Insignia",
+      "Lieutenant's Insignia"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "silvershower_heartstrings",
+    "name": "Silvershower Heartstrings",
+    "rarity": 5,
+    "weapon_type": "Bow",
+    "material_series": "Pure Sacred Dewdrop",
+    "domain_name": "Echoes of the Deep Tides",
+    "domain_region": "Fontaine",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Dross of Pure Sacred Dewdrop",
+      "Sublimation of Pure Sacred Dewdrop",
+      "Spring of Pure Sacred Dewdrop",
+      "Essence of Pure Sacred Dewdrop"
+    ],
+    "elite_materials": [
+      "Feathery Fin",
+      "Lunar Fin",
+      "Chasmlight Fin"
+    ],
+    "common_materials": [
+      "Transoceanic Pearl",
+      "Transoceanic Chunk",
+      "Xenochromatic Crystal"
+    ],
+    "substat": "HP%"
+  },
+  {
+    "key": "skyward_atlas",
+    "name": "Skyward Atlas",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "material_series": "Boreal Wolf",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Boreal Wolf's Milk Tooth",
+      "Boreal Wolf's Cracked Tooth",
+      "Boreal Wolf's Broken Fang",
+      "Boreal Wolf's Nostalgia"
+    ],
+    "elite_materials": [
+      "Dead Ley Line Branch",
+      "Dead Ley Line Leaves",
+      "Ley Line Sprout"
+    ],
+    "common_materials": [
+      "Firm Arrowhead",
+      "Sharp Arrowhead",
+      "Weathered Arrowhead"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "skyward_blade",
+    "name": "Skyward Blade",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "material_series": "Boreal Wolf",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Boreal Wolf's Milk Tooth",
+      "Boreal Wolf's Cracked Tooth",
+      "Boreal Wolf's Broken Fang",
+      "Boreal Wolf's Nostalgia"
+    ],
+    "elite_materials": [
+      "Dead Ley Line Branch",
+      "Dead Ley Line Leaves",
+      "Ley Line Sprout"
+    ],
+    "common_materials": [
+      "Slime Condensate",
+      "Slime Secretions",
+      "Slime Concentrate"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "skyward_harp",
+    "name": "Skyward Harp",
+    "rarity": 5,
+    "weapon_type": "Bow",
+    "material_series": "Boreal Wolf",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Boreal Wolf's Milk Tooth",
+      "Boreal Wolf's Cracked Tooth",
+      "Boreal Wolf's Broken Fang",
+      "Boreal Wolf's Nostalgia"
+    ],
+    "elite_materials": [
+      "Dead Ley Line Branch",
+      "Dead Ley Line Leaves",
+      "Ley Line Sprout"
+    ],
+    "common_materials": [
+      "Firm Arrowhead",
+      "Sharp Arrowhead",
+      "Weathered Arrowhead"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "skyward_pride",
+    "name": "Skyward Pride",
+    "rarity": 5,
+    "weapon_type": "Claymore",
+    "material_series": "Boreal Wolf",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Boreal Wolf's Milk Tooth",
+      "Boreal Wolf's Cracked Tooth",
+      "Boreal Wolf's Broken Fang",
+      "Boreal Wolf's Nostalgia"
+    ],
+    "elite_materials": [
+      "Dead Ley Line Branch",
+      "Dead Ley Line Leaves",
+      "Ley Line Sprout"
+    ],
+    "common_materials": [
+      "Slime Condensate",
+      "Slime Secretions",
+      "Slime Concentrate"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "skyward_spine",
+    "name": "Skyward Spine",
+    "rarity": 5,
+    "weapon_type": "Polearm",
+    "material_series": "Dandelion Gladiator",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Fetters of the Dandelion Gladiator",
+      "Chains of the Dandelion Gladiator",
+      "Shackles of the Dandelion Gladiator",
+      "Dream of the Dandelion Gladiator"
+    ],
+    "elite_materials": [
+      "Chaos Device",
+      "Chaos Circuit",
+      "Chaos Core"
+    ],
+    "common_materials": [
+      "Divining Scroll",
+      "Sealed Scroll",
+      "Forbidden Curse Scroll"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "snare_hook",
+    "name": "Snare Hook",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "material_series": "Long Night Flint",
+    "domain_name": "Lost Mooncourt",
+    "domain_region": "Nod-Krai",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Ember of Long Night Flint",
+      "Afterglow of Long Night Flint",
+      "Flare of Long Night Flint",
+      "Blaze of Long Night Flint"
+    ],
+    "elite_materials": [
+      "Mistshroud Manifestation",
+      "Mistshroud Plate",
+      "Mistshroud Helmet"
+    ],
+    "common_materials": [
+      "Firm Arrowhead",
+      "Sharp Arrowhead",
+      "Weathered Arrowhead"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "snow_tombed_starsilver",
+    "name": "Snow-Tombed Starsilver",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "material_series": "Decarabian",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Tile of Decarabian's Tower",
+      "Debris of Decarabian's City",
+      "Fragment of Decarabian's Epic",
+      "Scattered Piece of Decarabian's Dream"
+    ],
+    "elite_materials": [
+      "Heavy Horn",
+      "Black Bronze Horn",
+      "Black Crystal Horn"
+    ],
+    "common_materials": [
+      "Slime Condensate",
+      "Slime Secretions",
+      "Slime Concentrate"
+    ],
+    "substat": "Physical DMG Bonus"
+  },
+  {
+    "key": "solar_pearl",
+    "name": "Solar Pearl",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "material_series": "Guyun",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Luminous Sands from Guyun",
+      "Lustrous Stone from Guyun",
+      "Relic from Guyun",
+      "Divine Body from Guyun"
+    ],
+    "elite_materials": [
+      "Hunter's Sacrificial Knife",
+      "Agent's Sacrificial Knife",
+      "Inspector's Sacrificial Knife"
+    ],
+    "common_materials": [
+      "Whopperflower Nectar",
+      "Shimmering Nectar",
+      "Energy Nectar"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "song_of_broken_pines",
+    "name": "Song of Broken Pines",
+    "rarity": 5,
+    "weapon_type": "Claymore",
+    "material_series": "Decarabian",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Tile of Decarabian's Tower",
+      "Debris of Decarabian's City",
+      "Fragment of Decarabian's Epic",
+      "Scattered Piece of Decarabian's Dream"
+    ],
+    "elite_materials": [
+      "Heavy Horn",
+      "Black Bronze Horn",
+      "Black Crystal Horn"
+    ],
+    "common_materials": [
+      "Damaged Mask",
+      "Stained Mask",
+      "Ominous Mask"
+    ],
+    "substat": "Physical DMG Bonus"
+  },
+  {
+    "key": "song_of_stillness",
+    "name": "Song of Stillness",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "material_series": "Ancient Chord",
+    "domain_name": "Echoes of the Deep Tides",
+    "domain_region": "Fontaine",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Fragment of an Ancient Chord",
+      "Chapter of an Ancient Chord",
+      "Movement of an Ancient Chord",
+      "Echo of an Ancient Chord"
+    ],
+    "elite_materials": [
+      "Drop of Tainted Water",
+      "Scoop of Tainted Water",
+      "Newborn Tainted Hydro Phantasm"
+    ],
+    "common_materials": [
+      "Firm Arrowhead",
+      "Sharp Arrowhead",
+      "Weathered Arrowhead"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "song_of_the_vigil",
+    "name": "Song of the Vigil",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "material_series": "The Frost Emperor",
+    "domain_name": "Scars of Cursed Obsession",
+    "domain_region": "Snezhnaya",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "The Frost Emperor's Revival",
+      "The Frost Emperor's Ceremony",
+      "The Frost Emperor's Lament",
+      "The Frost Emperor's Farewell"
+    ],
+    "elite_materials": [
+      "Hollow Root of Life",
+      "Sprout Node of Life",
+      "Coiled Core of Life"
+    ],
+    "common_materials": [
+      "Ethereal Glimmershard",
+      "Ethereal Crystal",
+      "Ethereal Crystalscale Stone"
+    ],
+    "substat": "Elemental Mastery"
+  },
+  {
+    "key": "splendor_of_tranquil_waters",
+    "name": "Splendor of Tranquil Waters",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "material_series": "Pure Sacred Dewdrop",
+    "domain_name": "Echoes of the Deep Tides",
+    "domain_region": "Fontaine",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Dross of Pure Sacred Dewdrop",
+      "Sublimation of Pure Sacred Dewdrop",
+      "Spring of Pure Sacred Dewdrop",
+      "Essence of Pure Sacred Dewdrop"
+    ],
+    "elite_materials": [
+      "Drop of Tainted Water",
+      "Scoop of Tainted Water",
+      "Newborn Tainted Hydro Phantasm"
+    ],
+    "common_materials": [
+      "Transoceanic Pearl",
+      "Transoceanic Chunk",
+      "Xenochromatic Crystal"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "staff_of_homa",
+    "name": "Staff of Homa",
+    "rarity": 5,
+    "weapon_type": "Polearm",
+    "material_series": "Aerosiderite",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Grain of Aerosiderite",
+      "Piece of Aerosiderite",
+      "Bit of Aerosiderite",
+      "Chunk of Aerosiderite"
+    ],
+    "elite_materials": [
+      "Dead Ley Line Branch",
+      "Dead Ley Line Leaves",
+      "Ley Line Sprout"
+    ],
+    "common_materials": [
+      "Slime Condensate",
+      "Slime Secretions",
+      "Slime Concentrate"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "staff_of_the_scarlet_sands",
+    "name": "Staff of the Scarlet Sands",
+    "rarity": 5,
+    "weapon_type": "Polearm",
+    "material_series": "Oasis Garden",
+    "domain_name": "Tower of Abject Pride",
+    "domain_region": "Sumeru",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Oasis Garden's Reminiscence",
+      "Oasis Garden's Kindness",
+      "Oasis Garden's Mourning",
+      "Oasis Garden's Truth"
+    ],
+    "elite_materials": [
+      "Chaos Storage",
+      "Chaos Module",
+      "Chaos Bolt"
+    ],
+    "common_materials": [
+      "Fungal Spores",
+      "Luminescent Pollen",
+      "Crystalline Cyst Dust"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "starcallers_watch",
+    "name": "Starcaller's Watch",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "material_series": "Delirious Decadence",
+    "domain_name": "Ancient Watchtower",
+    "domain_region": "Natlan",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Delirious Decadence of the Sacred Lord",
+      "Delirious Desolation of the Sacred Lord",
+      "Delirious Demeanor of the Sacred Lord",
+      "Delirious Divinity of the Sacred Lord"
+    ],
+    "elite_materials": [
+      "Shard of a Shattered Will",
+      "Locus of a Clear Will",
+      "Sigil of a Striding Will"
+    ],
+    "common_materials": [
+      "Sentry's Wooden Whistle",
+      "Warrior's Metal Whistle",
+      "Saurian-Crowned Warrior's Golden Whistle"
+    ],
+    "substat": "Elemental Mastery"
+  },
+  {
+    "key": "starsealed_edict",
+    "name": "Starsealed Edict",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "material_series": "The Frost Emperor",
+    "domain_name": "Scars of Cursed Obsession",
+    "domain_region": "Snezhnaya",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "The Frost Emperor's Revival",
+      "The Frost Emperor's Ceremony",
+      "The Frost Emperor's Lament",
+      "The Frost Emperor's Farewell"
+    ],
+    "elite_materials": [
+      "Snowborn Heartshard",
+      "Snowborn Mirrorheart",
+      "Snowborn Heart of Ignorance"
+    ],
+    "common_materials": [
+      "Ethereal Glimmershard",
+      "Ethereal Crystal",
+      "Ethereal Crystalscale Stone"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "sturdy_bone",
+    "name": "Sturdy Bone",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "material_series": "Blazing Sacrificial Heart",
+    "domain_name": "Ancient Watchtower",
+    "domain_region": "Natlan",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Blazing Sacrificial Heart's Terror",
+      "Blazing Sacrificial Heart's Hesitance",
+      "Blazing Sacrificial Heart's Resolve",
+      "Blazing Sacrificial Heart's Splendor"
+    ],
+    "elite_materials": [
+      "Shard of a Shattered Will",
+      "Locus of a Clear Will",
+      "Sigil of a Striding Will"
+    ],
+    "common_materials": [
+      "Sentry's Wooden Whistle",
+      "Warrior's Metal Whistle",
+      "Saurian-Crowned Warrior's Golden Whistle"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "summit_shaper",
+    "name": "Summit Shaper",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "material_series": "Guyun",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Luminous Sands from Guyun",
+      "Lustrous Stone from Guyun",
+      "Relic from Guyun",
+      "Divine Body from Guyun"
+    ],
+    "elite_materials": [
+      "Hunter's Sacrificial Knife",
+      "Agent's Sacrificial Knife",
+      "Inspector's Sacrificial Knife"
+    ],
+    "common_materials": [
+      "Damaged Mask",
+      "Stained Mask",
+      "Ominous Mask"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "sunny_morning_sleep_in",
+    "name": "Sunny Morning Sleep-In",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "material_series": "Narukami",
+    "domain_name": "Court of Flowing Sand",
+    "domain_region": "Inazuma",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Narukami's Wisdom",
+      "Narukami's Joy",
+      "Narukami's Affection",
+      "Narukami's Valor"
+    ],
+    "elite_materials": [
+      "Ignited Stone",
+      "Ignited Seed of Life",
+      "Ignited Seeing Eye"
+    ],
+    "common_materials": [
+      "Spectral Husk",
+      "Spectral Heart",
+      "Spectral Nucleus"
+    ],
+    "substat": "Elemental Mastery"
+  },
+  {
+    "key": "surfs_up",
+    "name": "Surf's Up",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "material_series": "Blazing Sacrificial Heart",
+    "domain_name": "Ancient Watchtower",
+    "domain_region": "Natlan",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Blazing Sacrificial Heart's Terror",
+      "Blazing Sacrificial Heart's Hesitance",
+      "Blazing Sacrificial Heart's Resolve",
+      "Blazing Sacrificial Heart's Splendor"
+    ],
+    "elite_materials": [
+      "Shard of a Shattered Will",
+      "Locus of a Clear Will",
+      "Sigil of a Striding Will"
+    ],
+    "common_materials": [
+      "Juvenile Fang",
+      "Seasoned Fang",
+      "Tyrant's Fang"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "sword_of_descension",
+    "name": "Sword of Descension",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "material_series": "Boreal Wolf",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Boreal Wolf's Milk Tooth",
+      "Boreal Wolf's Cracked Tooth",
+      "Boreal Wolf's Broken Fang",
+      "Boreal Wolf's Nostalgia"
+    ],
+    "elite_materials": [
+      "Dead Ley Line Branch",
+      "Dead Ley Line Leaves",
+      "Ley Line Sprout"
+    ],
+    "common_materials": [
+      "Treasure Hoarder Insignia",
+      "Silver Raven Insignia",
+      "Golden Raven Insignia"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "sword_of_narzissenkreuz",
+    "name": "Sword of Narzissenkreuz",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "material_series": "Ancient Chord",
+    "domain_name": "Echoes of the Deep Tides",
+    "domain_region": "Fontaine",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Fragment of an Ancient Chord",
+      "Chapter of an Ancient Chord",
+      "Movement of an Ancient Chord",
+      "Echo of an Ancient Chord"
+    ],
+    "elite_materials": [
+      "Old Operative's Pocket Watch",
+      "Operative's Standard Pocket Watch",
+      "Operative's Constancy"
+    ],
+    "common_materials": [
+      "Transoceanic Pearl",
+      "Transoceanic Chunk",
+      "Xenochromatic Crystal"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "symphonist_of_scents",
+    "name": "Symphonist of Scents",
+    "rarity": 5,
+    "weapon_type": "Polearm",
+    "material_series": "Pure Sacred Dewdrop",
+    "domain_name": "Echoes of the Deep Tides",
+    "domain_region": "Fontaine",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Dross of Pure Sacred Dewdrop",
+      "Sublimation of Pure Sacred Dewdrop",
+      "Spring of Pure Sacred Dewdrop",
+      "Essence of Pure Sacred Dewdrop"
+    ],
+    "elite_materials": [
+      "Drop of Tainted Water",
+      "Scoop of Tainted Water",
+      "Newborn Tainted Hydro Phantasm"
+    ],
+    "common_materials": [
+      "Transoceanic Pearl",
+      "Transoceanic Chunk",
+      "Xenochromatic Crystal"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "talking_stick",
+    "name": "Talking Stick",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "material_series": "Oasis Garden",
+    "domain_name": "Tower of Abject Pride",
+    "domain_region": "Sumeru",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Oasis Garden's Reminiscence",
+      "Oasis Garden's Kindness",
+      "Oasis Garden's Mourning",
+      "Oasis Garden's Truth"
+    ],
+    "elite_materials": [
+      "Desiccated Shell",
+      "Sturdy Shell",
+      "Marked Shell"
+    ],
+    "common_materials": [
+      "Slime Condensate",
+      "Slime Secretions",
+      "Slime Concentrate"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "tamayuratei_no_ohanashi",
+    "name": "Tamayuratei no Ohanashi",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "material_series": "Mask",
+    "domain_name": "Court of Flowing Sand",
+    "domain_region": "Inazuma",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Mask of the Wicked Lieutenant",
+      "Mask of the Tiger's Bite",
+      "Mask of the One-Horned",
+      "Mask of the Kijin"
+    ],
+    "elite_materials": [
+      "Refractive Bud",
+      "Bewildering Broadleaf",
+      "Illusory Leafcoil"
+    ],
+    "common_materials": [
+      "Old Handguard",
+      "Kageuchi Handguard",
+      "Famed Handguard"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "the_alley_flash",
+    "name": "The Alley Flash",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "material_series": "Decarabian",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Tile of Decarabian's Tower",
+      "Debris of Decarabian's City",
+      "Fragment of Decarabian's Epic",
+      "Scattered Piece of Decarabian's Dream"
+    ],
+    "elite_materials": [
+      "Heavy Horn",
+      "Black Bronze Horn",
+      "Black Crystal Horn"
+    ],
+    "common_materials": [
+      "Divining Scroll",
+      "Sealed Scroll",
+      "Forbidden Curse Scroll"
+    ],
+    "substat": "Elemental Mastery"
+  },
+  {
+    "key": "the_bell",
+    "name": "The Bell",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "material_series": "Decarabian",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Tile of Decarabian's Tower",
+      "Debris of Decarabian's City",
+      "Fragment of Decarabian's Epic",
+      "Scattered Piece of Decarabian's Dream"
+    ],
+    "elite_materials": [
+      "Heavy Horn",
+      "Black Bronze Horn",
+      "Black Crystal Horn"
+    ],
+    "common_materials": [
+      "Whopperflower Nectar",
+      "Shimmering Nectar",
+      "Energy Nectar"
+    ],
+    "substat": "HP%"
+  },
+  {
+    "key": "the_black_sword",
+    "name": "The Black Sword",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "material_series": "Boreal Wolf",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Boreal Wolf's Milk Tooth",
+      "Boreal Wolf's Cracked Tooth",
+      "Boreal Wolf's Broken Fang",
+      "Boreal Wolf's Nostalgia"
+    ],
+    "elite_materials": [
+      "Dead Ley Line Branch",
+      "Dead Ley Line Leaves",
+      "Ley Line Sprout"
+    ],
+    "common_materials": [
+      "Slime Condensate",
+      "Slime Secretions",
+      "Slime Concentrate"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "the_catch",
+    "name": "The Catch",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "material_series": "Mask",
+    "domain_name": "Court of Flowing Sand",
+    "domain_region": "Inazuma",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Mask of the Wicked Lieutenant",
+      "Mask of the Tiger's Bite",
+      "Mask of the One-Horned",
+      "Mask of the Kijin"
+    ],
+    "elite_materials": [
+      "Chaos Gear",
+      "Chaos Axis",
+      "Chaos Oculus"
+    ],
+    "common_materials": [
+      "Spectral Husk",
+      "Spectral Heart",
+      "Spectral Nucleus"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "the_daybreak_chronicles",
+    "name": "The Daybreak Chronicles",
+    "rarity": 5,
+    "weapon_type": "Bow",
+    "material_series": "Dandelion Gladiator",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Fetters of the Dandelion Gladiator",
+      "Chains of the Dandelion Gladiator",
+      "Shackles of the Dandelion Gladiator",
+      "Dream of the Dandelion Gladiator"
+    ],
+    "elite_materials": [
+      "Heavy Horn",
+      "Black Bronze Horn",
+      "Black Crystal Horn"
+    ],
+    "common_materials": [
+      "Treasure Hoarder Insignia",
+      "Silver Raven Insignia",
+      "Golden Raven Insignia"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "the_dockhands_assistant",
+    "name": "The Dockhand's Assistant",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "material_series": "Pure Sacred Dewdrop",
+    "domain_name": "Echoes of the Deep Tides",
+    "domain_region": "Fontaine",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Dross of Pure Sacred Dewdrop",
+      "Sublimation of Pure Sacred Dewdrop",
+      "Spring of Pure Sacred Dewdrop",
+      "Essence of Pure Sacred Dewdrop"
+    ],
+    "elite_materials": [
+      "Old Operative's Pocket Watch",
+      "Operative's Standard Pocket Watch",
+      "Operative's Constancy"
+    ],
+    "common_materials": [
+      "Transoceanic Pearl",
+      "Transoceanic Chunk",
+      "Xenochromatic Crystal"
+    ],
+    "substat": "HP%"
+  },
+  {
+    "key": "the_first_great_magic",
+    "name": "The First Great Magic",
+    "rarity": 5,
+    "weapon_type": "Bow",
+    "material_series": "Ancient Chord",
+    "domain_name": "Echoes of the Deep Tides",
+    "domain_region": "Fontaine",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Fragment of an Ancient Chord",
+      "Chapter of an Ancient Chord",
+      "Movement of an Ancient Chord",
+      "Echo of an Ancient Chord"
+    ],
+    "elite_materials": [
+      "Drop of Tainted Water",
+      "Scoop of Tainted Water",
+      "Newborn Tainted Hydro Phantasm"
+    ],
+    "common_materials": [
+      "Transoceanic Pearl",
+      "Transoceanic Chunk",
+      "Xenochromatic Crystal"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "the_flute",
+    "name": "The Flute",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "material_series": "Boreal Wolf",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Boreal Wolf's Milk Tooth",
+      "Boreal Wolf's Cracked Tooth",
+      "Boreal Wolf's Broken Fang",
+      "Boreal Wolf's Nostalgia"
+    ],
+    "elite_materials": [
+      "Dead Ley Line Branch",
+      "Dead Ley Line Leaves",
+      "Ley Line Sprout"
+    ],
+    "common_materials": [
+      "Slime Condensate",
+      "Slime Secretions",
+      "Slime Concentrate"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "the_stringless",
+    "name": "The Stringless",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "material_series": "Decarabian",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Tile of Decarabian's Tower",
+      "Debris of Decarabian's City",
+      "Fragment of Decarabian's Epic",
+      "Scattered Piece of Decarabian's Dream"
+    ],
+    "elite_materials": [
+      "Heavy Horn",
+      "Black Bronze Horn",
+      "Black Crystal Horn"
+    ],
+    "common_materials": [
+      "Firm Arrowhead",
+      "Sharp Arrowhead",
+      "Weathered Arrowhead"
+    ],
+    "substat": "Elemental Mastery"
+  },
+  {
+    "key": "the_unforged",
+    "name": "The Unforged",
+    "rarity": 5,
+    "weapon_type": "Claymore",
+    "material_series": "Mist Veiled Elixir",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Mist Veiled Lead Elixir",
+      "Mist Veiled Mercury Elixir",
+      "Mist Veiled Gold Elixir",
+      "Mist Veiled Primo Elixir"
+    ],
+    "elite_materials": [
+      "Mist Grass Pollen",
+      "Mist Grass",
+      "Mist Grass Wick"
+    ],
+    "common_materials": [
+      "Treasure Hoarder Insignia",
+      "Silver Raven Insignia",
+      "Golden Raven Insignia"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "the_viridescent_hunt",
+    "name": "The Viridescent Hunt",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "material_series": "Decarabian",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Tile of Decarabian's Tower",
+      "Debris of Decarabian's City",
+      "Fragment of Decarabian's Epic",
+      "Scattered Piece of Decarabian's Dream"
+    ],
+    "elite_materials": [
+      "Heavy Horn",
+      "Black Bronze Horn",
+      "Black Crystal Horn"
+    ],
+    "common_materials": [
+      "Firm Arrowhead",
+      "Sharp Arrowhead",
+      "Weathered Arrowhead"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "the_widsith",
+    "name": "The Widsith",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "material_series": "Boreal Wolf",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Boreal Wolf's Milk Tooth",
+      "Boreal Wolf's Cracked Tooth",
+      "Boreal Wolf's Broken Fang",
+      "Boreal Wolf's Nostalgia"
+    ],
+    "elite_materials": [
+      "Dead Ley Line Branch",
+      "Dead Ley Line Leaves",
+      "Ley Line Sprout"
+    ],
+    "common_materials": [
+      "Damaged Mask",
+      "Stained Mask",
+      "Ominous Mask"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "thundering_pulse",
+    "name": "Thundering Pulse",
+    "rarity": 5,
+    "weapon_type": "Bow",
+    "material_series": "Narukami",
+    "domain_name": "Court of Flowing Sand",
+    "domain_region": "Inazuma",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Narukami's Wisdom",
+      "Narukami's Joy",
+      "Narukami's Affection",
+      "Narukami's Valor"
+    ],
+    "elite_materials": [
+      "Dismal Prism",
+      "Crystal Prism",
+      "Polarizing Prism"
+    ],
+    "common_materials": [
+      "Firm Arrowhead",
+      "Sharp Arrowhead",
+      "Weathered Arrowhead"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "tidal_shadow",
+    "name": "Tidal Shadow",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "material_series": "Pristine Sea",
+    "domain_name": "Echoes of the Deep Tides",
+    "domain_region": "Fontaine",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Broken Goblet of the Pristine Sea",
+      "Wine Goblet of the Pristine Sea",
+      "Silver Goblet of the Pristine Sea",
+      "Golden Goblet of the Pristine Sea"
+    ],
+    "elite_materials": [
+      "Rift Core",
+      "Foreign Synapse",
+      "Alien Life Core"
+    ],
+    "common_materials": [
+      "Meshing Gear",
+      "Mechanical Spur Gear",
+      "Artificed Dynamic Gear"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "tome_of_the_eternal_flow",
+    "name": "Tome of the Eternal Flow",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "material_series": "Pure Sacred Dewdrop",
+    "domain_name": "Echoes of the Deep Tides",
+    "domain_region": "Fontaine",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Dross of Pure Sacred Dewdrop",
+      "Sublimation of Pure Sacred Dewdrop",
+      "Spring of Pure Sacred Dewdrop",
+      "Essence of Pure Sacred Dewdrop"
+    ],
+    "elite_materials": [
+      "Rift Core",
+      "Foreign Synapse",
+      "Alien Life Core"
+    ],
+    "common_materials": [
+      "Meshing Gear",
+      "Mechanical Spur Gear",
+      "Artificed Dynamic Gear"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "toukabou_shigure",
+    "name": "Toukabou Shigure",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "material_series": "Narukami",
+    "domain_name": "Court of Flowing Sand",
+    "domain_region": "Inazuma",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Narukami's Wisdom",
+      "Narukami's Joy",
+      "Narukami's Affection",
+      "Narukami's Valor"
+    ],
+    "elite_materials": [
+      "Damaged Prism",
+      "Turbid Prism",
+      "Radiant Prism"
+    ],
+    "common_materials": [
+      "Old Handguard",
+      "Kageuchi Handguard",
+      "Famed Handguard"
+    ],
+    "substat": "Elemental Mastery"
+  },
+  {
+    "key": "tulaytullahs_remembrance",
+    "name": "Tulaytullah's Remembrance",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "material_series": "Scorching Might",
+    "domain_name": "Tower of Abject Pride",
+    "domain_region": "Sumeru",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Echo of Scorching Might",
+      "Remnant Glow of Scorching Might",
+      "Dream of Scorching Might",
+      "Olden Days of Scorching Might"
+    ],
+    "elite_materials": [
+      "Inactivated Fungal Nucleus",
+      "Dormant Fungal Nucleus",
+      "Robust Fungal Nucleus"
+    ],
+    "common_materials": [
+      "Fungal Spores",
+      "Luminescent Pollen",
+      "Crystalline Cyst Dust"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "ultimate_overlords_mega_magic_sword",
+    "name": "Ultimate Overlord's Mega Magic Sword",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "material_series": "Pristine Sea",
+    "domain_name": "Echoes of the Deep Tides",
+    "domain_region": "Fontaine",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Broken Goblet of the Pristine Sea",
+      "Wine Goblet of the Pristine Sea",
+      "Silver Goblet of the Pristine Sea",
+      "Golden Goblet of the Pristine Sea"
+    ],
+    "elite_materials": [
+      "Old Operative's Pocket Watch",
+      "Operative's Standard Pocket Watch",
+      "Operative's Constancy"
+    ],
+    "common_materials": [
+      "Meshing Gear",
+      "Mechanical Spur Gear",
+      "Artificed Dynamic Gear"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "uraku_misugiri",
+    "name": "Uraku Misugiri",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "material_series": "Distant Sea",
+    "domain_name": "Court of Flowing Sand",
+    "domain_region": "Inazuma",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Coral Branch of a Distant Sea",
+      "Jeweled Branch of a Distant Sea",
+      "Jade Branch of a Distant Sea",
+      "Golden Branch of a Distant Sea"
+    ],
+    "elite_materials": [
+      "Chaos Gear",
+      "Chaos Axis",
+      "Chaos Oculus"
+    ],
+    "common_materials": [
+      "Old Handguard",
+      "Kageuchi Handguard",
+      "Famed Handguard"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "verdict",
+    "name": "Verdict",
+    "rarity": 5,
+    "weapon_type": "Claymore",
+    "material_series": "Ancient Chord",
+    "domain_name": "Echoes of the Deep Tides",
+    "domain_region": "Fontaine",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Fragment of an Ancient Chord",
+      "Chapter of an Ancient Chord",
+      "Movement of an Ancient Chord",
+      "Echo of an Ancient Chord"
+    ],
+    "elite_materials": [
+      "Rift Core",
+      "Foreign Synapse",
+      "Alien Life Core"
+    ],
+    "common_materials": [
+      "Meshing Gear",
+      "Mechanical Spur Gear",
+      "Artificed Dynamic Gear"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "vivid_notions",
+    "name": "Vivid Notions",
+    "rarity": 5,
+    "weapon_type": "Catalyst",
+    "material_series": "Delirious Decadence",
+    "domain_name": "Ancient Watchtower",
+    "domain_region": "Natlan",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Delirious Decadence of the Sacred Lord",
+      "Delirious Desolation of the Sacred Lord",
+      "Delirious Demeanor of the Sacred Lord",
+      "Delirious Divinity of the Sacred Lord"
+    ],
+    "elite_materials": [
+      "Cold-Cracked Shellshard",
+      "Warm Back-Shell",
+      "Blazing Prismshell"
+    ],
+    "common_materials": [
+      "Juvenile Fang",
+      "Seasoned Fang",
+      "Tyrant's Fang"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "vortex_vanquisher",
+    "name": "Vortex Vanquisher",
+    "rarity": 5,
+    "weapon_type": "Polearm",
+    "material_series": "Aerosiderite",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Grain of Aerosiderite",
+      "Piece of Aerosiderite",
+      "Bit of Aerosiderite",
+      "Chunk of Aerosiderite"
+    ],
+    "elite_materials": [
+      "Fragile Bone Shard",
+      "Sturdy Bone Shard",
+      "Fossilized Bone Shard"
+    ],
+    "common_materials": [
+      "Treasure Hoarder Insignia",
+      "Silver Raven Insignia",
+      "Golden Raven Insignia"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "wandering_evenstar",
+    "name": "Wandering Evenstar",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "material_series": "Oasis Garden",
+    "domain_name": "Tower of Abject Pride",
+    "domain_region": "Sumeru",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Oasis Garden's Reminiscence",
+      "Oasis Garden's Kindness",
+      "Oasis Garden's Mourning",
+      "Oasis Garden's Truth"
+    ],
+    "elite_materials": [
+      "Inactivated Fungal Nucleus",
+      "Dormant Fungal Nucleus",
+      "Robust Fungal Nucleus"
+    ],
+    "common_materials": [
+      "Fungal Spores",
+      "Luminescent Pollen",
+      "Crystalline Cyst Dust"
+    ],
+    "substat": "Elemental Mastery"
+  },
+  {
+    "key": "wavebreakers_fin",
+    "name": "Wavebreaker's Fin",
+    "rarity": 4,
+    "weapon_type": "Polearm",
+    "material_series": "Mask",
+    "domain_name": "Court of Flowing Sand",
+    "domain_region": "Inazuma",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Mask of the Wicked Lieutenant",
+      "Mask of the Tiger's Bite",
+      "Mask of the One-Horned",
+      "Mask of the Kijin"
+    ],
+    "elite_materials": [
+      "Concealed Claw",
+      "Concealed Unguis",
+      "Concealed Talon"
+    ],
+    "common_materials": [
+      "Old Handguard",
+      "Kageuchi Handguard",
+      "Famed Handguard"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "waveriding_whirl",
+    "name": "Waveriding Whirl",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "material_series": "Blazing Sacrificial Heart",
+    "domain_name": "Ancient Watchtower",
+    "domain_region": "Natlan",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Blazing Sacrificial Heart's Terror",
+      "Blazing Sacrificial Heart's Hesitance",
+      "Blazing Sacrificial Heart's Resolve",
+      "Blazing Sacrificial Heart's Splendor"
+    ],
+    "elite_materials": [
+      "Shard of a Shattered Will",
+      "Locus of a Clear Will",
+      "Sigil of a Striding Will"
+    ],
+    "common_materials": [
+      "Juvenile Fang",
+      "Seasoned Fang",
+      "Tyrant's Fang"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "whiteblind",
+    "name": "Whiteblind",
+    "rarity": 4,
+    "weapon_type": "Claymore",
+    "material_series": "Guyun",
+    "domain_name": "Hidden Palace of Lianshan Formula",
+    "domain_region": "Liyue",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Luminous Sands from Guyun",
+      "Lustrous Stone from Guyun",
+      "Relic from Guyun",
+      "Divine Body from Guyun"
+    ],
+    "elite_materials": [
+      "Hunter's Sacrificial Knife",
+      "Agent's Sacrificial Knife",
+      "Inspector's Sacrificial Knife"
+    ],
+    "common_materials": [
+      "Treasure Hoarder Insignia",
+      "Silver Raven Insignia",
+      "Golden Raven Insignia"
+    ],
+    "substat": "DEF%"
+  },
+  {
+    "key": "whitelake_frostfeather",
+    "name": "Whitelake Frostfeather",
+    "rarity": 5,
+    "weapon_type": "Sword",
+    "material_series": "Cellared Spiritual Nectar",
+    "domain_name": "Scars of Cursed Obsession",
+    "domain_region": "Snezhnaya",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Measured Pour of the Cellared Spiritual Nectar",
+      "Intoxication of the Cellared Spiritual Nectar",
+      "Exhilaration of the Cellared Spiritual Nectar",
+      "Revelry of the Cellared Spiritual Nectar"
+    ],
+    "elite_materials": [
+      "Hollow Root of Life",
+      "Sprout Node of Life",
+      "Coiled Core of Life"
+    ],
+    "common_materials": [
+      "Chimeric Core",
+      "Symbiotic Chimeric Nucleus",
+      "Prime Chimeric Nexus"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "windblume_ode",
+    "name": "Windblume Ode",
+    "rarity": 4,
+    "weapon_type": "Bow",
+    "material_series": "Dandelion Gladiator",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Fetters of the Dandelion Gladiator",
+      "Chains of the Dandelion Gladiator",
+      "Shackles of the Dandelion Gladiator",
+      "Dream of the Dandelion Gladiator"
+    ],
+    "elite_materials": [
+      "Dead Ley Line Branch",
+      "Dead Ley Line Leaves",
+      "Ley Line Sprout"
+    ],
+    "common_materials": [
+      "Whopperflower Nectar",
+      "Shimmering Nectar",
+      "Energy Nectar"
+    ],
+    "substat": "Elemental Mastery"
+  },
+  {
+    "key": "wine_and_song",
+    "name": "Wine and Song",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "material_series": "Boreal Wolf",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Tuesday",
+      "Friday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Boreal Wolf's Milk Tooth",
+      "Boreal Wolf's Cracked Tooth",
+      "Boreal Wolf's Broken Fang",
+      "Boreal Wolf's Nostalgia"
+    ],
+    "elite_materials": [
+      "Dead Ley Line Branch",
+      "Dead Ley Line Leaves",
+      "Ley Line Sprout"
+    ],
+    "common_materials": [
+      "Treasure Hoarder Insignia",
+      "Silver Raven Insignia",
+      "Golden Raven Insignia"
+    ],
+    "substat": "Energy Recharge"
+  },
+  {
+    "key": "winters_heavy_heart",
+    "name": "Winter's Heavy Heart",
+    "rarity": 4,
+    "weapon_type": "Catalyst",
+    "material_series": "The Frost Emperor",
+    "domain_name": "Scars of Cursed Obsession",
+    "domain_region": "Snezhnaya",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "The Frost Emperor's Revival",
+      "The Frost Emperor's Ceremony",
+      "The Frost Emperor's Lament",
+      "The Frost Emperor's Farewell"
+    ],
+    "elite_materials": [
+      "Hollow Root of Life",
+      "Sprout Node of Life",
+      "Coiled Core of Life"
+    ],
+    "common_materials": [
+      "Ethereal Glimmershard",
+      "Ethereal Crystal",
+      "Ethereal Crystalscale Stone"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
+    "key": "wolf_fang",
+    "name": "Wolf-Fang",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "material_series": "Decarabian",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Tile of Decarabian's Tower",
+      "Debris of Decarabian's City",
+      "Fragment of Decarabian's Epic",
+      "Scattered Piece of Decarabian's Dream"
+    ],
+    "elite_materials": [
+      "Chaos Device",
+      "Chaos Circuit",
+      "Chaos Core"
+    ],
+    "common_materials": [
+      "Damaged Mask",
+      "Stained Mask",
+      "Ominous Mask"
+    ],
+    "substat": "CRIT Rate"
+  },
+  {
+    "key": "wolfs_gravestone",
+    "name": "Wolf's Gravestone",
+    "rarity": 5,
+    "weapon_type": "Claymore",
+    "material_series": "Dandelion Gladiator",
+    "domain_name": "Cecilia Garden",
+    "domain_region": "Mondstadt",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Fetters of the Dandelion Gladiator",
+      "Chains of the Dandelion Gladiator",
+      "Shackles of the Dandelion Gladiator",
+      "Dream of the Dandelion Gladiator"
+    ],
+    "elite_materials": [
+      "Chaos Device",
+      "Chaos Circuit",
+      "Chaos Core"
+    ],
+    "common_materials": [
+      "Divining Scroll",
+      "Sealed Scroll",
+      "Forbidden Curse Scroll"
+    ],
+    "substat": "ATK%"
+  },
+  {
+    "key": "xiphos_moonlight",
+    "name": "Xiphos' Moonlight",
+    "rarity": 4,
+    "weapon_type": "Sword",
+    "material_series": "Forest Dew",
+    "domain_name": "Tower of Abject Pride",
+    "domain_region": "Sumeru",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Copper Talisman of the Forest Dew",
+      "Iron Talisman of the Forest Dew",
+      "Silver Talisman of the Forest Dew",
+      "Golden Talisman of the Forest Dew"
+    ],
+    "elite_materials": [
+      "Damaged Prism",
+      "Turbid Prism",
+      "Radiant Prism"
+    ],
+    "common_materials": [
+      "Faded Red Satin",
+      "Trimmed Red Silk",
+      "Rich Red Brocade"
+    ],
+    "substat": "Elemental Mastery"
+  }
+]

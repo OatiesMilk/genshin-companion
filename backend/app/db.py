@@ -133,6 +133,30 @@ CREATE TABLE IF NOT EXISTS exploration_node_states (
     collected_at TEXT NOT NULL,
     PRIMARY KEY (layer_key, node_id)
 );
+
+CREATE TABLE IF NOT EXISTS weapon_builds (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    weapon_key TEXT NOT NULL,
+    weapon_name TEXT NOT NULL,
+    weapon_type TEXT NOT NULL CHECK (
+        weapon_type IN ('Sword', 'Claymore', 'Polearm', 'Catalyst', 'Bow')
+    ),
+    rarity INTEGER NOT NULL CHECK (rarity IN (4, 5)),
+    is_prefarm INTEGER NOT NULL DEFAULT 0 CHECK (is_prefarm IN (0, 1)),
+    equipped_by TEXT,
+    refinement INTEGER NOT NULL DEFAULT 1 CHECK (refinement BETWEEN 1 AND 5),
+    current_level INTEGER NOT NULL DEFAULT 1 CHECK (current_level BETWEEN 1 AND 90),
+    current_ascended INTEGER NOT NULL DEFAULT 0 CHECK (current_ascended IN (0, 1)),
+    target_level INTEGER NOT NULL DEFAULT 90 CHECK (target_level BETWEEN 1 AND 90),
+    target_ascended INTEGER NOT NULL DEFAULT 0 CHECK (target_ascended IN (0, 1)),
+    progress_json TEXT NOT NULL DEFAULT '{}',
+    completed INTEGER NOT NULL DEFAULT 0 CHECK (completed IN (0, 1)),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_weapon_builds_completed_id
+    ON weapon_builds (completed ASC, id ASC);
 """
 
 
@@ -166,6 +190,25 @@ async def _migrate_material_node_states(conn: aiosqlite.Connection) -> None:
         )
 
 
+async def _migrate_weapon_builds(conn: aiosqlite.Connection) -> None:
+    """Idempotently add M5 columns to pre-existing weapon_builds tables."""
+    async with conn.execute("PRAGMA table_info(weapon_builds);") as cursor:
+        rows = await cursor.fetchall()
+    columns = {row[1] for row in rows}
+    if not columns:
+        return
+    if "refinement" not in columns:
+        await conn.execute(
+            "ALTER TABLE weapon_builds ADD COLUMN refinement "
+            "INTEGER NOT NULL DEFAULT 1 CHECK (refinement BETWEEN 1 AND 5);"
+        )
+    if "target_ascended" not in columns:
+        await conn.execute(
+            "ALTER TABLE weapon_builds ADD COLUMN target_ascended "
+            "INTEGER NOT NULL DEFAULT 0 CHECK (target_ascended IN (0, 1));"
+        )
+
+
 class Database:
     """Async SQLite connection manager for M1 persistence."""
 
@@ -187,6 +230,7 @@ class Database:
         await conn.executescript(SCHEMA_SQL)
         await _migrate_respawn_timers(conn)
         await _migrate_material_node_states(conn)
+        await _migrate_weapon_builds(conn)
         await conn.commit()
         self._conn = conn
         return conn

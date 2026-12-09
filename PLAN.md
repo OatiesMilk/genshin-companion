@@ -137,7 +137,24 @@ Server pushes typed JSON envelopes:
 
 ---
 
-## 4. Post-MVP / Future Ideas (Out of Scope for M1–M4)
+### Milestone 5 — Smart Weapon Ascension Planner & Unified Build Hub
+**Goal:** Bring the exact same Smart Ascension Planner experience from Characters to **4★ & 5★ Weapons** (`My Weapons (Equipped)` synced read-only from HoYoLAB + `All / Pre-Farm` toggle, exact Lv 1–90 ascension math with `80`/`80+` toggle, Resin estimate, Open Today badge, sliders) and unify **Characters | Weapons | Custom** into one clean Build Planner hub.
+
+**Locked Design Decisions:**
+1. **Weapon Scope:** Full 4★ & 5★ Weapon Ascension Planner (Lv 1–90 with `20/40/50/60/70/80` ascension boundary toggle, exact official Weapon Domain T2/T3/T4/T5 mats, Elite Mob Drops T2/T3/T4, Common Mob Drops T1/T2/T3, Mystic Enhancement Ore & Mora, estimated Resin, and **Open Today** domain badge).
+2. **Owned vs. Pre-Farm:** **"My Weapons (Equipped)"** extracted directly from the existing cached `get_genshin_characters` HoYoLAB response (zero extra API calls, `autoauth=False`, pre-fills exact weapon level, refinement, and `equipped_by` character name; offline mock equipped weapons in `MOCK_MODE=true`), plus **"All / Pre-Farm"** toggle for unequipped or upcoming weapons (starting at Lv 1).
+3. **Unified Farming Tab:** Clean filter pills **`All | Characters | Weapons | Custom`** inside the Build Planner card (replacing the old separate Legacy Quick Weapon section while preserving `/api/planner/goals` for Custom Goals & M1–M4 backwards compatibility).
+4. **Material UX:** Core Weapon Domain mats (T2/T3/T4/T5) always visible with sliders, Max button, and click-to-type exact counts; Elite Drops, Common Drops, Mystic Enhancement Ore, and Mora in a collapsible drawer inside the Weapon Build Card.
+
+**REST & SQLite Additions:**
+- SQLite table `weapon_builds` (`id`, `weapon_key`, `weapon_name`, `weapon_type`, `rarity`, `is_prefarm`, `equipped_by`, `current_level`, `current_ascended`, `target_level`, `progress_json`, `completed`, `created_at`, `updated_at`)
+- `GET /api/planner/weapons/roster` → Equipped weapons from cached HoYoLAB roster merged with full 4★ & 5★ weapon catalog (`owned`, `current_level`, `refinement`, `equipped_by`, `domain_name`, `open_days`, `open_today`)
+- `POST /api/planner/weapons/calculate` → Exact 4★/5★ weapon ascension calculation (`core_materials` = Domain T2–T5, `extra_materials` = Elite Drops T2–T4, Common Drops T1–T3, Mystic Enhancement Ore, Mora, `estimated_resin`, `open_today`)
+- `GET /api/planner/weapons/builds` | `POST /api/planner/weapons/builds` | `PATCH /api/planner/weapons/builds/{id}` | `PATCH /api/planner/weapons/builds/{id}/materials/{material_key}` | `DELETE /api/planner/weapons/builds/{id}`
+
+---
+
+## 4. Post-MVP / Future Ideas (Out of Scope for M1–M5)
 - Active Team Cheat Sheet (ER targets & rotations)
 - Enka.Network UID showcase auto-import
 - Session Resin & drop log

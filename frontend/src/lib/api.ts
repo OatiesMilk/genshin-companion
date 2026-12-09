@@ -34,6 +34,12 @@ import type {
   TimerResponse,
   TrackerStartRequest,
   TrackerStatusResponse,
+  WeaponBuildCreate,
+  WeaponBuildResponse,
+  WeaponBuildUpdate,
+  WeaponCalculateRequest,
+  WeaponCalculateResponse,
+  WeaponRosterResponse,
 } from "../types/api";
 
 const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(
@@ -184,6 +190,64 @@ export const api = {
 
   deleteBuild(buildId: number): Promise<void> {
     return request<void>(`/api/planner/builds/${buildId}`, {
+      method: "DELETE",
+    });
+  },
+
+  getWeaponRoster(refresh = false): Promise<WeaponRosterResponse> {
+    const query = refresh ? "?refresh=true" : "";
+    return request<WeaponRosterResponse>(`/api/planner/weapons/roster${query}`);
+  },
+
+  calculateWeaponAscension(
+    payload: WeaponCalculateRequest
+  ): Promise<WeaponCalculateResponse> {
+    return request<WeaponCalculateResponse>("/api/planner/weapons/calculate", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getWeaponBuilds(completed?: boolean): Promise<WeaponBuildResponse[]> {
+    const query =
+      typeof completed === "boolean" ? `?completed=${String(completed)}` : "";
+    return request<WeaponBuildResponse[]>(`/api/planner/weapons/builds${query}`);
+  },
+
+  createWeaponBuild(payload: WeaponBuildCreate): Promise<WeaponBuildResponse> {
+    return request<WeaponBuildResponse>("/api/planner/weapons/builds", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateWeaponBuild(
+    buildId: number,
+    payload: WeaponBuildUpdate
+  ): Promise<WeaponBuildResponse> {
+    return request<WeaponBuildResponse>(`/api/planner/weapons/builds/${buildId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateWeaponBuildMaterial(
+    buildId: number,
+    materialKey: string,
+    ownedCount: number
+  ): Promise<WeaponBuildResponse> {
+    const body: BuildMaterialProgressUpdate = { owned_count: ownedCount };
+    return request<WeaponBuildResponse>(
+      `/api/planner/weapons/builds/${buildId}/materials/${encodeURIComponent(materialKey)}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(body),
+      }
+    );
+  },
+
+  deleteWeaponBuild(buildId: number): Promise<void> {
+    return request<void>(`/api/planner/weapons/builds/${buildId}`, {
       method: "DELETE",
     });
   },

@@ -350,7 +350,15 @@ export type MaterialCategory =
   | "mob_t2"
   | "mob_t3"
   | "mora"
-  | "exp_wit";
+  | "exp_wit"
+  | "weapon_domain_t2"
+  | "weapon_domain_t3"
+  | "weapon_domain_t4"
+  | "weapon_domain_t5"
+  | "elite_t2"
+  | "elite_t3"
+  | "elite_t4"
+  | "weapon_exp_ore";
 
 export interface MaterialRequirementItem {
   key: string;
@@ -498,6 +506,121 @@ export interface CharacterBuildResponse {
   core_materials: MaterialRequirementItem[];
   extra_materials: MaterialRequirementItem[];
   estimated_resin: number;
+  completed: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export type WeaponType = "Sword" | "Claymore" | "Polearm" | "Catalyst" | "Bow";
+
+export interface RosterWeapon {
+  key: string;
+  name: string;
+  rarity: 4 | 5;
+  weapon_type: WeaponType;
+  owned: boolean;
+  current_level: number;
+  refinement: number;
+  equipped_by: string | null;
+  material_series: string;
+  domain_name: string;
+  domain_region: string;
+  open_days: DayOfWeek[];
+  open_today: boolean;
+  domain_materials: string[];
+  elite_materials: string[];
+  common_materials: string[];
+  substat?: string | null;
+}
+
+export interface WeaponRosterResponse {
+  weapons: RosterWeapon[];
+  equipped_count: number;
+  catalog_total_count: number;
+  total_count: number;
+  is_mock: boolean;
+  stale: boolean;
+  roster_source: RosterSource;
+  fetched_at: string;
+  error: string | null;
+}
+
+export interface WeaponCalculateRequest {
+  weapon_key: string;
+  current_level?: number;
+  current_ascended?: boolean;
+  target_level?: number;
+  target_ascended?: boolean;
+}
+
+export interface WeaponCalculateResponse {
+  weapon_key: string;
+  weapon_name: string;
+  weapon_type: WeaponType;
+  rarity: 4 | 5;
+  material_series: string;
+  domain_name: string;
+  domain_region: string;
+  open_days: DayOfWeek[];
+  open_today: boolean;
+  current_level: number;
+  current_ascended: boolean;
+  target_level: number;
+  target_ascended: boolean;
+  core_materials: MaterialRequirementItem[];
+  extra_materials: MaterialRequirementItem[];
+  estimated_resin: number;
+  total_mora: number;
+  total_exp: number;
+  mystic_ores_required: number;
+}
+
+export interface WeaponBuildCreate {
+  weapon_key: string;
+  is_prefarm?: boolean;
+  equipped_by?: string | null;
+  refinement?: number;
+  current_level?: number;
+  current_ascended?: boolean;
+  target_level?: number;
+  target_ascended?: boolean;
+  progress?: Record<string, number>;
+}
+
+export interface WeaponBuildUpdate {
+  is_prefarm?: boolean;
+  equipped_by?: string | null;
+  refinement?: number;
+  current_level?: number;
+  current_ascended?: boolean;
+  target_level?: number;
+  target_ascended?: boolean;
+  completed?: boolean;
+}
+
+export interface WeaponBuildResponse {
+  id: number;
+  weapon_key: string;
+  weapon_name: string;
+  weapon_type: WeaponType;
+  rarity: 4 | 5;
+  is_prefarm: boolean;
+  equipped_by: string | null;
+  refinement: number;
+  current_level: number;
+  current_ascended: boolean;
+  target_level: number;
+  target_ascended: boolean;
+  material_series: string;
+  domain_name: string;
+  domain_region: string;
+  open_days: DayOfWeek[];
+  open_today: boolean;
+  core_materials: MaterialRequirementItem[];
+  extra_materials: MaterialRequirementItem[];
+  estimated_resin: number;
+  total_mora: number;
+  total_exp: number;
   completed: boolean;
   created_at: string;
   updated_at: string;

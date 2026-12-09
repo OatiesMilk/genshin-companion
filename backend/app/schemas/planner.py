@@ -175,7 +175,17 @@ MaterialCategory = Literal[
     "mob_t3",
     "mora",
     "exp_wit",
+    "weapon_domain_t2",
+    "weapon_domain_t3",
+    "weapon_domain_t4",
+    "weapon_domain_t5",
+    "elite_t2",
+    "elite_t3",
+    "elite_t4",
+    "weapon_exp_ore",
 ]
+
+WeaponType = Literal["Sword", "Claymore", "Polearm", "Catalyst", "Bow"]
 
 
 class MaterialRequirementItem(BaseModel):
@@ -446,6 +456,259 @@ class CharacterBuildResponse(BaseModel):
     core_materials: list[MaterialRequirementItem]
     extra_materials: list[MaterialRequirementItem]
     estimated_resin: int = Field(ge=0)
+    completed: bool
+    created_at: datetime
+    updated_at: datetime
+
+
+WEAPON_ASCENSION_BOUNDARIES: frozenset[int] = frozenset({20, 40, 50, 60, 70, 80})
+
+
+def normalize_weapon_ascended(level: int, ascended: bool) -> bool:
+    return bool(ascended) if level in WEAPON_ASCENSION_BOUNDARIES else False
+
+
+def weapon_ascension_phase(level: int, ascended: bool) -> int:
+    if level < 20:
+        return 0
+    if level == 20:
+        return 1 if ascended else 0
+    if level < 40:
+        return 1
+    if level == 40:
+        return 2 if ascended else 1
+    if level < 50:
+        return 2
+    if level == 50:
+        return 3 if ascended else 2
+    if level < 60:
+        return 3
+    if level == 60:
+        return 4 if ascended else 3
+    if level < 70:
+        return 4
+    if level == 70:
+        return 5 if ascended else 4
+    if level < 80:
+        return 5
+    if level == 80:
+        return 6 if ascended else 5
+    return 6
+
+
+def validate_weapon_target_bounds(
+    current_level: int,
+    current_ascended: bool,
+    target_level: int,
+    target_ascended: bool,
+) -> tuple[bool, bool]:
+    norm_cur = normalize_weapon_ascended(current_level, current_ascended)
+    norm_tgt = normalize_weapon_ascended(target_level, target_ascended)
+    if target_level < current_level:
+        raise ValueError("target_level must be >= current_level.")
+    p_cur = weapon_ascension_phase(current_level, norm_cur)
+    p_tgt = weapon_ascension_phase(target_level, norm_tgt)
+    if p_tgt < p_cur:
+        raise ValueError(
+            "target_ascended cannot be false when current_ascended is true at the same level."
+        )
+    return norm_cur, norm_tgt
+
+
+class RosterWeapon(BaseModel):
+    key: str
+    name: str
+    rarity: Literal[4, 5]
+    weapon_type: WeaponType
+    owned: bool
+    current_level: int = Field(ge=1, le=90)
+    refinement: int = Field(ge=1, le=5)
+    equipped_by: str | None = None
+    material_series: str
+    domain_name: str
+    domain_region: str
+    open_days: list[DayOfWeek]
+    open_today: bool
+    domain_materials: list[str]
+    elite_materials: list[str]
+    common_materials: list[str]
+    substat: str | None = None
+
+
+class WeaponRosterResponse(BaseModel):
+    weapons: list[RosterWeapon]
+    equipped_count: int = Field(ge=0)
+    catalog_total_count: int = Field(ge=0)
+    total_count: int = Field(ge=0)
+    is_mock: bool
+    stale: bool = False
+    roster_source: RosterSource
+    fetched_at: datetime
+    error: str | None = None
+
+
+class WeaponCalculateRequest(BaseModel):
+    weapon_key: str = Field(min_length=1, max_length=100)
+    current_level: int = Field(default=1, ge=1, le=90)
+    current_ascended: bool = False
+    target_level: int = Field(default=90, ge=1, le=90)
+    target_ascended: bool = False
+
+    @field_validator("weapon_key")
+    @classmethod
+    def _strip_weapon_key(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("weapon_key must not be blank.")
+        return stripped
+
+    @model_validator(mode="after")
+    def _validate_and_normalize(self) -> WeaponCalculateRequest:
+        norm_cur, norm_tgt = validate_weapon_target_bounds(
+            self.current_level,
+            self.current_ascended,
+            self.target_level,
+            self.target_ascended,
+        )
+        self.current_ascended = norm_cur
+        self.target_ascended = norm_tgt
+        return self
+
+
+class WeaponCalculateResponse(BaseModel):
+    weapon_key: str
+    weapon_name: str
+    weapon_type: WeaponType
+    rarity: Literal[4, 5]
+    material_series: str
+    domain_name: str
+    domain_region: str
+    open_days: list[DayOfWeek]
+    open_today: bool
+    current_level: int
+    current_ascended: bool
+    target_level: int
+    target_ascended: bool
+    core_materials: list[MaterialRequirementItem]
+    extra_materials: list[MaterialRequirementItem]
+    estimated_resin: int = Field(ge=0)
+    total_mora: int = Field(ge=0)
+    total_exp: int = Field(ge=0)
+    mystic_ores_required: int = Field(ge=0)
+
+
+class WeaponBuildCreate(BaseModel):
+    weapon_key: str = Field(min_length=1, max_length=100)
+    is_prefarm: bool = False
+    equipped_by: str | None = Field(default=None, max_length=80)
+    refinement: int = Field(default=1, ge=1, le=5)
+    current_level: int = Field(default=1, ge=1, le=90)
+    current_ascended: bool = False
+    target_level: int = Field(default=90, ge=1, le=90)
+    target_ascended: bool = False
+    progress: dict[str, int] = Field(default_factory=dict)
+
+    @field_validator("weapon_key")
+    @classmethod
+    def _strip_weapon_key(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("weapon_key must not be blank.")
+        return stripped
+
+    @field_validator("equipped_by")
+    @classmethod
+    def _normalize_equipped_by(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        return stripped or None
+
+    @field_validator("progress")
+    @classmethod
+    def _validate_progress(cls, value: dict[str, int]) -> dict[str, int]:
+        cleaned: dict[str, int] = {}
+        for k, v in value.items():
+            if not k or not k.strip():
+                raise ValueError("Material key must not be blank.")
+            if v < 0 or v > 99_999_999:
+                raise ValueError("Material owned count must be between 0 and 99,999,999.")
+            cleaned[k.strip()] = v
+        return cleaned
+
+    @model_validator(mode="after")
+    def _validate_and_normalize(self) -> WeaponBuildCreate:
+        norm_cur, norm_tgt = validate_weapon_target_bounds(
+            self.current_level,
+            self.current_ascended,
+            self.target_level,
+            self.target_ascended,
+        )
+        self.current_ascended = norm_cur
+        self.target_ascended = norm_tgt
+        return self
+
+
+_NON_NULLABLE_WEAPON_BUILD_UPDATE_FIELDS = (
+    "is_prefarm",
+    "refinement",
+    "current_level",
+    "current_ascended",
+    "target_level",
+    "target_ascended",
+    "completed",
+)
+
+
+class WeaponBuildUpdate(BaseModel):
+    is_prefarm: bool | None = None
+    equipped_by: str | None = Field(default=None, max_length=80)
+    refinement: int | None = Field(default=None, ge=1, le=5)
+    current_level: int | None = Field(default=None, ge=1, le=90)
+    current_ascended: bool | None = None
+    target_level: int | None = Field(default=None, ge=1, le=90)
+    target_ascended: bool | None = None
+    completed: bool | None = None
+
+    @field_validator("equipped_by")
+    @classmethod
+    def _normalize_equipped_by(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        return stripped or None
+
+    @model_validator(mode="after")
+    def _reject_explicit_nulls(self) -> WeaponBuildUpdate:
+        for field_name in _NON_NULLABLE_WEAPON_BUILD_UPDATE_FIELDS:
+            if field_name in self.model_fields_set and getattr(self, field_name) is None:
+                raise ValueError(f"Field '{field_name}' cannot be null.")
+        return self
+
+
+class WeaponBuildResponse(BaseModel):
+    id: int
+    weapon_key: str
+    weapon_name: str
+    weapon_type: WeaponType
+    rarity: Literal[4, 5]
+    is_prefarm: bool
+    equipped_by: str | None
+    refinement: int = Field(ge=1, le=5)
+    current_level: int = Field(ge=1, le=90)
+    current_ascended: bool
+    target_level: int = Field(ge=1, le=90)
+    target_ascended: bool
+    material_series: str
+    domain_name: str
+    domain_region: str
+    open_days: list[DayOfWeek]
+    open_today: bool
+    core_materials: list[MaterialRequirementItem]
+    extra_materials: list[MaterialRequirementItem]
+    estimated_resin: int = Field(ge=0)
+    total_mora: int = Field(ge=0)
+    total_exp: int = Field(ge=0)
     completed: bool
     created_at: datetime
     updated_at: datetime

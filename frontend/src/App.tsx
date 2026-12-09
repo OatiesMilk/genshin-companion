@@ -29,6 +29,11 @@ import type {
   TimerPreset,
   TimerResponse,
   TrackerStatusResponse,
+  WeaponBuildCreate,
+  WeaponBuildResponse,
+  WeaponBuildUpdate,
+  WeaponCalculateRequest,
+  WeaponRosterResponse,
 } from "./types/api";
 
 export function App() {
@@ -48,6 +53,10 @@ export function App() {
   const [roster, setRoster] = useState<PlannerRosterResponse | null>(null);
   const [rosterLoading, setRosterLoading] = useState(true);
   const [builds, setBuilds] = useState<CharacterBuildResponse[]>([]);
+  const [weaponRoster, setWeaponRoster] =
+    useState<WeaponRosterResponse | null>(null);
+  const [weaponRosterLoading, setWeaponRosterLoading] = useState(true);
+  const [weaponBuilds, setWeaponBuilds] = useState<WeaponBuildResponse[]>([]);
   const [plannerLoading, setPlannerLoading] = useState(true);
 
   const [timers, setTimers] = useState<TimerResponse[]>([]);
@@ -125,11 +134,13 @@ export function App() {
   trackerStatusHandlerRef.current = explorationMap.handleWsTrackerStatus;
 
   const loadPlannerState = useCallback(async () => {
-    const [todayRes, goalsRes, buildsRes] = await Promise.allSettled([
-      api.getPlannerToday(),
-      api.getGoals(),
-      api.getBuilds(),
-    ]);
+    const [todayRes, goalsRes, buildsRes, weaponBuildsRes] =
+      await Promise.allSettled([
+        api.getPlannerToday(),
+        api.getGoals(),
+        api.getBuilds(),
+        api.getWeaponBuilds(),
+      ]);
     if (todayRes.status === "fulfilled") {
       setToday(todayRes.value);
     }
@@ -138,6 +149,9 @@ export function App() {
     }
     if (buildsRes.status === "fulfilled") {
       setBuilds(buildsRes.value);
+    }
+    if (weaponBuildsRes.status === "fulfilled") {
+      setWeaponBuilds(weaponBuildsRes.value);
     }
   }, []);
 
@@ -152,6 +166,8 @@ export function App() {
         goalsRes,
         rosterRes,
         buildsRes,
+        weaponRosterRes,
+        weaponBuildsRes,
         timersRes,
         presetsRes,
       ] = await Promise.allSettled([
@@ -161,6 +177,8 @@ export function App() {
         api.getGoals(),
         api.getRoster(false),
         api.getBuilds(),
+        api.getWeaponRoster(false),
+        api.getWeaponBuilds(),
         api.getTimers(),
         api.getTimerPresets(),
       ]);
@@ -195,6 +213,13 @@ export function App() {
       if (buildsRes.status === "fulfilled") {
         setBuilds(buildsRes.value);
       }
+      if (weaponRosterRes.status === "fulfilled") {
+        setWeaponRoster(weaponRosterRes.value);
+      }
+      setWeaponRosterLoading(false);
+      if (weaponBuildsRes.status === "fulfilled") {
+        setWeaponBuilds(weaponBuildsRes.value);
+      }
       setPlannerLoading(false);
 
       if (timersRes.status === "fulfilled") {
@@ -211,7 +236,7 @@ export function App() {
     };
   }, []);
 
-  // Automatically re-fetch /api/planner/today & builds once per daily/weekly reset rollover,
+  // Automatically re-fetch /api/planner/today, builds, weapon builds & weapon roster once per daily/weekly reset rollover,
   // retrying with a 15s backoff if the backend is temporarily unreachable.
   useEffect(() => {
     if (rolloverInFlightRef.current || nowMs < rolloverRetryAfterRef.current) {
@@ -225,12 +250,19 @@ export function App() {
     if (!rolloverKey) return;
 
     rolloverInFlightRef.current = true;
-    void Promise.all([api.getPlannerToday(), api.getBuilds()])
-      .then(([nextToday, nextBuilds]) => {
+    void Promise.all([
+      api.getPlannerToday(),
+      api.getBuilds(),
+      api.getWeaponBuilds(),
+      api.getWeaponRoster(false),
+    ])
+      .then(([nextToday, nextBuilds, nextWeaponBuilds, nextWeaponRoster]) => {
         lastRolloverKeyRef.current = rolloverKey;
         rolloverRetryAfterRef.current = 0;
         setToday(nextToday);
         setBuilds(nextBuilds);
+        setWeaponBuilds(nextWeaponBuilds);
+        setWeaponRoster(nextWeaponRoster);
       })
       .catch(() => {
         // Leave lastRolloverKeyRef unset so the rollover refresh retries after backoff
@@ -395,6 +427,59 @@ export function App() {
     setBuilds(nextBuilds);
   };
 
+  const handleRefreshWeaponRoster = async () => {
+    setWeaponRosterLoading(true);
+    try {
+      const nextRoster = await api.getWeaponRoster(true);
+      setWeaponRoster(nextRoster);
+    } finally {
+      setWeaponRosterLoading(false);
+    }
+  };
+
+  const handleCalculateWeaponAscension = useCallback(
+    (payload: WeaponCalculateRequest) => {
+      return api.calculateWeaponAscension(payload);
+    },
+    []
+  );
+
+  const handleCreateWeaponBuild = async (payload: WeaponBuildCreate) => {
+    await api.createWeaponBuild(payload);
+    const nextBuilds = await api.getWeaponBuilds();
+    setWeaponBuilds(nextBuilds);
+  };
+
+  const handleUpdateWeaponBuild = async (
+    buildId: number,
+    payload: WeaponBuildUpdate
+  ) => {
+    await api.updateWeaponBuild(buildId, payload);
+    const nextBuilds = await api.getWeaponBuilds();
+    setWeaponBuilds(nextBuilds);
+  };
+
+  const handleUpdateWeaponBuildMaterial = async (
+    buildId: number,
+    materialKey: string,
+    ownedCount: number
+  ) => {
+    const updated = await api.updateWeaponBuildMaterial(
+      buildId,
+      materialKey,
+      ownedCount
+    );
+    setWeaponBuilds((prev) =>
+      prev.map((b) => (b.id === updated.id ? updated : b))
+    );
+  };
+
+  const handleDeleteWeaponBuild = async (buildId: number) => {
+    await api.deleteWeaponBuild(buildId);
+    const nextBuilds = await api.getWeaponBuilds();
+    setWeaponBuilds(nextBuilds);
+  };
+
   const handleCreateTimer = async (payload: TimerCreate) => {
     await api.createTimer(payload);
     const nextTimers = await api.getTimers();
@@ -474,6 +559,15 @@ export function App() {
         onDeleteBuild={handleDeleteBuild}
         activeMaterialOverlay={explorationMap.activeMaterialOverlay}
         onShowMaterialOnMap={explorationMap.showMaterialOnMap}
+        weaponRoster={weaponRoster}
+        weaponRosterLoading={weaponRosterLoading}
+        onRefreshWeaponRoster={handleRefreshWeaponRoster}
+        weaponBuilds={weaponBuilds}
+        onCalculateWeaponAscension={handleCalculateWeaponAscension}
+        onCreateWeaponBuild={handleCreateWeaponBuild}
+        onUpdateWeaponBuild={handleUpdateWeaponBuild}
+        onUpdateWeaponBuildMaterial={handleUpdateWeaponBuildMaterial}
+        onDeleteWeaponBuild={handleDeleteWeaponBuild}
         timers={timers}
         presets={presets}
         onCreateTimer={handleCreateTimer}

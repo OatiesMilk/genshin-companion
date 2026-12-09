@@ -5,6 +5,7 @@ import logging
 import math
 import re
 from collections.abc import Callable
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import PurePosixPath
 from typing import Any
@@ -23,9 +24,12 @@ from app.schemas.planner import (
     PlannerRosterResponse,
     RosterCharacter,
     RosterSource,
+    RosterWeapon,
+    WeaponRosterResponse,
 )
 from app.services.ascension import is_domain_open_today, load_characters_full
 from app.services.schedule import compute_server_schedule
+from app.services.weapon_ascension import get_weapon_by_name_or_slug, load_weapons_full
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +54,68 @@ MOCK_OWNED_ROSTER_LEVELS: dict[str, int] = {
     "xilonen": 50,
     "traveler": 40,
 }
+
+
+@dataclass(frozen=True)
+class EquippedWeaponRecord:
+    weapon_key: str
+    current_level: int
+    refinement: int
+    equipped_by: str
+
+
+@dataclass(frozen=True)
+class _RosterSnapshot:
+    owned_levels: dict[str, int]
+    equipped_weapons: list[EquippedWeaponRecord]
+    fetched_at: datetime
+    roster_source: RosterSource
+    stale: bool
+    error: str | None = None
+
+
+MOCK_EQUIPPED_WEAPONS: tuple[EquippedWeaponRecord, ...] = (
+    EquippedWeaponRecord("splendor_of_tranquil_waters", 80, 1, "Furina"),
+    EquippedWeaponRecord("staff_of_homa", 90, 1, "Zhongli"),
+    EquippedWeaponRecord("the_catch", 90, 5, "Raiden Shogun"),
+    EquippedWeaponRecord("favonius_sword", 80, 5, "Bennett"),
+    EquippedWeaponRecord("favonius_sword", 50, 2, "Traveler"),
+    EquippedWeaponRecord("dragons_bane", 80, 4, "Hu Tao"),
+    EquippedWeaponRecord("a_thousand_floating_dreams", 80, 1, "Nahida"),
+    EquippedWeaponRecord("aqua_simulacra", 70, 1, "Yelan"),
+    EquippedWeaponRecord("the_stringless", 70, 3, "Fischl"),
+    EquippedWeaponRecord("a_thousand_blazing_suns", 60, 1, "Mavuika"),
+    EquippedWeaponRecord("peak_patrol_song", 50, 1, "Xilonen"),
+)
+
+
+def _extract_equipped_weapons(raw_chars: Any) -> list[EquippedWeaponRecord]:
+    equipped: list[EquippedWeaponRecord] = []
+    for ch in raw_chars or []:
+        raw_char_name = str(getattr(ch, "name", "") or "").strip()
+        if not raw_char_name:
+            continue
+        weapon = getattr(ch, "weapon", None)
+        if weapon is None:
+            continue
+        weapon_name = str(getattr(weapon, "name", "") or "").strip()
+        if not weapon_name:
+            continue
+        matched = get_weapon_by_name_or_slug(weapon_name)
+        if matched is None:
+            continue
+        equipped_by = "Traveler" if raw_char_name.lower() in ("aether", "lumine") else raw_char_name
+        level = max(1, min(90, int(getattr(weapon, "level", 1) or 1)))
+        refinement = max(1, min(5, int(getattr(weapon, "refinement", 1) or 1)))
+        equipped.append(
+            EquippedWeaponRecord(
+                weapon_key=matched.key,
+                current_level=level,
+                refinement=refinement,
+                equipped_by=equipped_by,
+            )
+        )
+    return equipped
 
 
 class HoyolabError(Exception):
@@ -240,7 +306,7 @@ class HoyolabService:
         self._resolved_uid: int | None = settings.GENSHIN_UID
 
         self._roster_lock = asyncio.Lock()
-        self._roster_cached: PlannerRosterResponse | None = None
+        self._roster_snapshot: _RosterSnapshot | None = None
         self._roster_cached_at: datetime | None = None
         self._roster_last_attempt_at: datetime | None = None
 
@@ -406,27 +472,95 @@ class HoyolabService:
             error=error,
         )
 
-    def _with_updated_open_today(
+    def _build_weapon_roster_response(
         self,
-        cached: PlannerRosterResponse,
+        equipped_weapons: list[EquippedWeaponRecord],
         *,
         now: datetime,
+        fetched_at: datetime,
+        is_mock: bool,
         stale: bool,
         roster_source: RosterSource,
         error: str | None = None,
-    ) -> PlannerRosterResponse:
+    ) -> WeaponRosterResponse:
         server_day = self._current_server_day(now)
-        updated_chars = [
-            c.model_copy(update={"open_today": is_domain_open_today(c.open_days, server_day)})
-            for c in cached.characters
-        ]
-        return cached.model_copy(
-            update={
-                "characters": updated_chars,
-                "stale": stale,
-                "roster_source": roster_source,
-                "error": error,
-            }
+        catalog = load_weapons_full()
+        catalog_by_key = {w.key: w for w in catalog}
+        weapons: list[RosterWeapon] = []
+        equipped_keys: set[str] = set()
+
+        for rec in equipped_weapons:
+            cat = catalog_by_key.get(rec.weapon_key)
+            if cat is None:
+                continue
+            equipped_keys.add(cat.key)
+            weapons.append(
+                RosterWeapon(
+                    key=cat.key,
+                    name=cat.name,
+                    rarity=cat.rarity,
+                    weapon_type=cat.weapon_type,
+                    owned=True,
+                    current_level=max(1, min(90, int(rec.current_level))),
+                    refinement=max(1, min(5, int(rec.refinement))),
+                    equipped_by=rec.equipped_by,
+                    material_series=cat.material_series,
+                    domain_name=cat.domain_name,
+                    domain_region=cat.domain_region,
+                    open_days=cat.open_days,
+                    open_today=is_domain_open_today(cat.open_days, server_day),
+                    domain_materials=cat.domain_materials,
+                    elite_materials=cat.elite_materials,
+                    common_materials=cat.common_materials,
+                    substat=cat.substat,
+                )
+            )
+
+        equipped_count = len(weapons)
+        for cat in catalog:
+            if cat.key in equipped_keys:
+                continue
+            weapons.append(
+                RosterWeapon(
+                    key=cat.key,
+                    name=cat.name,
+                    rarity=cat.rarity,
+                    weapon_type=cat.weapon_type,
+                    owned=False,
+                    current_level=1,
+                    refinement=1,
+                    equipped_by=None,
+                    material_series=cat.material_series,
+                    domain_name=cat.domain_name,
+                    domain_region=cat.domain_region,
+                    open_days=cat.open_days,
+                    open_today=is_domain_open_today(cat.open_days, server_day),
+                    domain_materials=cat.domain_materials,
+                    elite_materials=cat.elite_materials,
+                    common_materials=cat.common_materials,
+                    substat=cat.substat,
+                )
+            )
+
+        weapons.sort(
+            key=lambda w: (
+                not w.owned,
+                -w.current_level if w.owned else 0,
+                -w.rarity,
+                w.name,
+                w.equipped_by or "",
+            )
+        )
+        return WeaponRosterResponse(
+            weapons=weapons,
+            equipped_count=equipped_count,
+            catalog_total_count=len(catalog),
+            total_count=len(weapons),
+            is_mock=is_mock,
+            stale=stale,
+            roster_source=roster_source,
+            fetched_at=fetched_at,
+            error=error,
         )
 
     async def get_roster(self, refresh: bool = False) -> PlannerRosterResponse:
@@ -447,49 +581,83 @@ class HoyolabService:
                 roster_source="mock",
             )
 
-        return await self._get_live_roster(refresh=refresh)
+        now = self._clock()
+        snapshot = await self._get_live_roster_snapshot(refresh=refresh)
+        resp = self._build_roster_response(
+            snapshot.owned_levels,
+            now=now,
+            is_mock=False,
+            stale=snapshot.stale,
+            roster_source=snapshot.roster_source,
+            error=snapshot.error,
+        )
+        return resp.model_copy(update={"fetched_at": snapshot.fetched_at})
 
-    async def _get_live_roster(self, refresh: bool) -> PlannerRosterResponse:
+    async def get_weapon_roster(self, refresh: bool = False) -> WeaponRosterResponse:
+        """Return equipped weapons from shared HoYoLAB roster merged with 4★ & 5★ catalog."""
+        if self._settings.MOCK_MODE:
+            now = self._clock()
+            return self._build_weapon_roster_response(
+                list(MOCK_EQUIPPED_WEAPONS),
+                now=now,
+                fetched_at=now,
+                is_mock=True,
+                stale=False,
+                roster_source="mock",
+            )
+
+        now = self._clock()
+        snapshot = await self._get_live_roster_snapshot(refresh=refresh)
+        return self._build_weapon_roster_response(
+            snapshot.equipped_weapons,
+            now=now,
+            fetched_at=snapshot.fetched_at,
+            is_mock=False,
+            stale=snapshot.stale,
+            roster_source=snapshot.roster_source,
+            error=snapshot.error,
+        )
+
+    async def _get_live_roster_snapshot(self, refresh: bool) -> _RosterSnapshot:
         ttl = self._settings.effective_roster_cache_ttl_seconds
         min_refresh_interval = LIVE_MIN_ROSTER_CACHE_TTL_SECONDS
 
         async with self._roster_lock:
             now = self._clock()
-            if self._roster_cached is not None and self._roster_cached_at is not None:
+            if self._roster_snapshot is not None and self._roster_cached_at is not None:
                 cache_age = max(0.0, (now - self._roster_cached_at).total_seconds())
                 if not refresh and cache_age < ttl:
-                    return self._with_updated_open_today(
-                        self._roster_cached,
-                        now=now,
+                    return replace(
+                        self._roster_snapshot,
                         stale=False,
                         roster_source="cache",
+                        error=None,
                     )
                 if refresh and cache_age < min_refresh_interval:
-                    return self._with_updated_open_today(
-                        self._roster_cached,
-                        now=now,
+                    return replace(
+                        self._roster_snapshot,
                         stale=False,
                         roster_source="cache",
+                        error=None,
                     )
 
             if self._roster_last_attempt_at is not None:
                 since_attempt = max(0.0, (now - self._roster_last_attempt_at).total_seconds())
                 if since_attempt < min_refresh_interval:
                     cooldown_msg = "HoYoLAB roster fetch is cooling down after a recent failure."
-                    if self._roster_cached is not None:
-                        return self._with_updated_open_today(
-                            self._roster_cached,
-                            now=now,
+                    if self._roster_snapshot is not None:
+                        return replace(
+                            self._roster_snapshot,
                             stale=True,
                             roster_source="cache",
                             error=cooldown_msg,
                         )
-                    return self._build_roster_response(
-                        {},
-                        now=now,
-                        is_mock=False,
-                        stale=True,
+                    return _RosterSnapshot(
+                        owned_levels={},
+                        equipped_weapons=[],
+                        fetched_at=now,
                         roster_source="catalog_fallback",
+                        stale=True,
                         error=cooldown_msg,
                     )
 
@@ -498,61 +666,62 @@ class HoyolabService:
                     "HoYoLAB cookies are not configured. "
                     "Showing full catalog in Pre-Farm mode."
                 )
-                if self._roster_cached is not None:
-                    return self._with_updated_open_today(
-                        self._roster_cached,
-                        now=now,
+                if self._roster_snapshot is not None:
+                    return replace(
+                        self._roster_snapshot,
                         stale=True,
                         roster_source="cache",
                         error=missing_msg,
                     )
-                return self._build_roster_response(
-                    {},
-                    now=now,
-                    is_mock=False,
-                    stale=True,
+                return _RosterSnapshot(
+                    owned_levels={},
+                    equipped_weapons=[],
+                    fetched_at=now,
                     roster_source="catalog_fallback",
+                    stale=True,
                     error=missing_msg,
                 )
 
             self._roster_last_attempt_at = now
             try:
-                owned_levels = await self._fetch_roster_from_hoyolab()
+                owned_levels, equipped_weapons = await self._fetch_roster_from_hoyolab()
             except Exception as exc:
                 sanitized = self._settings.sanitize_text(f"{type(exc).__name__}: {exc}")
                 logger.warning("HoYoLAB roster fetch failed: %s", sanitized)
                 err_msg = self._settings.sanitize_text(
                     f"Unable to fetch HoYoLAB character roster: {sanitized}"
                 )
-                if self._roster_cached is not None:
-                    return self._with_updated_open_today(
-                        self._roster_cached,
-                        now=now,
+                if self._roster_snapshot is not None:
+                    return replace(
+                        self._roster_snapshot,
                         stale=True,
                         roster_source="cache",
                         error=err_msg,
                     )
-                return self._build_roster_response(
-                    {},
-                    now=now,
-                    is_mock=False,
-                    stale=True,
+                return _RosterSnapshot(
+                    owned_levels={},
+                    equipped_weapons=[],
+                    fetched_at=now,
                     roster_source="catalog_fallback",
+                    stale=True,
                     error=err_msg,
                 )
 
-            response = self._build_roster_response(
-                owned_levels,
-                now=now,
-                is_mock=False,
-                stale=False,
+            snapshot = _RosterSnapshot(
+                owned_levels=owned_levels,
+                equipped_weapons=equipped_weapons,
+                fetched_at=now,
                 roster_source="hoyolab",
+                stale=False,
+                error=None,
             )
-            self._roster_cached = response
+            self._roster_snapshot = snapshot
             self._roster_cached_at = now
-            return response
+            return snapshot
 
-    async def _fetch_roster_from_hoyolab(self) -> dict[str, int]:
+    async def _fetch_roster_from_hoyolab(
+        self,
+    ) -> tuple[dict[str, int], list[EquippedWeaponRecord]]:
         cookies = self._settings.get_hoyolab_cookies()
         client = self._client_factory(cookies)
 
@@ -571,7 +740,8 @@ class HoyolabService:
             norm_name = "traveler" if raw_name.lower() in ("aether", "lumine") else raw_name.lower()
             lvl = max(1, min(90, int(getattr(ch, "level", 1) or 1)))
             owned_levels[norm_name] = max(owned_levels.get(norm_name, 0), lvl)
-        return owned_levels
+        equipped_weapons = _extract_equipped_weapons(raw_chars)
+        return owned_levels, equipped_weapons
 
     @staticmethod
     def _select_genshin_uid(accounts: Any) -> int:

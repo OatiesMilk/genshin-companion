@@ -5,6 +5,7 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  Layers,
   MapPin,
   Minus,
   Plus,
@@ -28,6 +29,29 @@ import {
   type ElementFilter,
   type RosterPickerMode,
 } from "../lib/m4Helpers";
+import {
+  createWeaponBuildDraft,
+  filterRosterWeapons,
+  getScopedBuildKey,
+  getScopedMaterialKey,
+  getWeaponInstanceId,
+  getWeaponMaterialStepSize,
+  resolveFilterOnOpenForm,
+  setWeaponDraftCurrentLevel,
+  setWeaponDraftTargetLevel,
+  toggleWeaponDraftCurrentAscended,
+  toggleWeaponDraftTargetAscended,
+  toWeaponBuildCreateRequest,
+  toWeaponCalculateRequest,
+  WEAPON_RARITY_FILTERS,
+  WEAPON_TYPE_FILTERS,
+  type BuildHubFilter,
+  type BuildKind,
+  type WeaponBuildDraft,
+  type WeaponPickerMode,
+  type WeaponRarityFilter,
+  type WeaponTypeFilter,
+} from "../lib/m5Helpers";
 import type {
   AscensionCalculateRequest,
   AscensionCalculateResponse,
@@ -46,6 +70,13 @@ import type {
   PlannerRosterResponse,
   PlannerTodayResponse,
   RosterCharacter,
+  RosterWeapon,
+  WeaponBuildCreate,
+  WeaponBuildResponse,
+  WeaponBuildUpdate,
+  WeaponCalculateRequest,
+  WeaponCalculateResponse,
+  WeaponRosterResponse,
 } from "../types/api";
 
 interface PlannerPanelProps {
@@ -76,6 +107,24 @@ interface PlannerPanelProps {
   onDeleteBuild?: (buildId: number) => Promise<void>;
   activeMaterialOverlay?: MaterialOverlayResponse | null;
   onShowMaterialOnMap?: (materialKey: string) => Promise<unknown>;
+  weaponRoster?: WeaponRosterResponse | null;
+  weaponRosterLoading?: boolean;
+  onRefreshWeaponRoster?: () => Promise<void>;
+  weaponBuilds?: WeaponBuildResponse[];
+  onCalculateWeaponAscension?: (
+    payload: WeaponCalculateRequest
+  ) => Promise<WeaponCalculateResponse>;
+  onCreateWeaponBuild?: (payload: WeaponBuildCreate) => Promise<void>;
+  onUpdateWeaponBuild?: (
+    buildId: number,
+    payload: WeaponBuildUpdate
+  ) => Promise<void>;
+  onUpdateWeaponBuildMaterial?: (
+    buildId: number,
+    materialKey: string,
+    ownedCount: number
+  ) => Promise<void>;
+  onDeleteWeaponBuild?: (buildId: number) => Promise<void>;
 }
 
 type DomainFilter = "all" | DomainCategory;
@@ -123,6 +172,12 @@ function getElementBadgeClass(element: string): string {
   );
 }
 
+function getWeaponRarityBadgeClass(rarity: 4 | 5): string {
+  return rarity === 5
+    ? "bg-[#D4AF37]/15 border-[#D4AF37]/45 text-[#F0C75E]"
+    : "bg-violet-500/15 border-violet-500/35 text-violet-300";
+}
+
 function clampInt(val: number, min: number, max: number): number {
   if (!Number.isFinite(val)) return min;
   return Math.min(max, Math.max(min, Math.floor(val)));
@@ -147,8 +202,18 @@ export function PlannerPanel({
   onDeleteBuild,
   activeMaterialOverlay = null,
   onShowMaterialOnMap,
+  weaponRoster = null,
+  weaponRosterLoading = false,
+  onRefreshWeaponRoster,
+  weaponBuilds = [],
+  onCalculateWeaponAscension,
+  onCreateWeaponBuild,
+  onUpdateWeaponBuild,
+  onUpdateWeaponBuildMaterial,
+  onDeleteWeaponBuild,
 }: PlannerPanelProps) {
   const [domainFilter, setDomainFilter] = useState<DomainFilter>("all");
+  const [buildHubFilter, setBuildHubFilter] = useState<BuildHubFilter>("all");
 
   // Smart Character Build Builder state
   const [showBuildBuilder, setShowBuildBuilder] = useState(false);
@@ -164,24 +229,52 @@ export function PlannerPanel({
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [savingBuild, setSavingBuild] = useState(false);
-  const [busyBuildIds, setBusyBuildIds] = useState<Record<number, boolean>>({});
+  const calcSeqRef = useRef(0);
+  const onCalculateAscensionRef = useRef(onCalculateAscension);
+  onCalculateAscensionRef.current = onCalculateAscension;
+
+  // Smart Weapon Build Builder state (M5)
+  const [showWeaponBuilder, setShowWeaponBuilder] = useState(false);
+  const [weaponPickerMode, setWeaponPickerMode] =
+    useState<WeaponPickerMode>("owned");
+  const [weaponSearch, setWeaponSearch] = useState("");
+  const [weaponTypeFilter, setWeaponTypeFilter] =
+    useState<WeaponTypeFilter>("All");
+  const [weaponRarityFilter, setWeaponRarityFilter] =
+    useState<WeaponRarityFilter>("All");
+  const [selectedWeapon, setSelectedWeapon] = useState<RosterWeapon | null>(
+    null
+  );
+  const [selectedWeaponInstanceId, setSelectedWeaponInstanceId] = useState<
+    string | null
+  >(null);
+  const [weaponDraft, setWeaponDraft] = useState<WeaponBuildDraft | null>(null);
+  const [weaponPreview, setWeaponPreview] =
+    useState<WeaponCalculateResponse | null>(null);
+  const [weaponPreviewLoading, setWeaponPreviewLoading] = useState(false);
+  const [weaponPreviewError, setWeaponPreviewError] = useState<string | null>(
+    null
+  );
+  const [savingWeaponBuild, setSavingWeaponBuild] = useState(false);
+  const weaponCalcSeqRef = useRef(0);
+  const onCalculateWeaponAscensionRef = useRef(onCalculateWeaponAscension);
+  onCalculateWeaponAscensionRef.current = onCalculateWeaponAscension;
+
+  // Namespaced per-build UI state maps (char:<id> vs weapon:<id>) so IDs never collide
+  const [busyBuildIds, setBusyBuildIds] = useState<Record<string, boolean>>({});
   const [busyMaterialKeys, setBusyMaterialKeys] = useState<
     Record<string, boolean>
   >({});
   const [expandedExtraDrawers, setExpandedExtraDrawers] = useState<
-    Record<number, boolean>
+    Record<string, boolean>
   >({});
   const [sliderDrafts, setSliderDrafts] = useState<Record<string, number>>({});
   const [editingMaterialKey, setEditingMaterialKey] = useState<string | null>(
     null
   );
   const [editingMaterialText, setEditingMaterialText] = useState<string>("");
-  const calcSeqRef = useRef(0);
-  const onCalculateAscensionRef = useRef(onCalculateAscension);
-  onCalculateAscensionRef.current = onCalculateAscension;
 
-  // Legacy Quick Weapon & Custom Goals state
-  const [showLegacyGoalsSection, setShowLegacyGoalsSection] = useState(false);
+  // Custom Goals (/api/planner/goals) form state
   const [showForm, setShowForm] = useState(false);
   const [goalType, setGoalType] = useState<GoalType>("character");
   const [selectedCatalogKey, setSelectedCatalogKey] = useState<string>("custom");
@@ -200,12 +293,23 @@ export function PlannerPanel({
   const [formError, setFormError] = useState<string | null>(null);
   const [busyGoalIds, setBusyGoalIds] = useState<Record<number, boolean>>({});
 
-  // Default to Pre-Farm mode automatically if roster has 0 owned characters (e.g. catalog_fallback)
+  // Default to Pre-Farm mode automatically if roster has 0 owned characters
   useEffect(() => {
     if (roster && roster.owned_count === 0 && pickerMode === "owned") {
       setPickerMode("prefarm");
     }
   }, [roster, pickerMode]);
+
+  // Default to Pre-Farm mode automatically if weapon roster has 0 equipped weapons
+  useEffect(() => {
+    if (
+      weaponRoster &&
+      weaponRoster.equipped_count === 0 &&
+      weaponPickerMode === "owned"
+    ) {
+      setWeaponPickerMode("prefarm");
+    }
+  }, [weaponRoster, weaponPickerMode]);
 
   const filteredRoster = useMemo(() => {
     if (!roster) return [];
@@ -216,7 +320,23 @@ export function PlannerPanel({
     });
   }, [roster, pickerMode, rosterSearch, elementFilter]);
 
-  // Live ascension/talent calculation preview
+  const filteredWeaponRoster = useMemo(() => {
+    if (!weaponRoster) return [];
+    return filterRosterWeapons(weaponRoster.weapons, {
+      mode: weaponPickerMode,
+      search: weaponSearch,
+      weaponType: weaponTypeFilter,
+      rarity: weaponRarityFilter,
+    });
+  }, [
+    weaponRoster,
+    weaponPickerMode,
+    weaponSearch,
+    weaponTypeFilter,
+    weaponRarityFilter,
+  ]);
+
+  // Live character ascension/talent calculation preview
   useEffect(() => {
     const calculateAscension = onCalculateAscensionRef.current;
     if (!showBuildBuilder || !buildDraft || !calculateAscension) {
@@ -256,13 +376,54 @@ export function PlannerPanel({
     };
   }, [showBuildBuilder, buildDraft]);
 
+  // Live weapon ascension calculation preview
+  useEffect(() => {
+    const calculateWeapon = onCalculateWeaponAscensionRef.current;
+    if (!showWeaponBuilder || !weaponDraft || !calculateWeapon) {
+      return;
+    }
+
+    const seq = ++weaponCalcSeqRef.current;
+    setWeaponPreviewLoading(true);
+    setWeaponPreviewError(null);
+
+    const timer = window.setTimeout(() => {
+      void calculateWeapon(toWeaponCalculateRequest(weaponDraft))
+        .then((res) => {
+          if (weaponCalcSeqRef.current === seq) {
+            setWeaponPreview(res);
+            setWeaponPreviewError(null);
+          }
+        })
+        .catch((err) => {
+          if (weaponCalcSeqRef.current === seq) {
+            setWeaponPreviewError(
+              err instanceof Error
+                ? err.message
+                : "Failed to calculate weapon ascension materials."
+            );
+          }
+        })
+        .finally(() => {
+          if (weaponCalcSeqRef.current === seq) {
+            setWeaponPreviewLoading(false);
+          }
+        });
+    }, 80);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [showWeaponBuilder, weaponDraft]);
+
   const activeTargetsByDomainId = useMemo(() => {
     return buildPlannerTargetsByDomainId(
       goals,
       builds,
-      today?.open_domains ?? []
+      today?.open_domains ?? [],
+      weaponBuilds
     );
-  }, [goals, builds, today]);
+  }, [goals, builds, weaponBuilds, today]);
 
   const filteredDomains = useMemo(() => {
     if (!today) return [];
@@ -278,6 +439,51 @@ export function PlannerPanel({
       return a.domain_name.localeCompare(b.domain_name);
     });
   }, [today, domainFilter, activeTargetsByDomainId]);
+
+  const totalActiveCount =
+    builds.filter((b) => !b.completed).length +
+    weaponBuilds.filter((b) => !b.completed).length +
+    goals.filter((g) => !g.completed).length;
+
+  const showCharactersSection =
+    buildHubFilter === "all" || buildHubFilter === "characters";
+  const showWeaponsSection =
+    buildHubFilter === "all" || buildHubFilter === "weapons";
+  const showCustomSection =
+    buildHubFilter === "all" || buildHubFilter === "custom";
+
+  const handleToggleCharacterBuilder = () => {
+    setShowBuildBuilder((prev) => {
+      const next = !prev;
+      if (next) {
+        setBuildHubFilter((f) => resolveFilterOnOpenForm(f, "characters"));
+        setPreviewError(null);
+      }
+      return next;
+    });
+  };
+
+  const handleToggleWeaponBuilder = () => {
+    setShowWeaponBuilder((prev) => {
+      const next = !prev;
+      if (next) {
+        setBuildHubFilter((f) => resolveFilterOnOpenForm(f, "weapons"));
+        setWeaponPreviewError(null);
+      }
+      return next;
+    });
+  };
+
+  const handleToggleCustomForm = () => {
+    setShowForm((prev) => {
+      const next = !prev;
+      if (next) {
+        setBuildHubFilter((f) => resolveFilterOnOpenForm(f, "custom"));
+        setFormError(null);
+      }
+      return next;
+    });
+  };
 
   const handleSelectRosterCharacter = (
     char: RosterCharacter,
@@ -328,34 +534,93 @@ export function PlannerPanel({
     }
   };
 
+  const handleSelectRosterWeapon = (
+    weapon: RosterWeapon,
+    mode: WeaponPickerMode = weaponPickerMode
+  ) => {
+    setSelectedWeapon(weapon);
+    setSelectedWeaponInstanceId(getWeaponInstanceId(weapon));
+    setWeaponDraft(createWeaponBuildDraft(weapon, mode));
+    setWeaponPreviewError(null);
+  };
+
+  const handleWeaponPickerModeChange = (nextMode: WeaponPickerMode) => {
+    setWeaponPickerMode(nextMode);
+    if (selectedWeapon) {
+      if (nextMode === "owned" && !selectedWeapon.owned) {
+        setSelectedWeapon(null);
+        setSelectedWeaponInstanceId(null);
+        setWeaponDraft(null);
+        setWeaponPreview(null);
+      } else {
+        setWeaponDraft(createWeaponBuildDraft(selectedWeapon, nextMode));
+      }
+    }
+  };
+
+  const updateWeaponDraft = (
+    updater: (prev: WeaponBuildDraft) => WeaponBuildDraft
+  ) => {
+    setWeaponDraft((prev) => (prev ? updater(prev) : null));
+  };
+
+  const handleSaveWeaponBuild = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!weaponDraft || !onCreateWeaponBuild) return;
+    setSavingWeaponBuild(true);
+    setWeaponPreviewError(null);
+    try {
+      await onCreateWeaponBuild(toWeaponBuildCreateRequest(weaponDraft));
+      setShowWeaponBuilder(false);
+      setSelectedWeapon(null);
+      setSelectedWeaponInstanceId(null);
+      setWeaponDraft(null);
+      setWeaponPreview(null);
+    } catch (err) {
+      setWeaponPreviewError(
+        err instanceof Error ? err.message : "Failed to save weapon build."
+      );
+    } finally {
+      setSavingWeaponBuild(false);
+    }
+  };
+
   const runBuildAction = async (
+    kind: BuildKind,
     buildId: number,
     action: () => Promise<void>
   ) => {
-    setBusyBuildIds((prev) => ({ ...prev, [buildId]: true }));
+    const scopedKey = getScopedBuildKey(kind, buildId);
+    setBusyBuildIds((prev) => ({ ...prev, [scopedKey]: true }));
     try {
       await action();
     } finally {
-      setBusyBuildIds((prev) => ({ ...prev, [buildId]: false }));
+      setBusyBuildIds((prev) => ({ ...prev, [scopedKey]: false }));
     }
   };
 
   const handleUpdateMaterial = async (
+    kind: BuildKind,
     buildId: number,
     materialKey: string,
-    nextOwned: number
+    nextOwned: number,
+    updater?: (
+      buildId: number,
+      materialKey: string,
+      ownedCount: number
+    ) => Promise<void>
   ) => {
-    if (!onUpdateBuildMaterial) return;
-    const busyKey = `${buildId}:${materialKey}`;
+    if (!updater) return;
+    const busyKey = getScopedMaterialKey(kind, buildId, materialKey);
     setBusyMaterialKeys((prev) => ({ ...prev, [busyKey]: true }));
     try {
-      await onUpdateBuildMaterial(buildId, materialKey, Math.max(0, nextOwned));
+      await updater(buildId, materialKey, Math.max(0, nextOwned));
     } finally {
       setBusyMaterialKeys((prev) => ({ ...prev, [busyKey]: false }));
     }
   };
 
-  // Legacy Goal handlers
+  // Custom Goal handlers (/api/planner/goals)
   const handleGoalTypeChange = (nextType: GoalType) => {
     setGoalType(nextType);
     setSelectedCatalogKey("custom");
@@ -401,7 +666,7 @@ export function PlannerPanel({
     );
   };
 
-  const handleSubmitLegacyGoal = async (e: FormEvent) => {
+  const handleSubmitCustomGoal = async (e: FormEvent) => {
     e.preventDefault();
     setFormError(null);
 
@@ -462,10 +727,17 @@ export function PlannerPanel({
   };
 
   const renderMaterialRow = (
-    build: CharacterBuildResponse,
-    item: MaterialRequirementItem
+    kind: BuildKind,
+    buildId: number,
+    item: MaterialRequirementItem,
+    updater?: (
+      buildId: number,
+      materialKey: string,
+      ownedCount: number
+    ) => Promise<void>,
+    options: { alwaysShowSlider?: boolean; stepSize?: number } = {}
   ) => {
-    const busyKey = `${build.id}:${item.key}`;
+    const busyKey = getScopedMaterialKey(kind, buildId, item.key);
     const itemBusy = Boolean(busyMaterialKeys[busyKey]);
     const displayOwned =
       sliderDrafts[busyKey] !== undefined ? sliderDrafts[busyKey] : item.owned;
@@ -473,9 +745,12 @@ export function PlannerPanel({
     const isActiveOverlay =
       item.map_material_key !== null &&
       activeMaterialOverlay?.material_key === item.map_material_key;
-    const showSlider = item.required >= 15;
+    const showSlider = options.alwaysShowSlider
+      ? item.required > 0
+      : item.required >= 15;
     const stepSize =
-      item.required >= 100_000 ? 10_000 : item.required >= 500 ? 10 : 1;
+      options.stepSize ??
+      (item.required >= 100_000 ? 10_000 : item.required >= 500 ? 10 : 1);
     const isEditing = editingMaterialKey === busyKey;
 
     const commitSliderValue = (nextVal: number) => {
@@ -487,7 +762,7 @@ export function PlannerPanel({
       });
       const clamped = Math.max(0, Math.round(nextVal));
       if (clamped !== item.owned) {
-        void handleUpdateMaterial(build.id, item.key, clamped);
+        void handleUpdateMaterial(kind, buildId, item.key, clamped, updater);
       }
     };
 
@@ -498,7 +773,7 @@ export function PlannerPanel({
       );
       setEditingMaterialKey(null);
       if (!Number.isNaN(parsed) && parsed >= 0 && parsed !== item.owned) {
-        void handleUpdateMaterial(build.id, item.key, parsed);
+        void handleUpdateMaterial(kind, buildId, item.key, parsed, updater);
       }
     };
 
@@ -546,9 +821,11 @@ export function PlannerPanel({
               disabled={itemBusy || displayOwned <= 0}
               onClick={() =>
                 void handleUpdateMaterial(
-                  build.id,
+                  kind,
+                  buildId,
                   item.key,
-                  Math.max(0, item.owned - stepSize)
+                  Math.max(0, item.owned - stepSize),
+                  updater
                 )
               }
               aria-label={`Decrement ${item.name}`}
@@ -600,9 +877,11 @@ export function PlannerPanel({
               disabled={itemBusy}
               onClick={() =>
                 void handleUpdateMaterial(
-                  build.id,
+                  kind,
+                  buildId,
                   item.key,
-                  item.owned + stepSize
+                  item.owned + stepSize,
+                  updater
                 )
               }
               aria-label={`Increment ${item.name}`}
@@ -646,7 +925,13 @@ export function PlannerPanel({
                 type="button"
                 disabled={itemBusy}
                 onClick={() =>
-                  void handleUpdateMaterial(build.id, item.key, item.required)
+                  void handleUpdateMaterial(
+                    kind,
+                    buildId,
+                    item.key,
+                    item.required,
+                    updater
+                  )
                 }
                 title={`Set ${item.name} to ${item.required.toLocaleString()}`}
                 className="rounded border border-[#2D3B55] bg-[#161F30] hover:border-[#D4AF37]/60 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-slate-300 hover:text-[#F0C75E] transition-colors disabled:opacity-40"
@@ -759,34 +1044,112 @@ export function PlannerPanel({
         )}
       </div>
 
-      {/* Smart Character Ascension & Talent Planner (M4) */}
+      {/* Unified Build Planner Hub (M4 Characters + M5 Weapons + M1 Custom Goals) */}
       <div className="rounded-xl bg-[#161F30] border border-[#1E293B] p-3.5">
-        <div className="flex items-center justify-between gap-2 mb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
           <div className="flex items-center gap-2 min-w-0">
-            <UserPlus className="w-4 h-4 text-[#D4AF37] shrink-0" />
+            <Layers className="w-4 h-4 text-[#D4AF37] shrink-0" />
             <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-200 truncate">
-              Character Build Planner
+              Build Planner
             </h3>
             <span className="rounded-full bg-[#111827] border border-[#1E293B] px-2 py-0.5 text-[10px] text-slate-400 tabular-nums shrink-0">
-              {builds.filter((b) => !b.completed).length} active
+              {totalActiveCount} active
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setShowBuildBuilder((v) => !v);
-              setPreviewError(null);
-            }}
-            className="inline-flex items-center gap-1 rounded-lg bg-[#D4AF37]/15 hover:bg-[#D4AF37]/25 border border-[#D4AF37]/40 px-2.5 py-1 text-[11px] font-semibold text-[#F0C75E] transition-colors shrink-0"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>{showBuildBuilder ? "Close" : "Add Character"}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleToggleCharacterBuilder}
+              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors shrink-0 ${
+                showBuildBuilder
+                  ? "bg-[#D4AF37]/25 border-[#F0C75E] text-[#F0C75E]"
+                  : "bg-[#D4AF37]/15 hover:bg-[#D4AF37]/25 border-[#D4AF37]/40 text-[#F0C75E]"
+              }`}
+            >
+              <UserPlus className="w-3 h-3" />
+              <span>{showBuildBuilder ? "Close Char" : "+ Add Character"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleToggleWeaponBuilder}
+              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors shrink-0 ${
+                showWeaponBuilder
+                  ? "bg-[#4CC2F1]/25 border-[#4CC2F1] text-[#4CC2F1]"
+                  : "bg-[#4CC2F1]/15 hover:bg-[#4CC2F1]/25 border-[#4CC2F1]/40 text-[#4CC2F1]"
+              }`}
+            >
+              <Sword className="w-3 h-3" />
+              <span>{showWeaponBuilder ? "Close Weapon" : "+ Add Weapon"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleToggleCustomForm}
+              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors shrink-0 ${
+                showForm
+                  ? "bg-emerald-500/20 border-emerald-400/60 text-emerald-300"
+                  : "bg-[#111827] hover:bg-[#1C263B] border-[#2D3B55] text-slate-300"
+              }`}
+            >
+              <Target className="w-3 h-3" />
+              <span>{showForm ? "Close Goal" : "+ Custom Goal"}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Unified Hub Filter Pills */}
+        <div
+          role="tablist"
+          aria-label="Build Planner Filter"
+          className="flex flex-wrap items-center gap-1.5 mb-3"
+        >
+          {(
+            [
+              { id: "all", label: "All", count: totalActiveCount },
+              {
+                id: "characters",
+                label: "Characters",
+                count: builds.filter((b) => !b.completed).length,
+              },
+              {
+                id: "weapons",
+                label: "Weapons",
+                count: weaponBuilds.filter((b) => !b.completed).length,
+              },
+              {
+                id: "custom",
+                label: "Custom",
+                count: goals.filter((g) => !g.completed).length,
+              },
+            ] as const
+          ).map((pill) => {
+            const active = buildHubFilter === pill.id;
+            return (
+              <button
+                key={pill.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setBuildHubFilter(pill.id)}
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold border transition-colors ${
+                  active
+                    ? "bg-[#D4AF37]/20 text-[#F0C75E] border-[#D4AF37]/45"
+                    : "bg-[#111827] text-slate-400 border-[#1E293B] hover:text-slate-200"
+                }`}
+              >
+                <span>{pill.label}</span>
+                <span className="text-[10px] opacity-75 tabular-nums">
+                  {pill.count}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         {/* Character Build Builder Form */}
-        {showBuildBuilder && (
+        {showBuildBuilder && showCharactersSection && (
           <form
             onSubmit={handleSaveBuild}
             className="mb-3 rounded-xl bg-[#111827] border border-[#2D3B55] p-3 space-y-3"
@@ -1187,401 +1550,1011 @@ export function PlannerPanel({
           </form>
         )}
 
-        {/* Character Build Cards List */}
-        {builds.length === 0 ? (
-          <div className="rounded-lg bg-[#111827] border border-dashed border-[#1E293B] py-5 text-center text-xs text-slate-500">
-            No character builds yet. Click &ldquo;Add Character&rdquo; to plan
-            ascension &amp; talents.
-          </div>
-        ) : (
-          <div className="space-y-2.5">
-            {builds.map((build) => {
-              const busy = Boolean(busyBuildIds[build.id]);
-              const openToday = build.open_today && !build.completed;
-              const extrasExpanded = Boolean(expandedExtraDrawers[build.id]);
-              const levelLabel = `Lv ${formatLevelWithAscension(
-                build.current_level,
-                build.current_ascended
-              )} → ${build.target_level}`;
-              const talentLabel = `${build.normal_current}/${build.skill_current}/${build.burst_current} → ${build.normal_target}/${build.skill_target}/${build.burst_target}`;
-
-              return (
-                <div
-                  key={build.id}
-                  className={`rounded-xl border p-3 transition-colors ${
-                    build.completed
-                      ? "bg-[#111827]/60 border-[#1E293B] opacity-70"
-                      : openToday
-                        ? "bg-[#111827] border-[#D4AF37]/45"
-                        : "bg-[#111827] border-[#1E293B]"
+        {/* Weapon Build Builder Form (M5) */}
+        {showWeaponBuilder && showWeaponsSection && (
+          <form
+            onSubmit={handleSaveWeaponBuild}
+            className="mb-3 rounded-xl bg-[#111827] border border-[#2D3B55] p-3 space-y-3"
+          >
+            {/* My Weapons (Equipped) vs All / Pre-Farm Toggle + Refresh */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex rounded-lg bg-[#0B101B] border border-[#1E293B] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => handleWeaponPickerModeChange("owned")}
+                  className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                    weaponPickerMode === "owned"
+                      ? "bg-[#D4AF37]/20 text-[#F0C75E] border border-[#D4AF37]/40"
+                      : "text-slate-400 hover:text-slate-200 border border-transparent"
                   }`}
                 >
-                  {/* Card Header */}
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-start gap-2 min-w-0">
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() =>
-                          onUpdateBuild &&
-                          void runBuildAction(build.id, () =>
-                            onUpdateBuild(build.id, {
-                              completed: !build.completed,
-                            })
-                          )
-                        }
-                        title={
-                          build.completed ? "Mark incomplete" : "Mark completed"
-                        }
-                        className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
-                          build.completed
-                            ? "bg-emerald-500 border-emerald-400 text-[#0B101B]"
-                            : "bg-[#161F30] border-[#2D3B55] hover:border-[#D4AF37]"
-                        }`}
-                      >
-                        {build.completed && (
-                          <Check className="w-3 h-3 stroke-[3]" />
-                        )}
-                      </button>
+                  My Weapons (Equipped) ({weaponRoster?.equipped_count ?? 0})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleWeaponPickerModeChange("prefarm")}
+                  className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                    weaponPickerMode === "prefarm"
+                      ? "bg-[#4CC2F1]/20 text-[#4CC2F1] border border-[#4CC2F1]/40"
+                      : "text-slate-400 hover:text-slate-200 border border-transparent"
+                  }`}
+                >
+                  All / Pre-Farm (
+                  {weaponRoster?.catalog_total_count ??
+                    weaponRoster?.total_count ??
+                    0}
+                  )
+                </button>
+              </div>
 
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span
-                            className={`text-xs font-bold ${
-                              build.completed
-                                ? "line-through text-slate-400"
-                                : "text-slate-100"
-                            }`}
-                          >
-                            {build.character_name}
-                          </span>
-                          <span
-                            className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${getElementBadgeClass(
-                              build.element
-                            )}`}
-                          >
-                            {build.element}
-                          </span>
-                          {build.is_prefarm && (
-                            <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[#4CC2F1]/15 border border-[#4CC2F1]/35 text-[#4CC2F1]">
-                              Pre-Farm
-                            </span>
-                          )}
-                          {openToday && (
-                            <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
-                              Open Today
-                            </span>
-                          )}
-                          <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[#D4AF37]/15 border border-[#D4AF37]/35 text-[#F0C75E] tabular-nums">
-                            ~{build.estimated_resin.toLocaleString()} Resin
-                          </span>
-                        </div>
-
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-400 tabular-nums">
-                          <span>{levelLabel}</span>
-                          <span className="text-slate-600">·</span>
-                          <span>Talents {talentLabel}</span>
-                          <span className="text-slate-600">·</span>
-                          <span className="truncate">{build.talent_series}</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {onDeleteBuild && (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() =>
-                          void runBuildAction(build.id, () =>
-                            onDeleteBuild(build.id)
-                          )
-                        }
-                        aria-label={`Delete ${build.character_name} build`}
-                        className="shrink-0 rounded p-1 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Core Farmables (Always Visible) */}
-                  <div className="mt-2.5 space-y-1.5">
-                    {build.core_materials.map((item) =>
-                      renderMaterialRow(build, item)
-                    )}
-                  </div>
-
-                  {/* Collapsible Extras Drawer */}
-                  {build.extra_materials.length > 0 && (
-                    <div className="mt-2.5 pt-2 border-t border-[#1E293B]">
-                      <button
-                        type="button"
-                        aria-expanded={extrasExpanded}
-                        onClick={() =>
-                          setExpandedExtraDrawers((prev) => ({
-                            ...prev,
-                            [build.id]: !prev[build.id],
-                          }))
-                        }
-                        className="flex w-full items-center justify-between rounded-lg bg-[#161F30]/70 hover:bg-[#161F30] px-2.5 py-1.5 text-[11px] font-semibold text-slate-300 transition-colors"
-                      >
-                        <span className="flex items-center gap-1.5">
-                          {extrasExpanded ? (
-                            <ChevronDown className="w-3.5 h-3.5 text-[#D4AF37]" />
-                          ) : (
-                            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-                          )}
-                          <span>Gems, Mob Drops, Mora &amp; EXP</span>
-                        </span>
-                        <span className="text-[10px] text-slate-400 tabular-nums">
-                          {build.extra_materials.length} items
-                        </span>
-                      </button>
-
-                      {extrasExpanded && (
-                        <div className="mt-2 space-y-1.5">
-                          {build.extra_materials.map((item) =>
-                            renderMaterialRow(build, item)
-                          )}
-                        </div>
-                      )}
-                    </div>
+              <div className="flex items-center gap-1.5">
+                {weaponRoster &&
+                  (weaponRoster.stale ||
+                    weaponRoster.roster_source === "catalog_fallback") && (
+                    <span
+                      title={
+                        weaponRoster.error ?? "Using offline weapon catalog"
+                      }
+                      className="rounded bg-amber-500/15 border border-amber-500/35 px-1.5 py-0.5 text-[10px] font-medium text-amber-300"
+                    >
+                      {weaponRoster.roster_source === "catalog_fallback"
+                        ? "Catalog Fallback"
+                        : "Stale Roster"}
+                    </span>
                   )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
 
-      {/* Collapsible Legacy Quick Weapon & Custom Goals (M1 compatibility) */}
-      <div className="rounded-xl bg-[#161F30] border border-[#1E293B] p-3.5">
-        <div className="flex items-center justify-between gap-2">
-          <button
-            type="button"
-            aria-expanded={showLegacyGoalsSection}
-            onClick={() => setShowLegacyGoalsSection((v) => !v)}
-            className="flex items-center gap-2 text-left min-w-0"
-          >
-            {showLegacyGoalsSection ? (
-              <ChevronDown className="w-4 h-4 text-[#D4AF37] shrink-0" />
-            ) : (
-              <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
-            )}
-            <Target className="w-4 h-4 text-[#D4AF37] shrink-0" />
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-200 truncate">
-              Quick Weapon &amp; Custom Goals
-            </h3>
-            <span className="rounded-full bg-[#111827] border border-[#1E293B] px-2 py-0.5 text-[10px] text-slate-400 tabular-nums shrink-0">
-              {goals.filter((g) => !g.completed).length} active
-            </span>
-          </button>
+                {onRefreshWeaponRoster && (
+                  <button
+                    type="button"
+                    disabled={weaponRosterLoading}
+                    onClick={() => void onRefreshWeaponRoster()}
+                    title="Refresh HoYoLAB Equipped Weapons"
+                    aria-label="Refresh Weapon Roster"
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#161F30] hover:bg-[#1C263B] border border-[#1E293B] px-2 py-1 text-[10px] font-medium text-slate-300 disabled:opacity-50"
+                  >
+                    <RefreshCw
+                      className={`w-3 h-3 ${weaponRosterLoading ? "animate-spin text-[#F0C75E]" : ""}`}
+                    />
+                    <span>Refresh</span>
+                  </button>
+                )}
+              </div>
+            </div>
 
-          {showLegacyGoalsSection && (
-            <button
-              type="button"
-              onClick={() => {
-                setShowForm((v) => !v);
-                setFormError(null);
-              }}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#D4AF37]/15 hover:bg-[#D4AF37]/25 border border-[#D4AF37]/40 px-2.5 py-1 text-[11px] font-semibold text-[#F0C75E] transition-colors shrink-0"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              {showForm ? "Close" : "Add Goal"}
-            </button>
-          )}
-        </div>
+            {/* Search, Weapon Type & Rarity Filters */}
+            <div className="space-y-2">
+              <div className="relative flex items-center">
+                <Search className="pointer-events-none absolute left-2.5 w-3.5 h-3.5 text-slate-500" />
+                <input
+                  type="text"
+                  value={weaponSearch}
+                  onChange={(e) => setWeaponSearch(e.target.value)}
+                  placeholder="Search weapon, character, series, domain..."
+                  aria-label="Search weapons"
+                  className="w-full rounded-lg bg-[#161F30] border border-[#1E293B] pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-[#4CC2F1]"
+                />
+              </div>
 
-        {showLegacyGoalsSection && (
-          <div className="mt-3">
-            {showForm && (
-              <form
-                onSubmit={handleSubmitLegacyGoal}
-                className="mb-3 rounded-xl bg-[#111827] border border-[#2D3B55] p-3 space-y-2.5"
-              >
-                {/* Goal type toggle */}
-                <div className="grid grid-cols-2 gap-1.5">
-                  {(["character", "weapon"] as const).map((type) => (
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <div className="flex flex-wrap gap-1">
+                  {WEAPON_TYPE_FILTERS.map((wt) => (
                     <button
-                      key={type}
+                      key={wt}
                       type="button"
-                      onClick={() => handleGoalTypeChange(type)}
-                      className={`py-1.5 rounded-lg text-xs font-semibold capitalize border transition-colors ${
-                        goalType === type
-                          ? "bg-[#D4AF37]/20 border-[#D4AF37]/50 text-[#F0C75E]"
+                      onClick={() => setWeaponTypeFilter(wt)}
+                      className={`rounded-md px-2 py-0.5 text-[10px] font-semibold border transition-colors ${
+                        weaponTypeFilter === wt
+                          ? "bg-[#4CC2F1]/20 border-[#4CC2F1]/50 text-[#4CC2F1]"
                           : "bg-[#161F30] border-[#1E293B] text-slate-400 hover:text-slate-200"
                       }`}
                     >
-                      {type}
+                      {wt}
                     </button>
                   ))}
                 </div>
 
-                {/* Catalog Picker */}
-                <div>
-                  <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                    Catalog Preset (or Custom)
-                  </label>
-                  <select
-                    value={selectedCatalogKey}
-                    onChange={(e) => handleCatalogSelect(e.target.value)}
-                    className="w-full rounded-lg bg-[#161F30] border border-[#1E293B] px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-[#D4AF37]"
-                  >
-                    <option value="custom">Custom Entry...</option>
-                    {goalType === "character"
-                      ? catalog?.characters.map((c) => (
-                          <option key={c.name} value={c.name}>
-                            {c.name} ({c.element}) — {c.material_name}
-                          </option>
-                        ))
-                      : catalog?.weapons.map((w) => (
-                          <option key={w.name} value={w.name}>
-                            {w.name} ({w.rarity}★) — {w.material_name}
-                          </option>
-                        ))}
-                  </select>
+                <div className="flex items-center gap-1">
+                  {WEAPON_RARITY_FILTERS.map((r) => (
+                    <button
+                      key={String(r)}
+                      type="button"
+                      onClick={() => setWeaponRarityFilter(r)}
+                      className={`rounded-md px-2 py-0.5 text-[10px] font-semibold border transition-colors ${
+                        weaponRarityFilter === r
+                          ? "bg-[#D4AF37]/20 border-[#D4AF37]/50 text-[#F0C75E]"
+                          : "bg-[#161F30] border-[#1E293B] text-slate-400 hover:text-slate-200"
+                      }`}
+                    >
+                      {r === "All" ? "All" : `${r}★`}
+                    </button>
+                  ))}
                 </div>
+              </div>
+            </div>
 
-                {/* Target / Material / Domain */}
-                <div className="grid grid-cols-1 gap-2">
-                  <input
-                    type="text"
-                    placeholder={
-                      goalType === "character"
-                        ? "Character name (e.g., Furina)"
-                        : "Weapon name (e.g., Mistsplitter Reforged)"
-                    }
-                    value={targetName}
-                    onChange={(e) => setTargetName(e.target.value)}
-                    maxLength={120}
-                    className="w-full rounded-lg bg-[#161F30] border border-[#1E293B] px-2.5 py-1.5 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-[#D4AF37]"
-                  />
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      type="text"
-                      placeholder="Material (e.g., Justice)"
-                      value={materialName}
-                      onChange={(e) => setMaterialName(e.target.value)}
-                      maxLength={120}
-                      className="w-full rounded-lg bg-[#161F30] border border-[#1E293B] px-2.5 py-1.5 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-[#D4AF37]"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Domain name"
-                      value={domainName}
-                      onChange={(e) => setDomainName(e.target.value)}
-                      maxLength={120}
-                      className="w-full rounded-lg bg-[#161F30] border border-[#1E293B] px-2.5 py-1.5 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-[#D4AF37]"
-                    />
-                  </div>
-                </div>
+            {/* Weapon Selection List */}
+            {!weaponRoster ? (
+              <div className="rounded-lg bg-[#161F30] border border-[#1E293B] p-3 text-center text-xs text-slate-400">
+                {weaponRosterLoading
+                  ? "Loading weapon roster..."
+                  : "Weapon roster unavailable."}
+              </div>
+            ) : filteredWeaponRoster.length === 0 ? (
+              <div className="rounded-lg bg-[#161F30] border border-dashed border-[#1E293B] p-3 text-center text-xs text-slate-400">
+                {weaponPickerMode === "owned" &&
+                weaponRoster.equipped_count === 0
+                  ? "No equipped weapons synced. Switch to All / Pre-Farm to plan any 4★ or 5★ weapon."
+                  : "No matching weapons found."}
+              </div>
+            ) : (
+              <div className="max-h-44 overflow-y-auto teyvat-scroll grid grid-cols-2 gap-1.5 pr-1">
+                {filteredWeaponRoster.map((weapon) => {
+                  const instanceId = getWeaponInstanceId(weapon);
+                  const selected = selectedWeaponInstanceId === instanceId;
+                  return (
+                    <button
+                      key={instanceId}
+                      type="button"
+                      onClick={() => handleSelectRosterWeapon(weapon)}
+                      className={`flex items-center justify-between gap-1.5 rounded-lg border px-2.5 py-1.5 text-left transition-colors ${
+                        selected
+                          ? "bg-[#1C263B] border-[#4CC2F1]"
+                          : "bg-[#161F30] border-[#1E293B] hover:border-[#2D3B55]"
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="truncate text-xs font-semibold text-slate-100">
+                          {weapon.name}
+                        </div>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1">
+                          <span
+                            className={`rounded border px-1 py-0 text-[9px] font-semibold ${getWeaponRarityBadgeClass(
+                              weapon.rarity
+                            )}`}
+                          >
+                            {weapon.rarity}★
+                          </span>
+                          <span className="text-[10px] text-slate-400">
+                            {weapon.weapon_type}
+                          </span>
+                        </div>
+                      </div>
 
-                {/* Open Days */}
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                      Open Days
+                      <div className="shrink-0 text-right tabular-nums">
+                        {weaponPickerMode === "owned" && weapon.owned ? (
+                          <>
+                            <div className="text-[10px] font-semibold text-[#F0C75E]">
+                              Lv {weapon.current_level} · R{weapon.refinement}
+                            </div>
+                            {weapon.equipped_by && (
+                              <div className="text-[9px] text-slate-400 truncate max-w-[74px]">
+                                On {weapon.equipped_by}
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <span className="text-[10px] font-semibold text-[#4CC2F1]">
+                            Pre-Farm
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Selected Weapon Level / Boundary / Refinement + Live Preview */}
+            {selectedWeapon && weaponDraft && (
+              <div className="rounded-lg bg-[#0B101B]/90 border border-[#1E293B] p-2.5 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs font-bold text-slate-100">
+                      {selectedWeapon.name}
                     </span>
-                    <div className="flex gap-1">
-                      {SCHEDULE_PRESETS.map((preset) => (
-                        <button
-                          key={preset.label}
-                          type="button"
-                          onClick={() => setOpenDays(preset.days)}
-                          className="rounded bg-[#161F30] border border-[#1E293B] px-1.5 py-0.5 text-[10px] text-slate-400 hover:text-[#F0C75E]"
-                        >
-                          {preset.label}
-                        </button>
-                      ))}
-                    </div>
+                    <span
+                      className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${getWeaponRarityBadgeClass(
+                        selectedWeapon.rarity
+                      )}`}
+                    >
+                      {selectedWeapon.rarity}★
+                    </span>
+                    <span className="rounded border border-[#1E293B] bg-[#161F30] px-1.5 py-0.5 text-[10px] font-medium text-slate-300">
+                      {selectedWeapon.weapon_type}
+                    </span>
+                    {weaponDraft.is_prefarm ? (
+                      <span className="rounded bg-[#4CC2F1]/15 border border-[#4CC2F1]/35 px-1.5 py-0.5 text-[10px] font-semibold text-[#4CC2F1]">
+                        Pre-Farm
+                      </span>
+                    ) : (
+                      weaponDraft.equipped_by && (
+                        <span className="rounded bg-[#D4AF37]/15 border border-[#D4AF37]/35 px-1.5 py-0.5 text-[10px] font-semibold text-[#F0C75E]">
+                          On {weaponDraft.equipped_by}
+                        </span>
+                      )
+                    )}
                   </div>
-                  <div className="grid grid-cols-7 gap-1">
-                    {ALL_DAYS.map((day) => {
-                      const active = openDays.includes(day);
-                      return (
+                  <span className="text-[10px] text-slate-400">
+                    {selectedWeapon.material_series} ·{" "}
+                    {selectedWeapon.domain_name}
+                  </span>
+                </div>
+
+                {/* Current Level + Boundary, Target Level + Boundary, Refinement */}
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-0.5">
+                      Current Level (1–90)
+                    </label>
+                    <div className="flex items-center gap-1">
+                      <input
+                        type="number"
+                        min={1}
+                        max={90}
+                        aria-label="Weapon Current Level"
+                        value={weaponDraft.current_level}
+                        onChange={(e) => {
+                          const nextCur = clampInt(
+                            Number(e.target.value),
+                            1,
+                            90
+                          );
+                          updateWeaponDraft((prev) =>
+                            setWeaponDraftCurrentLevel(prev, nextCur)
+                          );
+                        }}
+                        className="w-full rounded-lg bg-[#161F30] border border-[#1E293B] px-2 py-1 text-xs text-slate-100 tabular-nums focus:outline-none focus:border-[#4CC2F1]"
+                      />
+                      {isAscensionBoundary(weaponDraft.current_level) && (
                         <button
-                          key={day}
                           type="button"
-                          onClick={() => toggleDay(day)}
-                          className={`py-1 rounded text-[10px] font-medium border transition-colors ${
-                            active
-                              ? "bg-[#D4AF37]/20 border-[#D4AF37]/50 text-[#F0C75E]"
-                              : "bg-[#161F30] border-[#1E293B] text-slate-500"
+                          aria-pressed={weaponDraft.current_ascended}
+                          onClick={() =>
+                            updateWeaponDraft((prev) =>
+                              toggleWeaponDraftCurrentAscended(prev)
+                            )
+                          }
+                          title="Toggle whether weapon has already ascended past this level cap"
+                          className={`shrink-0 rounded-lg border px-1.5 py-1 text-[10px] font-bold tabular-nums transition-colors ${
+                            weaponDraft.current_ascended
+                              ? "bg-emerald-500/20 border-emerald-400/60 text-emerald-300"
+                              : "bg-[#D4AF37]/15 border-[#D4AF37]/50 text-[#F0C75E]"
                           }`}
                         >
-                          {SHORT_DAY[day]}
+                          {weaponDraft.current_ascended
+                            ? `${weaponDraft.current_level}+`
+                            : `${weaponDraft.current_level} / ${weaponDraft.current_level}+`}
                         </button>
-                      );
-                    })}
+                      )}
+                    </div>
                   </div>
-                </div>
 
-                {/* Target count, priority, notes */}
-                <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="block text-[10px] text-slate-400 mb-0.5">
-                      Target Count
+                      Target Level (1–90)
                     </label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={999}
-                      value={targetCount}
-                      onChange={(e) =>
-                        setTargetCount(Math.max(1, Number(e.target.value) || 1))
-                      }
-                      className="w-full rounded-lg bg-[#161F30] border border-[#1E293B] px-2.5 py-1 text-xs text-slate-200 tabular-nums focus:outline-none focus:border-[#D4AF37]"
-                    />
+                    <div className="flex items-center gap-1">
+                      <input
+                        type="number"
+                        min={weaponDraft.current_level}
+                        max={90}
+                        aria-label="Weapon Target Level"
+                        value={weaponDraft.target_level}
+                        onChange={(e) => {
+                          const nextTarget = clampInt(
+                            Number(e.target.value),
+                            weaponDraft.current_level,
+                            90
+                          );
+                          updateWeaponDraft((prev) =>
+                            setWeaponDraftTargetLevel(prev, nextTarget)
+                          );
+                        }}
+                        className="w-full rounded-lg bg-[#161F30] border border-[#1E293B] px-2 py-1 text-xs text-slate-100 tabular-nums focus:outline-none focus:border-[#4CC2F1]"
+                      />
+                      {isAscensionBoundary(weaponDraft.target_level) && (
+                        <button
+                          type="button"
+                          aria-pressed={weaponDraft.target_ascended}
+                          onClick={() =>
+                            updateWeaponDraft((prev) =>
+                              toggleWeaponDraftTargetAscended(prev)
+                            )
+                          }
+                          title="Toggle whether target level includes ascending past cap"
+                          className={`shrink-0 rounded-lg border px-1.5 py-1 text-[10px] font-bold tabular-nums transition-colors ${
+                            weaponDraft.target_ascended
+                              ? "bg-emerald-500/20 border-emerald-400/60 text-emerald-300"
+                              : "bg-[#D4AF37]/15 border-[#D4AF37]/50 text-[#F0C75E]"
+                          }`}
+                        >
+                          {weaponDraft.target_ascended
+                            ? `${weaponDraft.target_level}+`
+                            : `${weaponDraft.target_level} / ${weaponDraft.target_level}+`}
+                        </button>
+                      )}
+                    </div>
                   </div>
+
                   <div>
                     <label className="block text-[10px] text-slate-400 mb-0.5">
-                      Priority (1–5)
+                      Refinement
                     </label>
                     <select
-                      value={priority}
-                      onChange={(e) => setPriority(Number(e.target.value))}
-                      className="w-full rounded-lg bg-[#161F30] border border-[#1E293B] px-2.5 py-1 text-xs text-slate-200 tabular-nums focus:outline-none focus:border-[#D4AF37]"
+                      aria-label="Weapon Refinement"
+                      value={weaponDraft.refinement}
+                      onChange={(e) => {
+                        const nextRef = clampInt(Number(e.target.value), 1, 5);
+                        updateWeaponDraft((prev) => ({
+                          ...prev,
+                          refinement: nextRef,
+                        }));
+                      }}
+                      className="w-full rounded-lg bg-[#161F30] border border-[#1E293B] px-2 py-1 text-xs text-slate-100 tabular-nums focus:outline-none focus:border-[#4CC2F1]"
                     >
-                      {[5, 4, 3, 2, 1].map((p) => (
-                        <option key={p} value={p}>
-                          P{p} {p === 5 ? "(Highest)" : p === 1 ? "(Low)" : ""}
+                      {[1, 2, 3, 4, 5].map((r) => (
+                        <option key={r} value={r}>
+                          R{r}
                         </option>
                       ))}
                     </select>
                   </div>
                 </div>
 
-                <input
-                  type="text"
-                  placeholder="Optional notes (e.g., Crown Burst to 10)"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  maxLength={500}
-                  className="w-full rounded-lg bg-[#161F30] border border-[#1E293B] px-2.5 py-1.5 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-[#D4AF37]"
-                />
+                {/* Live Weapon Calculation Preview */}
+                {weaponPreviewLoading && !weaponPreview ? (
+                  <div className="h-12 rounded-lg bg-[#161F30] animate-pulse" />
+                ) : weaponPreview ? (
+                  <div className="rounded-lg bg-[#161F30] border border-[#1E293B] p-2 space-y-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-300">
+                        Required Materials Preview
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {weaponPreview.open_today && (
+                          <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
+                            Open Today
+                          </span>
+                        )}
+                        <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[#D4AF37]/15 border border-[#D4AF37]/35 text-[#F0C75E] tabular-nums">
+                          ~{weaponPreview.estimated_resin.toLocaleString()} Resin
+                        </span>
+                      </div>
+                    </div>
 
-                {formError && (
-                  <p className="text-[11px] text-rose-300">{formError}</p>
+                    {weaponPreview.core_materials.length === 0 ? (
+                      <p className="text-[11px] text-slate-400">
+                        No weapon domain ascension materials needed for this
+                        range.
+                      </p>
+                    ) : (
+                      <div className="flex flex-wrap gap-1">
+                        {weaponPreview.core_materials.map((mat) => (
+                          <span
+                            key={mat.key}
+                            className="rounded bg-[#0B101B] border border-[#1E293B] px-1.5 py-0.5 text-[10px] text-slate-200 tabular-nums"
+                          >
+                            {mat.name}:{" "}
+                            <strong className="text-[#F0C75E]">
+                              {mat.required}
+                            </strong>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="text-[10px] text-slate-400 tabular-nums">
+                      Elite Drops, Common Drops,{" "}
+                      {weaponPreview.mystic_ores_required.toLocaleString()}{" "}
+                      Mystic Ore, {weaponPreview.total_mora.toLocaleString()}{" "}
+                      Mora
+                    </div>
+                  </div>
+                ) : null}
+
+                {weaponPreviewError && (
+                  <p className="text-[11px] text-rose-300">
+                    {weaponPreviewError}
+                  </p>
                 )}
 
                 <button
                   type="submit"
-                  disabled={submitting}
-                  className="w-full rounded-lg bg-[#D4AF37] hover:bg-[#F0C75E] disabled:opacity-50 py-1.5 text-xs font-bold text-[#0B101B] transition-colors"
+                  disabled={savingWeaponBuild}
+                  className="w-full rounded-lg bg-[#4CC2F1] hover:bg-[#7AD3F6] disabled:opacity-50 py-1.5 text-xs font-bold text-[#0B101B] transition-colors"
                 >
-                  {submitting ? "Saving..." : "Save Farming Goal"}
+                  {savingWeaponBuild
+                    ? "Saving Weapon Build..."
+                    : "Save Weapon Build"}
                 </button>
-              </form>
-            )}
-
-            {/* Goals List */}
-            {goals.length === 0 ? (
-              <div className="rounded-lg bg-[#111827] border border-dashed border-[#1E293B] py-4 text-center text-xs text-slate-500">
-                No weapon or custom quick goals yet.
               </div>
-            ) : (
-              <div className="space-y-2">
-                {goals.map((goal) => {
+            )}
+          </form>
+        )}
+
+        {/* Preserved Custom Goal Form (/api/planner/goals) */}
+        {showForm && showCustomSection && (
+          <form
+            onSubmit={handleSubmitCustomGoal}
+            className="mb-3 rounded-xl bg-[#111827] border border-[#2D3B55] p-3 space-y-2.5"
+          >
+            {/* Goal type toggle */}
+            <div className="grid grid-cols-2 gap-1.5">
+              {(["character", "weapon"] as const).map((type) => (
+                <button
+                  key={type}
+                  type="button"
+                  onClick={() => handleGoalTypeChange(type)}
+                  className={`py-1.5 rounded-lg text-xs font-semibold capitalize border transition-colors ${
+                    goalType === type
+                      ? "bg-[#D4AF37]/20 border-[#D4AF37]/50 text-[#F0C75E]"
+                      : "bg-[#161F30] border-[#1E293B] text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  {type}
+                </button>
+              ))}
+            </div>
+
+            {/* Catalog Picker */}
+            <div>
+              <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                Catalog Preset (or Custom)
+              </label>
+              <select
+                value={selectedCatalogKey}
+                onChange={(e) => handleCatalogSelect(e.target.value)}
+                className="w-full rounded-lg bg-[#161F30] border border-[#1E293B] px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-[#D4AF37]"
+              >
+                <option value="custom">Custom Entry...</option>
+                {goalType === "character"
+                  ? catalog?.characters.map((c) => (
+                      <option key={c.name} value={c.name}>
+                        {c.name} ({c.element}) — {c.material_name}
+                      </option>
+                    ))
+                  : catalog?.weapons.map((w) => (
+                      <option key={w.name} value={w.name}>
+                        {w.name} ({w.rarity}★) — {w.material_name}
+                      </option>
+                    ))}
+              </select>
+            </div>
+
+            {/* Target / Material / Domain */}
+            <div className="grid grid-cols-1 gap-2">
+              <input
+                type="text"
+                placeholder={
+                  goalType === "character"
+                    ? "Character name (e.g., Furina)"
+                    : "Weapon name (e.g., Mistsplitter Reforged)"
+                }
+                value={targetName}
+                onChange={(e) => setTargetName(e.target.value)}
+                maxLength={120}
+                className="w-full rounded-lg bg-[#161F30] border border-[#1E293B] px-2.5 py-1.5 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-[#D4AF37]"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  placeholder="Material (e.g., Justice)"
+                  value={materialName}
+                  onChange={(e) => setMaterialName(e.target.value)}
+                  maxLength={120}
+                  className="w-full rounded-lg bg-[#161F30] border border-[#1E293B] px-2.5 py-1.5 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-[#D4AF37]"
+                />
+                <input
+                  type="text"
+                  placeholder="Domain name"
+                  value={domainName}
+                  onChange={(e) => setDomainName(e.target.value)}
+                  maxLength={120}
+                  className="w-full rounded-lg bg-[#161F30] border border-[#1E293B] px-2.5 py-1.5 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-[#D4AF37]"
+                />
+              </div>
+            </div>
+
+            {/* Open Days */}
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  Open Days
+                </span>
+                <div className="flex gap-1">
+                  {SCHEDULE_PRESETS.map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => setOpenDays(preset.days)}
+                      className="rounded bg-[#161F30] border border-[#1E293B] px-1.5 py-0.5 text-[10px] text-slate-400 hover:text-[#F0C75E]"
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="grid grid-cols-7 gap-1">
+                {ALL_DAYS.map((day) => {
+                  const active = openDays.includes(day);
+                  return (
+                    <button
+                      key={day}
+                      type="button"
+                      onClick={() => toggleDay(day)}
+                      className={`py-1 rounded text-[10px] font-medium border transition-colors ${
+                        active
+                          ? "bg-[#D4AF37]/20 border-[#D4AF37]/50 text-[#F0C75E]"
+                          : "bg-[#161F30] border-[#1E293B] text-slate-500"
+                      }`}
+                    >
+                      {SHORT_DAY[day]}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Target count, priority, notes */}
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-[10px] text-slate-400 mb-0.5">
+                  Target Count
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={999}
+                  value={targetCount}
+                  onChange={(e) =>
+                    setTargetCount(Math.max(1, Number(e.target.value) || 1))
+                  }
+                  className="w-full rounded-lg bg-[#161F30] border border-[#1E293B] px-2.5 py-1 text-xs text-slate-200 tabular-nums focus:outline-none focus:border-[#D4AF37]"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] text-slate-400 mb-0.5">
+                  Priority (1–5)
+                </label>
+                <select
+                  value={priority}
+                  onChange={(e) => setPriority(Number(e.target.value))}
+                  className="w-full rounded-lg bg-[#161F30] border border-[#1E293B] px-2.5 py-1 text-xs text-slate-200 tabular-nums focus:outline-none focus:border-[#D4AF37]"
+                >
+                  {[5, 4, 3, 2, 1].map((p) => (
+                    <option key={p} value={p}>
+                      P{p} {p === 5 ? "(Highest)" : p === 1 ? "(Low)" : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <input
+              type="text"
+              placeholder="Optional notes (e.g., Crown Burst to 10)"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              maxLength={500}
+              className="w-full rounded-lg bg-[#161F30] border border-[#1E293B] px-2.5 py-1.5 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-[#D4AF37]"
+            />
+
+            {formError && <p className="text-[11px] text-rose-300">{formError}</p>}
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full rounded-lg bg-[#D4AF37] hover:bg-[#F0C75E] disabled:opacity-50 py-1.5 text-xs font-bold text-[#0B101B] transition-colors"
+            >
+              {submitting ? "Saving..." : "Save Farming Goal"}
+            </button>
+          </form>
+        )}
+
+        {/* Unified Builds & Goals Feed */}
+        {(() => {
+          const visibleCharCount = showCharactersSection ? builds.length : 0;
+          const visibleWeaponCount = showWeaponsSection
+            ? weaponBuilds.length
+            : 0;
+          const visibleGoalCount = showCustomSection ? goals.length : 0;
+          const totalVisible =
+            visibleCharCount + visibleWeaponCount + visibleGoalCount;
+
+          if (totalVisible === 0) {
+            return (
+              <div className="rounded-lg bg-[#111827] border border-dashed border-[#1E293B] py-5 text-center text-xs text-slate-500">
+                {buildHubFilter === "characters"
+                  ? "No character builds yet. Click \u201c+ Add Character\u201d to plan ascension & talents."
+                  : buildHubFilter === "weapons"
+                    ? "No weapon builds yet. Click \u201c+ Add Weapon\u201d to plan 4\u2605/5\u2605 weapon ascension."
+                    : buildHubFilter === "custom"
+                      ? "No custom farming goals yet. Click \u201c+ Custom Goal\u201d to add one."
+                      : "No builds or custom goals yet. Add a character, weapon, or custom goal above."}
+              </div>
+            );
+          }
+
+          return (
+            <div className="space-y-2.5">
+              {/* Character Build Cards */}
+              {showCharactersSection &&
+                builds.map((build) => {
+                  const scopedBuildKey = getScopedBuildKey("char", build.id);
+                  const busy = Boolean(busyBuildIds[scopedBuildKey]);
+                  const openToday = build.open_today && !build.completed;
+                  const extrasExpanded = Boolean(
+                    expandedExtraDrawers[scopedBuildKey]
+                  );
+                  const levelLabel = `Lv ${formatLevelWithAscension(
+                    build.current_level,
+                    build.current_ascended
+                  )} → ${build.target_level}`;
+                  const talentLabel = `${build.normal_current}/${build.skill_current}/${build.burst_current} → ${build.normal_target}/${build.skill_target}/${build.burst_target}`;
+
+                  return (
+                    <div
+                      key={scopedBuildKey}
+                      data-build-card={scopedBuildKey}
+                      className={`rounded-xl border p-3 transition-colors ${
+                        build.completed
+                          ? "bg-[#111827]/60 border-[#1E293B] opacity-70"
+                          : openToday
+                            ? "bg-[#111827] border-[#D4AF37]/45"
+                            : "bg-[#111827] border-[#1E293B]"
+                      }`}
+                    >
+                      {/* Card Header */}
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start gap-2 min-w-0">
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() =>
+                              onUpdateBuild &&
+                              void runBuildAction("char", build.id, () =>
+                                onUpdateBuild(build.id, {
+                                  completed: !build.completed,
+                                })
+                              )
+                            }
+                            title={
+                              build.completed
+                                ? "Mark incomplete"
+                                : "Mark completed"
+                            }
+                            className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
+                              build.completed
+                                ? "bg-emerald-500 border-emerald-400 text-[#0B101B]"
+                                : "bg-[#161F30] border-[#2D3B55] hover:border-[#D4AF37]"
+                            }`}
+                          >
+                            {build.completed && (
+                              <Check className="w-3 h-3 stroke-[3]" />
+                            )}
+                          </button>
+
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span
+                                className={`text-xs font-bold ${
+                                  build.completed
+                                    ? "line-through text-slate-400"
+                                    : "text-slate-100"
+                                }`}
+                              >
+                                {build.character_name}
+                              </span>
+                              <span
+                                className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${getElementBadgeClass(
+                                  build.element
+                                )}`}
+                              >
+                                {build.element}
+                              </span>
+                              {build.is_prefarm && (
+                                <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[#4CC2F1]/15 border border-[#4CC2F1]/35 text-[#4CC2F1]">
+                                  Pre-Farm
+                                </span>
+                              )}
+                              {openToday && (
+                                <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
+                                  Open Today
+                                </span>
+                              )}
+                              <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[#D4AF37]/15 border border-[#D4AF37]/35 text-[#F0C75E] tabular-nums">
+                                ~{build.estimated_resin.toLocaleString()} Resin
+                              </span>
+                            </div>
+
+                            <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-400 tabular-nums">
+                              <span>{levelLabel}</span>
+                              <span className="text-slate-600">·</span>
+                              <span>Talents {talentLabel}</span>
+                              <span className="text-slate-600">·</span>
+                              <span className="truncate">
+                                {build.talent_series}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {onDeleteBuild && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() =>
+                              void runBuildAction("char", build.id, () =>
+                                onDeleteBuild(build.id)
+                              )
+                            }
+                            aria-label={`Delete ${build.character_name} build`}
+                            className="shrink-0 rounded p-1 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Core Farmables (Always Visible) */}
+                      <div className="mt-2.5 space-y-1.5">
+                        {build.core_materials.map((item) =>
+                          renderMaterialRow(
+                            "char",
+                            build.id,
+                            item,
+                            onUpdateBuildMaterial
+                          )
+                        )}
+                      </div>
+
+                      {/* Collapsible Extras Drawer */}
+                      {build.extra_materials.length > 0 && (
+                        <div className="mt-2.5 pt-2 border-t border-[#1E293B]">
+                          <button
+                            type="button"
+                            aria-expanded={extrasExpanded}
+                            onClick={() =>
+                              setExpandedExtraDrawers((prev) => ({
+                                ...prev,
+                                [scopedBuildKey]: !prev[scopedBuildKey],
+                              }))
+                            }
+                            className="flex w-full items-center justify-between rounded-lg bg-[#161F30]/70 hover:bg-[#161F30] px-2.5 py-1.5 text-[11px] font-semibold text-slate-300 transition-colors"
+                          >
+                            <span className="flex items-center gap-1.5">
+                              {extrasExpanded ? (
+                                <ChevronDown className="w-3.5 h-3.5 text-[#D4AF37]" />
+                              ) : (
+                                <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                              )}
+                              <span>Gems, Mob Drops, Mora &amp; EXP</span>
+                            </span>
+                            <span className="text-[10px] text-slate-400 tabular-nums">
+                              {build.extra_materials.length} items
+                            </span>
+                          </button>
+
+                          {extrasExpanded && (
+                            <div className="mt-2 space-y-1.5">
+                              {build.extra_materials.map((item) =>
+                                renderMaterialRow(
+                                  "char",
+                                  build.id,
+                                  item,
+                                  onUpdateBuildMaterial
+                                )
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+
+              {/* Weapon Build Cards (M5) */}
+              {showWeaponsSection &&
+                weaponBuilds.map((build) => {
+                  const scopedBuildKey = getScopedBuildKey("weapon", build.id);
+                  const busy = Boolean(busyBuildIds[scopedBuildKey]);
+                  const openToday = build.open_today && !build.completed;
+                  const extrasExpanded = Boolean(
+                    expandedExtraDrawers[scopedBuildKey]
+                  );
+                  const levelLabel = `Lv ${formatLevelWithAscension(
+                    build.current_level,
+                    build.current_ascended
+                  )} → ${formatLevelWithAscension(
+                    build.target_level,
+                    build.target_ascended
+                  )}`;
+
+                  return (
+                    <div
+                      key={scopedBuildKey}
+                      data-build-card={scopedBuildKey}
+                      className={`rounded-xl border p-3 transition-colors ${
+                        build.completed
+                          ? "bg-[#111827]/60 border-[#1E293B] opacity-70"
+                          : openToday
+                            ? "bg-[#111827] border-[#D4AF37]/45"
+                            : "bg-[#111827] border-[#1E293B]"
+                      }`}
+                    >
+                      {/* Card Header */}
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start gap-2 min-w-0">
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() =>
+                              onUpdateWeaponBuild &&
+                              void runBuildAction("weapon", build.id, () =>
+                                onUpdateWeaponBuild(build.id, {
+                                  completed: !build.completed,
+                                })
+                              )
+                            }
+                            title={
+                              build.completed
+                                ? "Mark incomplete"
+                                : "Mark completed"
+                            }
+                            className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
+                              build.completed
+                                ? "bg-emerald-500 border-emerald-400 text-[#0B101B]"
+                                : "bg-[#161F30] border-[#2D3B55] hover:border-[#D4AF37]"
+                            }`}
+                          >
+                            {build.completed && (
+                              <Check className="w-3 h-3 stroke-[3]" />
+                            )}
+                          </button>
+
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span
+                                className={`text-xs font-bold ${
+                                  build.completed
+                                    ? "line-through text-slate-400"
+                                    : "text-slate-100"
+                                }`}
+                              >
+                                {build.weapon_name}
+                              </span>
+                              <span
+                                className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${getWeaponRarityBadgeClass(
+                                  build.rarity
+                                )}`}
+                              >
+                                {build.rarity}★
+                              </span>
+                              <span className="rounded border border-[#1E293B] bg-[#161F30] px-1.5 py-0.5 text-[10px] font-medium text-slate-300">
+                                {build.weapon_type}
+                              </span>
+                              <span className="rounded border border-[#1E293B] bg-[#161F30] px-1.5 py-0.5 text-[10px] font-semibold text-slate-200 tabular-nums">
+                                R{build.refinement}
+                              </span>
+                              {build.is_prefarm ? (
+                                <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[#4CC2F1]/15 border border-[#4CC2F1]/35 text-[#4CC2F1]">
+                                  Pre-Farm
+                                </span>
+                              ) : (
+                                build.equipped_by && (
+                                  <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[#D4AF37]/15 border border-[#D4AF37]/35 text-[#F0C75E]">
+                                    On {build.equipped_by}
+                                  </span>
+                                )
+                              )}
+                              {openToday && (
+                                <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
+                                  Open Today
+                                </span>
+                              )}
+                              <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[#D4AF37]/15 border border-[#D4AF37]/35 text-[#F0C75E] tabular-nums">
+                                ~{build.estimated_resin.toLocaleString()} Resin
+                              </span>
+                            </div>
+
+                            <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-400 tabular-nums">
+                              <span>{levelLabel}</span>
+                              <span className="text-slate-600">·</span>
+                              <span className="truncate">
+                                {build.material_series}
+                              </span>
+                              <span className="text-slate-600">·</span>
+                              <span className="truncate">
+                                {build.domain_name}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {onDeleteWeaponBuild && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() =>
+                              void runBuildAction("weapon", build.id, () =>
+                                onDeleteWeaponBuild(build.id)
+                              )
+                            }
+                            aria-label={`Delete ${build.weapon_name} build`}
+                            className="shrink-0 rounded p-1 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Core Domain Materials T2–T5 (Always Visible with Slider + Max + Click-to-Type) */}
+                      <div className="mt-2.5 space-y-1.5">
+                        {build.core_materials.map((item) =>
+                          renderMaterialRow(
+                            "weapon",
+                            build.id,
+                            item,
+                            onUpdateWeaponBuildMaterial,
+                            { alwaysShowSlider: true, stepSize: 1 }
+                          )
+                        )}
+                      </div>
+
+                      {/* Collapsible Extras Drawer (Elite Drops, Common Drops, Ore & Mora) */}
+                      {build.extra_materials.length > 0 && (
+                        <div className="mt-2.5 pt-2 border-t border-[#1E293B]">
+                          <button
+                            type="button"
+                            aria-expanded={extrasExpanded}
+                            onClick={() =>
+                              setExpandedExtraDrawers((prev) => ({
+                                ...prev,
+                                [scopedBuildKey]: !prev[scopedBuildKey],
+                              }))
+                            }
+                            className="flex w-full items-center justify-between rounded-lg bg-[#161F30]/70 hover:bg-[#161F30] px-2.5 py-1.5 text-[11px] font-semibold text-slate-300 transition-colors"
+                          >
+                            <span className="flex items-center gap-1.5">
+                              {extrasExpanded ? (
+                                <ChevronDown className="w-3.5 h-3.5 text-[#D4AF37]" />
+                              ) : (
+                                <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                              )}
+                              <span>
+                                Elite Drops, Common Drops, Ore &amp; Mora
+                              </span>
+                            </span>
+                            <span className="text-[10px] text-slate-400 tabular-nums">
+                              {build.extra_materials.length} items
+                            </span>
+                          </button>
+
+                          {extrasExpanded && (
+                            <div className="mt-2 space-y-1.5">
+                              {build.extra_materials.map((item) =>
+                                renderMaterialRow(
+                                  "weapon",
+                                  build.id,
+                                  item,
+                                  onUpdateWeaponBuildMaterial,
+                                  {
+                                    alwaysShowSlider: true,
+                                    stepSize: getWeaponMaterialStepSize(item),
+                                  }
+                                )
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+
+              {/* Custom Goals (/api/planner/goals) */}
+              {showCustomSection &&
+                goals.map((goal) => {
                   const openToday = !goal.completed && isGoalOpenToday(goal);
                   const busy = Boolean(busyGoalIds[goal.id]);
                   const pct = Math.min(
@@ -1594,7 +2567,7 @@ export function PlannerPanel({
 
                   return (
                     <div
-                      key={goal.id}
+                      key={`goal:${goal.id}`}
                       className={`rounded-lg border p-3 transition-colors ${
                         goal.completed
                           ? "bg-[#111827]/60 border-[#1E293B] opacity-70"
@@ -1738,10 +2711,9 @@ export function PlannerPanel({
                     </div>
                   );
                 })}
-              </div>
-            )}
-          </div>
-        )}
+            </div>
+          );
+        })()}
       </div>
     </div>
   );

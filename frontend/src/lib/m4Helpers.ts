@@ -8,6 +8,7 @@ import type {
   MaterialRequirementItem,
   RosterCharacter,
   TimerResponse,
+  WeaponBuildResponse,
 } from "../types/api";
 
 export type RosterPickerMode = "owned" | "prefarm";
@@ -233,24 +234,39 @@ export function formatGroupedNodeCount(harvestedCount: number): string {
 export function buildPlannerTargetsByDomainId(
   goals: FarmingGoalResponse[],
   builds: CharacterBuildResponse[],
-  domains: DomainScheduleItem[]
+  domains: DomainScheduleItem[],
+  weaponBuilds: WeaponBuildResponse[] = []
 ): Map<string, string[]> {
   const combined = buildGoalsByDomainId(goals, domains);
 
   for (const dom of domains) {
-    if (dom.category !== "talent") continue;
     const domName = dom.domain_name.trim().toLowerCase();
     const domSeries = dom.series_name.trim().toLowerCase();
 
-    for (const build of builds) {
-      if (build.completed) continue;
-      if (
-        build.talent_domain.trim().toLowerCase() === domName &&
-        build.talent_series.trim().toLowerCase() === domSeries
-      ) {
-        const existing = combined.get(dom.id) ?? [];
-        if (!existing.includes(build.character_name)) {
-          combined.set(dom.id, [...existing, build.character_name]);
+    if (dom.category === "talent") {
+      for (const build of builds) {
+        if (build.completed) continue;
+        if (
+          build.talent_domain.trim().toLowerCase() === domName &&
+          build.talent_series.trim().toLowerCase() === domSeries
+        ) {
+          const existing = combined.get(dom.id) ?? [];
+          if (!existing.includes(build.character_name)) {
+            combined.set(dom.id, [...existing, build.character_name]);
+          }
+        }
+      }
+    } else if (dom.category === "weapon") {
+      for (const build of weaponBuilds) {
+        if (build.completed) continue;
+        if (
+          build.domain_name.trim().toLowerCase() === domName &&
+          build.material_series.trim().toLowerCase() === domSeries
+        ) {
+          const existing = combined.get(dom.id) ?? [];
+          if (!existing.includes(build.weapon_name)) {
+            combined.set(dom.id, [...existing, build.weapon_name]);
+          }
         }
       }
     }
