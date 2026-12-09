@@ -469,21 +469,37 @@ def _run_masked_template_match(
     search_gray: np.ndarray,
     template_gray: np.ndarray,
     template_mask: np.ndarray,
+    *,
+    use_color_similarity: bool = False,
 ) -> tuple[float, int, int]:
-    """Run masked TM_CCOEFF_NORMED safely without NaN/Inf artifacts."""
+    """Run masked template matching safely without NaN/Inf artifacts."""
     sh, sw = search_gray.shape[:2]
     th, tw = template_gray.shape[:2]
     if sh < th or sw < tw or th < 8 or tw < 8:
         return 0.0, 0, 0
 
-    res = cv2.matchTemplate(
+    ccoeff = cv2.matchTemplate(
         search_gray,
         template_gray,
         cv2.TM_CCOEFF_NORMED,
         mask=template_mask,
     )
-    if not np.all(np.isfinite(res)):
-        res = np.nan_to_num(res, nan=0.0, posinf=0.0, neginf=0.0)
+    if not np.all(np.isfinite(ccoeff)):
+        ccoeff = np.nan_to_num(ccoeff, nan=0.0, posinf=0.0, neginf=0.0)
+
+    if use_color_similarity:
+        sqdiff = cv2.matchTemplate(
+            search_gray,
+            template_gray,
+            cv2.TM_SQDIFF_NORMED,
+            mask=template_mask,
+        )
+        if not np.all(np.isfinite(sqdiff)):
+            sqdiff = np.nan_to_num(sqdiff, nan=1.0, posinf=1.0, neginf=1.0)
+        res = 0.55 * np.clip(ccoeff, 0.0, 1.0) + 0.45 * np.clip(1.0 - sqdiff, 0.0, 1.0)
+    else:
+        res = ccoeff
+
     _, max_val, _, max_loc = cv2.minMaxLoc(res)
     score = float(max(0.0, min(1.0, max_val)))
     return score, int(max_loc[0]), int(max_loc[1])
@@ -553,14 +569,49 @@ def _build_camera_cone_mask(minimap_bgr: np.ndarray) -> np.ndarray:
 
 
 def _build_ui_icon_free_mask(minimap_bgr: np.ndarray, base_ring_mask: np.ndarray) -> np.ndarray:
-    """Exclude dark shop-icon circles, bright white UI strokes, and radial camera-FOV cone."""
+    """Exclude dark shop icons, filled white-ringed boss/leyline icons, and camera-FOV cone."""
     hsv = cv2.cvtColor(minimap_bgr, cv2.COLOR_BGR2HSV)
-    ui_pixels = ((hsv[:, :, 2] < 65) | ((hsv[:, :, 1] < 30) & (hsv[:, :, 2] > 220))).astype(
-        np.uint8
-    ) * 255
-    ui_pixels = cv2.dilate(ui_pixels, np.ones((5, 5), np.uint8), iterations=1)
+    ui_dark = (hsv[:, :, 2] < 65).astype(np.uint8) * 255
+    white_ring = ((hsv[:, :, 1] < 55) & (hsv[:, :, 2] > 195)).astype(np.uint8) * 255
+    white_ring_d = cv2.dilate(white_ring, np.ones((3, 3), np.uint8), iterations=1)
+    contours, _ = cv2.findContours(white_ring_d, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    filled_icons = white_ring_d.copy()
+    for cnt in contours:
+        if 80.0 <= cv2.contourArea(cnt) <= 4500.0:
+            cv2.drawContours(filled_icons, [cnt], -1, 255, thickness=-1)
+
+    ui_pixels = cv2.dilate(
+        cv2.bitwise_or(ui_dark, filled_icons), np.ones((5, 5), np.uint8), iterations=1
+    )
     cone_pixels = _build_camera_cone_mask(minimap_bgr)
     excluded = cv2.bitwise_or(ui_pixels, cone_pixels)
+
+    # Also detect the full-radius translucent camera-FOV wedge (especially visible over flat water)
+    h, w = minimap_bgr.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w]
+    dx = xx.astype(np.float32) - (w - 1) / 2.0
+    dy = yy.astype(np.float32) - (h - 1) / 2.0
+    rad = np.hypot(dx, dy)
+    ang = np.arctan2(dy, dx)
+    valid_ring = (rad >= 20.0) & (rad <= 95.0) & (excluded == 0)
+    v_chan = hsv[:, :, 2].astype(np.float32)
+    sector_vals: list[tuple[float, float]] = []
+    for deg in range(0, 360, 10):
+        a0 = math.radians(deg - 180)
+        diff = np.abs(np.arctan2(np.sin(ang - a0), np.cos(ang - a0)))
+        sec = valid_ring & (diff <= math.radians(42.0))
+        if int(np.count_nonzero(sec)) > 50:
+            sector_vals.append((float(v_chan[sec].mean()), a0))
+    if sector_vals:
+        best_v, best_a = max(sector_vals, key=lambda t: t[0])
+        med_v = float(np.median([t[0] for t in sector_vals]))
+        if best_v - med_v >= 8.0:
+            diff_best = np.abs(np.arctan2(np.sin(ang - best_a), np.cos(ang - best_a)))
+            cone_full = (
+                (rad >= 16.0) & (rad <= 108.0) & (diff_best <= math.radians(45.0))
+            ).astype(np.uint8) * 255
+            excluded = cv2.bitwise_or(excluded, cone_full)
+
     combined = cv2.bitwise_and(base_ring_mask, 255 - excluded)
     # Keep base ring mask if icon/cone masking removed too much area
     if int(np.count_nonzero(combined)) < int(np.count_nonzero(base_ring_mask) * 0.25):
@@ -630,7 +681,12 @@ def match_minimap_to_world(
             tpl_mask = cv2.resize(
                 active_mask, (tpl_size, tpl_size), interpolation=cv2.INTER_NEAREST
             )
-            score, loc_x, loc_y = _run_masked_template_match(roi_bgr, tpl_bgr, tpl_mask)
+            score, loc_x, loc_y = _run_masked_template_match(
+                roi_bgr,
+                tpl_bgr,
+                tpl_mask,
+                use_color_similarity=use_blur,
+            )
             if score > best_score:
                 best_score = score
                 best_cx = x0 + loc_x + tpl_size / 2.0
@@ -683,29 +739,49 @@ def match_minimap_to_world(
                 # Calibrate city-zoom confidence into [0.58, 0.85] so tracker stays locked in cities
                 return cwx, cwy, min(0.85, max(0.58, cscore + 0.22))
 
-    # 2. Coarse pass across downsampled BGR atlas -> refine top-6 peaks at full resolution
+    # 2. Coarse pass across downsampled BGR atlas -> refine top peaks at full resolution
     coarse_base = max(12, int(round(base_tpl * reference_map.coarse_scale)))
-    coarse_tpl = cv2.resize(bgr, (coarse_base, coarse_base), interpolation=cv2.INTER_AREA)
+    coarse_tpl = cv2.resize(
+        bgr_match if use_blur else bgr, (coarse_base, coarse_base), interpolation=cv2.INTER_AREA
+    )
     coarse_mask = cv2.resize(
-        mask_256, (coarse_base, coarse_base), interpolation=cv2.INTER_NEAREST
+        icon_free_mask_256 if use_blur else mask_256,
+        (coarse_base, coarse_base),
+        interpolation=cv2.INTER_NEAREST,
     )
 
     ch, cw = reference_map.coarse_bgr.shape[:2]
     if ch < coarse_base or cw < coarse_base:
         return 0.0, 0.0, 0.0
 
-    coarse_res = cv2.matchTemplate(
+    coarse_cc = cv2.matchTemplate(
         reference_map.coarse_bgr,
         coarse_tpl,
         cv2.TM_CCOEFF_NORMED,
         mask=coarse_mask,
     )
-    if not np.all(np.isfinite(coarse_res)):
-        coarse_res = np.nan_to_num(coarse_res, nan=-1.0, posinf=-1.0, neginf=-1.0)
+    if not np.all(np.isfinite(coarse_cc)):
+        coarse_cc = np.nan_to_num(coarse_cc, nan=-1.0, posinf=-1.0, neginf=-1.0)
+
+    if use_blur:
+        coarse_sq = cv2.matchTemplate(
+            reference_map.coarse_bgr,
+            coarse_tpl,
+            cv2.TM_SQDIFF_NORMED,
+            mask=coarse_mask,
+        )
+        if not np.all(np.isfinite(coarse_sq)):
+            coarse_sq = np.nan_to_num(coarse_sq, nan=1.0, posinf=1.0, neginf=1.0)
+        coarse_res = 0.55 * np.clip(coarse_cc, 0.0, 1.0) + 0.45 * np.clip(
+            1.0 - coarse_sq, 0.0, 1.0
+        )
+    else:
+        coarse_res = coarse_cc
 
     candidates: list[tuple[float, float]] = []
     res_work = coarse_res.copy()
-    for _ in range(6):
+    max_candidates = 8 if use_blur else 6
+    for _ in range(max_candidates):
         _, peak_val, _, peak_loc = cv2.minMaxLoc(res_work)
         if peak_val <= 0.1:
             break
@@ -722,10 +798,10 @@ def match_minimap_to_world(
 
     best_result = (0.0, 0.0, 0.0)
     for cand_cx, cand_cy in candidates:
-        res_cand = _refine_in_roi(cand_cx, cand_cy, roi_half=96)
+        res_cand = _refine_in_roi(cand_cx, cand_cy, roi_half=96, use_icon_mask=use_blur)
         if res_cand[2] > best_result[2]:
             best_result = res_cand
-            if best_result[2] >= 0.90:
+            if best_result[2] >= 0.92:
                 break
 
     return best_result
