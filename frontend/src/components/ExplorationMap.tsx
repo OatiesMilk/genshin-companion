@@ -346,6 +346,26 @@ export function ExplorationMap({
     [activeMaterialOverlay, selectedMaterialNodeId]
   );
 
+  // Detect overlapping/stacked nodes within 32 world units so players can toggle
+  // closely packed specialties (e.g. 2-3 Violetgrass on the same cliff) from one popup.
+  const overlappingMaterialNodes = useMemo(() => {
+    if (!activeMaterialOverlay || !selectedMaterialNode) return [];
+    return activeMaterialOverlay.nodes
+      .filter(
+        (node) =>
+          Math.hypot(
+            node.x - selectedMaterialNode.x,
+            node.y - selectedMaterialNode.y
+          ) <= 32
+      )
+      .sort((a, b) => {
+        if (a.node_id === selectedMaterialNode.node_id) return -1;
+        if (b.node_id === selectedMaterialNode.node_id) return 1;
+        if (a.collected !== b.collected) return a.collected ? 1 : -1;
+        return a.node_id.localeCompare(b.node_id);
+      });
+  }, [activeMaterialOverlay, selectedMaterialNode]);
+
   // Initialize self-hosted Leaflet map once
   useEffect(() => {
     const container = containerRef.current;
@@ -522,7 +542,7 @@ export function ExplorationMap({
     for (const node of activeMaterialOverlay.nodes) {
       const marker = L.marker(worldToLatLng(node.x, node.y), {
         title: `${activeMaterialOverlay.material_name} (${node.region})`,
-        zIndexOffset: 500,
+        zIndexOffset: node.collected ? 420 : 560,
         icon: L.divIcon({
           className: "teyvat-material-icon",
           html: buildMaterialNodeIconHtml(node, activeMaterialOverlay.category),
@@ -794,6 +814,22 @@ export function ExplorationMap({
       if (node.collected) {
         await onUncollectMaterialNode?.(materialKey, node.node_id);
       } else {
+        await onCollectMaterialNode?.(materialKey, node.node_id);
+      }
+    } finally {
+      setMaterialNodeBusyId(null);
+    }
+  };
+
+  const handleCollectAllOverlapping = async (
+    materialKey: string,
+    nodes: MaterialSpawnNode[]
+  ) => {
+    const uncollected = nodes.filter((n) => !n.collected);
+    if (uncollected.length === 0) return;
+    setMaterialNodeBusyId("__batch__");
+    try {
+      for (const node of uncollected) {
         await onCollectMaterialNode?.(materialKey, node.node_id);
       }
     } finally {
@@ -1479,7 +1515,10 @@ export function ExplorationMap({
             <div className="flex items-center gap-2 pt-0.5">
               <button
                 type="button"
-                disabled={materialNodeBusyId === selectedMaterialNode.node_id}
+                disabled={
+                  materialNodeBusyId === selectedMaterialNode.node_id ||
+                  materialNodeBusyId === "__batch__"
+                }
                 onClick={() =>
                   void handleToggleMaterialNodeCollected(
                     activeMaterialOverlay.material_key,
@@ -1502,6 +1541,83 @@ export function ExplorationMap({
                 </span>
               </button>
             </div>
+
+            {overlappingMaterialNodes.length > 1 && (
+              <div className="pt-2 border-t border-[#1E293B] space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    Stacked nearby ({overlappingMaterialNodes.length})
+                  </span>
+                  {overlappingMaterialNodes.filter((n) => !n.collected).length >
+                    1 && (
+                    <button
+                      type="button"
+                      disabled={materialNodeBusyId !== null}
+                      onClick={() =>
+                        void handleCollectAllOverlapping(
+                          activeMaterialOverlay.material_key,
+                          overlappingMaterialNodes
+                        )
+                      }
+                      className="rounded bg-[#D4AF37]/20 hover:bg-[#D4AF37]/30 border border-[#D4AF37]/40 px-1.5 py-0.5 text-[10px] font-semibold text-[#F0C75E] disabled:opacity-50"
+                    >
+                      {materialNodeBusyId === "__batch__"
+                        ? "Syncing..."
+                        : `Collect All (${overlappingMaterialNodes.filter((n) => !n.collected).length})`}
+                    </button>
+                  )}
+                </div>
+                <div className="max-h-28 overflow-y-auto space-y-1 pr-0.5">
+                  {overlappingMaterialNodes.map((stackNode) => {
+                    const isSelected =
+                      stackNode.node_id === selectedMaterialNode.node_id;
+                    const labelMatch = stackNode.description.match(/#\d+/);
+                    const shortLabel = labelMatch
+                      ? `${activeMaterialOverlay.material_name} ${labelMatch[0]}`
+                      : stackNode.description || stackNode.node_id;
+                    return (
+                      <div
+                        key={stackNode.node_id}
+                        className={`flex items-center justify-between gap-1.5 rounded-md border px-2 py-1 text-[10px] ${
+                          isSelected
+                            ? "bg-[#151D2E] border-[#D4AF37]/40 text-slate-100"
+                            : "bg-[#0B101B]/70 border-[#1E293B] text-slate-300"
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedMaterialNodeId(stackNode.node_id)
+                          }
+                          className="truncate text-left hover:text-[#F0C75E] transition-colors flex-1 min-w-0"
+                          title={stackNode.description || stackNode.node_id}
+                        >
+                          {stackNode.collected ? "✓ " : "○ "}
+                          {shortLabel}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={materialNodeBusyId !== null}
+                          onClick={() =>
+                            void handleToggleMaterialNodeCollected(
+                              activeMaterialOverlay.material_key,
+                              stackNode
+                            )
+                          }
+                          className={`shrink-0 rounded border px-1.5 py-0.5 font-semibold transition-colors disabled:opacity-50 ${
+                            stackNode.collected
+                              ? "bg-slate-800 border-slate-600 text-slate-300 hover:bg-slate-700"
+                              : "bg-[#D4AF37]/20 border-[#D4AF37]/40 text-[#F0C75E] hover:bg-[#D4AF37]/30"
+                          }`}
+                        >
+                          {stackNode.collected ? "Undo" : "Collect"}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>,
           popupDomRef.current
         )}
