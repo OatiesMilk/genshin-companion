@@ -20,6 +20,22 @@ PinCategory = Literal[
 
 TrackerMode = Literal["mock", "live"]
 
+SubMapKey = Literal[
+    "teyvat",
+    "enkanomiya",
+    "chasm_underground",
+    "sea_of_bygone_eras",
+    "ancient_sacred_mountain",
+]
+
+VALID_SUBMAP_KEYS: tuple[SubMapKey, ...] = (
+    "teyvat",
+    "enkanomiya",
+    "chasm_underground",
+    "sea_of_bygone_eras",
+    "ancient_sacred_mountain",
+)
+
 WORLD_MIN = -4096.0
 WORLD_MAX = 4096.0
 
@@ -132,6 +148,9 @@ class PlayerPosition(BaseModel):
     confidence: float = Field(ge=0.0, le=1.0)
     region: str = "teyvat"
     stale: bool = False
+    is_underground: bool = False
+    active_floor_id: int | None = None
+    active_floor_name: str | None = None
 
     @field_validator("x", "y", "confidence")
     @classmethod
@@ -154,10 +173,16 @@ class TrackerStartRequest(BaseModel):
     @field_validator("region")
     @classmethod
     def _strip_region(cls, value: str) -> str:
-        stripped = value.strip()
+        stripped = value.strip().lower()
         if not stripped:
             raise ValueError("region must not be blank.")
+        if stripped not in VALID_SUBMAP_KEYS:
+            raise ValueError(f"Unknown sub-map region '{value}'.")
         return stripped
+
+
+class TrackerSwitchRequest(BaseModel):
+    map_key: SubMapKey
 
 
 class TrackerStatusResponse(BaseModel):
@@ -166,20 +191,46 @@ class TrackerStatusResponse(BaseModel):
     hz: float
     confidence_threshold: float
     monitor_index: int
+    active_map_key: SubMapKey = "teyvat"
+    is_underground: bool = False
+    active_floor_id: int | None = None
+    active_floor_name: str | None = None
     last_position: PlayerPosition | None = None
     fix_lost: bool = False
     last_error: str | None = None
     started_at: datetime | None = None
 
 
+class SubMapInfo(BaseModel):
+    map_key: SubMapKey
+    map_id: int
+    name: str
+    short_label: str
+    has_reference_map: bool
+    has_hd_tiles: bool
+    has_layers: bool
+    has_underground_floors: bool
+    reference_url: str | None = None
+    tiles_url: str | None = None
+    max_zoom: int = 5
+    max_native_zoom: int = 6
+    world_min: float = WORLD_MIN
+    world_max: float = WORLD_MAX
+    map_scale: float = 1.0 / 16.0
+
+
 class MapConfigResponse(BaseModel):
+    map_key: SubMapKey = "teyvat"
+    name: str = "Teyvat"
     has_reference_map: bool
     reference_url: str | None = None
     tiles_url: str | None = None
     max_zoom: int = 5
+    max_native_zoom: int = 6
     world_min: float = WORLD_MIN
     world_max: float = WORLD_MAX
     map_scale: float = 1.0 / 16.0
+    underground_floors_count: int = 0
 
 
 MaterialCategoryType = Literal["local_specialty", "world_boss"]
@@ -217,7 +268,14 @@ class MaterialNodeActionResponse(BaseModel):
     already_collected: bool = False
 
 
-ExplorationLayerKey = Literal["waypoints", "domains", "oculi", "shrines", "chests"]
+ExplorationLayerKey = Literal[
+    "waypoints",
+    "domains",
+    "oculi",
+    "shrines",
+    "chests",
+    "collectibles",
+]
 
 
 class ExplorationLayerSummary(BaseModel):
@@ -250,3 +308,26 @@ class ExplorationNodeToggleResponse(BaseModel):
     collected: bool
     collected_count: int = Field(ge=0)
     total_count: int = Field(ge=0)
+
+
+class UndergroundFloorOverlay(BaseModel):
+    floor_id: int
+    group_id: int
+    name: str
+    short_name: str = ""
+    region: str = "Teyvat"
+    world_bounds: tuple[float, float, float, float]
+    lat_lng_bounds: tuple[tuple[float, float], tuple[float, float]]
+    width: int = Field(ge=1)
+    height: int = Field(ge=1)
+    entrance_x: float | None = None
+    entrance_y: float | None = None
+    image_url: str
+    has_local_image: bool = False
+
+
+class UndergroundFloorsResponse(BaseModel):
+    map_key: SubMapKey = "teyvat"
+    total_count: int = Field(ge=0)
+    cached_image_count: int = Field(ge=0)
+    floors: list[UndergroundFloorOverlay]

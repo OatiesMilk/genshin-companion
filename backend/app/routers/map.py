@@ -21,13 +21,18 @@ from app.schemas.map import (
     MaterialNodeActionResponse,
     MaterialOverlayResponse,
     PinCategory,
+    SubMapInfo,
     TrackerStartRequest,
     TrackerStatusResponse,
+    TrackerSwitchRequest,
+    UndergroundFloorsResponse,
 )
 from app.services import exploration_layers as exploration_layers_service
 from app.services import map_pins as map_pins_service
 from app.services import map_tiles as map_tiles_service
 from app.services import material_spawns as material_spawns_service
+from app.services import submaps as submaps_service
+from app.services import underground_floors as underground_floors_service
 from app.services.minimap_cv import MinimapCaptureError, MinimapTrackerService, ReferenceMap
 
 logger = logging.getLogger(__name__)
@@ -56,17 +61,103 @@ def _validate_tracker_request_origin(request: Request, settings: Settings) -> No
         )
 
 
-@router.get("/config", response_model=MapConfigResponse)
-async def get_map_config(request: Request) -> MapConfigResponse:
+@router.get("/submaps", response_model=list[SubMapInfo])
+async def list_submaps(request: Request) -> list[SubMapInfo]:
     settings: Settings = request.app.state.settings
-    ref_path = ReferenceMap.resolve_reference_path(settings)
-    has_ref = ref_path is not None
-    has_hd_tiles = has_ref and map_tiles_service.load_teyvat_meta() is not None
-    return MapConfigResponse(
-        has_reference_map=has_ref,
-        reference_url="/api/map/reference" if has_ref else None,
-        tiles_url="/api/map/tiles/{z}/{x}/{y}.png" if has_hd_tiles else None,
-        max_zoom=7 if has_hd_tiles else 5,
+    return submaps_service.list_submaps_info(settings)
+
+
+@router.get("/config", response_model=MapConfigResponse)
+async def get_map_config(
+    request: Request,
+    map_key: str = Query(default="teyvat"),
+) -> MapConfigResponse:
+    settings: Settings = request.app.state.settings
+    try:
+        return submaps_service.get_submap_config(settings, map_key)
+    except submaps_service.UnknownSubMapError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+
+
+@router.get("/submaps/{map_key}/config", response_model=MapConfigResponse)
+async def get_submap_config_endpoint(
+    map_key: str,
+    request: Request,
+) -> MapConfigResponse:
+    settings: Settings = request.app.state.settings
+    try:
+        return submaps_service.get_submap_config(settings, map_key)
+    except submaps_service.UnknownSubMapError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+
+
+@router.get("/submaps/{map_key}/reference")
+async def get_submap_reference_image(
+    map_key: str,
+    request: Request,
+) -> FileResponse:
+    settings: Settings = request.app.state.settings
+    try:
+        ref_path = submaps_service.resolve_reference_image_for_map(settings, map_key)
+    except submaps_service.UnknownSubMapError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+    if ref_path is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"No reference map image is cached for '{map_key}'.",
+        )
+    return FileResponse(
+        path=ref_path,
+        media_type="image/png",
+        headers={"Cache-Control": "no-cache"},
+    )
+
+
+@router.get("/submaps/{map_key}/tiles/{z}/{x}/{y}.png")
+async def get_submap_tile_image(
+    map_key: str,
+    z: int,
+    x: int,
+    y: int,
+    request: Request,
+) -> Response:
+    try:
+        canonical = submaps_service.validate_submap_key(map_key)
+    except submaps_service.UnknownSubMapError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+
+    if z < submaps_service.MIN_SUBMAP_ZOOM or z > submaps_service.MAX_SUBMAP_ZOOM:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Tile zoom level out of range.",
+        )
+
+    settings: Settings = request.app.state.settings
+    png_bytes = await asyncio.to_thread(
+        submaps_service.get_submap_tile,
+        canonical,
+        z,
+        x,
+        y,
+        allow_network=not settings.MOCK_MODE,
+    )
+    cache_header = "public, max-age=86400" if len(png_bytes) > 1000 else "no-store"
+    return Response(
+        content=png_bytes,
+        media_type="image/png",
+        headers={"Cache-Control": cache_header},
     )
 
 
@@ -187,6 +278,24 @@ async def start_tracker(
     region = payload.region if payload is not None else "teyvat"
     try:
         return await tracker_service.start(region=region)
+    except MinimapCaptureError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+
+
+@router.post("/tracker/switch", response_model=TrackerStatusResponse)
+async def switch_tracker_map(
+    request: Request,
+    payload: TrackerSwitchRequest,
+) -> TrackerStatusResponse:
+    settings: Settings = request.app.state.settings
+    _validate_tracker_request_origin(request, settings)
+
+    tracker_service: MinimapTrackerService = request.app.state.tracker_service
+    try:
+        return await tracker_service.switch_map(payload.map_key)
     except MinimapCaptureError as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -341,3 +450,122 @@ async def uncollect_exploration_node(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(exc),
         ) from exc
+
+
+@router.get("/submaps/{map_key}/layers", response_model=list[ExplorationLayerSummary])
+async def list_submap_exploration_layers(
+    map_key: str,
+    db: aiosqlite.Connection = Depends(get_db),
+) -> list[ExplorationLayerSummary]:
+    try:
+        return await exploration_layers_service.list_layer_summaries(db, map_key=map_key)
+    except submaps_service.UnknownSubMapError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+
+
+@router.get("/submaps/{map_key}/layers/{layer_key}", response_model=ExplorationLayerResponse)
+async def get_submap_exploration_layer(
+    map_key: str,
+    layer_key: str,
+    db: aiosqlite.Connection = Depends(get_db),
+) -> ExplorationLayerResponse:
+    try:
+        return await exploration_layers_service.get_layer(db, layer_key, map_key=map_key)
+    except (
+        submaps_service.UnknownSubMapError,
+        exploration_layers_service.UnknownExplorationLayerError,
+    ) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+
+
+@router.post(
+    "/submaps/{map_key}/layers/{layer_key}/nodes/{node_id}/collect",
+    response_model=ExplorationNodeToggleResponse,
+)
+async def collect_submap_exploration_node(
+    map_key: str,
+    layer_key: str,
+    node_id: str,
+    db: aiosqlite.Connection = Depends(get_db),
+) -> ExplorationNodeToggleResponse:
+    try:
+        return await exploration_layers_service.set_node_collected(
+            db, layer_key, node_id, collected=True, map_key=map_key
+        )
+    except (
+        submaps_service.UnknownSubMapError,
+        exploration_layers_service.UnknownExplorationLayerError,
+        exploration_layers_service.UnknownExplorationNodeError,
+    ) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+
+
+@router.post(
+    "/submaps/{map_key}/layers/{layer_key}/nodes/{node_id}/uncollect",
+    response_model=ExplorationNodeToggleResponse,
+)
+async def uncollect_submap_exploration_node(
+    map_key: str,
+    layer_key: str,
+    node_id: str,
+    db: aiosqlite.Connection = Depends(get_db),
+) -> ExplorationNodeToggleResponse:
+    try:
+        return await exploration_layers_service.set_node_collected(
+            db, layer_key, node_id, collected=False, map_key=map_key
+        )
+    except (
+        submaps_service.UnknownSubMapError,
+        exploration_layers_service.UnknownExplorationLayerError,
+        exploration_layers_service.UnknownExplorationNodeError,
+    ) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+
+
+@router.get("/underground/floors", response_model=UndergroundFloorsResponse)
+async def list_underground_floors(
+    map_key: str = Query(default="teyvat"),
+) -> UndergroundFloorsResponse:
+    try:
+        canonical = submaps_service.validate_submap_key(map_key)
+    except submaps_service.UnknownSubMapError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+    return underground_floors_service.list_floors(canonical)
+
+
+@router.get("/underground/floors/{floor_id}/image")
+async def get_underground_floor_image(
+    floor_id: int,
+    request: Request,
+) -> FileResponse:
+    settings: Settings = request.app.state.settings
+    img_path = await asyncio.to_thread(
+        underground_floors_service.get_floor_image_path,
+        floor_id,
+        allow_network=not settings.MOCK_MODE,
+    )
+    if img_path is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Underground floor image for floor {floor_id} is not available.",
+        )
+    return FileResponse(
+        path=img_path,
+        media_type="image/png",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )

@@ -6,6 +6,7 @@ import logging
 import math
 import sys
 import time
+from collections.abc import Sequence
 from contextlib import suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -21,9 +22,13 @@ from app.schemas.map import (
     WORLD_MAX,
     WORLD_MIN,
     PlayerPosition,
+    SubMapKey,
     TrackerMode,
     TrackerStatusResponse,
+    UndergroundFloorOverlay,
 )
+from app.services import submaps as submaps_service
+from app.services import underground_floors as underground_floors_service
 
 if TYPE_CHECKING:
     from app.routers.ws import WebSocketHub
@@ -50,6 +55,50 @@ _MOCK_WAYPOINTS: tuple[tuple[float, float], ...] = (
     (-420.0, 1480.0),
     (360.0, 1420.0),
 )
+
+_SUBMAP_MOCK_WAYPOINTS: dict[SubMapKey, tuple[tuple[float, float], ...]] = {
+    "teyvat": _MOCK_WAYPOINTS,
+    "enkanomiya": (
+        (-620.0, 540.0),
+        (120.0, 680.0),
+        (760.0, 180.0),
+        (480.0, -540.0),
+        (-340.0, -720.0),
+        (-920.0, -180.0),
+    ),
+    "chasm_underground": (
+        (420.0, 820.0),
+        (880.0, 240.0),
+        (360.0, -460.0),
+        (-480.0, -820.0),
+        (-940.0, -120.0),
+        (-420.0, 520.0),
+    ),
+    "sea_of_bygone_eras": (
+        (-860.0, 320.0),
+        (-220.0, 640.0),
+        (560.0, 420.0),
+        (820.0, -340.0),
+        (120.0, -680.0),
+        (-640.0, -480.0),
+    ),
+    "ancient_sacred_mountain": (
+        (-480.0, 740.0),
+        (280.0, 760.0),
+        (840.0, 140.0),
+        (540.0, -640.0),
+        (-260.0, -780.0),
+        (-820.0, -120.0),
+    ),
+}
+
+_SUBMAP_SYNTHETIC_SEEDS: dict[SubMapKey, int] = {
+    "teyvat": 20261208,
+    "enkanomiya": 20261209,
+    "chasm_underground": 20261210,
+    "sea_of_bygone_eras": 20261211,
+    "ancient_sacred_mountain": 20261212,
+}
 
 # Calibrated major Teyvat cities where Genshin zooms the minimap ~3.1x closer (span ~36)
 # Tuple: (city_name, world_x, world_y, roi_half_px_at_6144)
@@ -248,7 +297,7 @@ def estimate_player_angle(minimap_bgr: np.ndarray) -> float:
 
 @dataclass
 class ReferenceMap:
-    """Bounded Teyvat reference atlas for fast offline & live minimap matching."""
+    """Bounded Teyvat or sub-map reference atlas for fast offline & live minimap matching."""
 
     atlas_bgr: np.ndarray
     atlas_gray: np.ndarray
@@ -257,6 +306,7 @@ class ReferenceMap:
     coarse_scale: float
     minimap_world_span: float = DEFAULT_MINIMAP_WORLD_SPAN
     city_rois: tuple[tuple[str, int, int, np.ndarray], ...] = ()
+    map_key: SubMapKey = "teyvat"
 
     @property
     def width(self) -> int:
@@ -274,6 +324,7 @@ class ReferenceMap:
         max_dim: int = DEFAULT_ATLAS_SIZE,
         minimap_world_span: float = DEFAULT_MINIMAP_WORLD_SPAN,
         coarse_scale: float = 0.25,
+        map_key: SubMapKey = "teyvat",
     ) -> ReferenceMap:
         bgr = _ensure_bgr(atlas_bgr)
         h, w = bgr.shape[:2]
@@ -290,9 +341,9 @@ class ReferenceMap:
         coarse_bgr = cv2.resize(bgr, (coarse_w, coarse_h), interpolation=cv2.INTER_AREA)
         coarse_gray = cv2.resize(gray, (coarse_w, coarse_h), interpolation=cv2.INTER_AREA)
 
-        # Pre-blur major city ROIs once on high-res maps for fast global city-zoom locks
+        # Pre-blur major city ROIs once on high-res Teyvat maps for fast global city-zoom locks
         city_rois_list: list[tuple[str, int, int, np.ndarray]] = []
-        if bgr.shape[1] >= 2048:
+        if map_key == "teyvat" and bgr.shape[1] >= 2048:
             ah, aw = bgr.shape[:2]
             res_scale = aw / 6144.0
             for city_name, wx, wy, r_6k in _CITY_HUBS:
@@ -315,6 +366,7 @@ class ReferenceMap:
             coarse_scale=coarse_scale,
             minimap_world_span=minimap_world_span,
             city_rois=tuple(city_rois_list),
+            map_key=map_key,
         )
 
     @classmethod
@@ -323,8 +375,10 @@ class ReferenceMap:
         size: int = DEFAULT_ATLAS_SIZE,
         *,
         minimap_world_span: float = DEFAULT_MINIMAP_WORLD_SPAN,
+        seed: int = 20261208,
+        map_key: SubMapKey = "teyvat",
     ) -> ReferenceMap:
-        """Build a deterministic rich synthetic Teyvat atlas with unique local features."""
+        """Build a deterministic rich synthetic atlas with unique local features."""
         bounded_size = min(DEFAULT_ATLAS_SIZE, max(256, int(size)))
         yy, xx = np.mgrid[0:bounded_size, 0:bounded_size].astype(np.float32)
         nx = xx / float(bounded_size)
@@ -342,7 +396,7 @@ class ReferenceMap:
         atlas = np.stack([blue, green, red], axis=-1).astype(np.uint8)
 
         # Overlay seeded distinct landmarks, roads, rivers, and region contours
-        rng = np.random.default_rng(20261208)
+        rng = np.random.default_rng(seed)
         for idx in range(220):
             cx = int(rng.integers(20, bounded_size - 20))
             cy = int(rng.integers(20, bounded_size - 20))
@@ -371,7 +425,12 @@ class ReferenceMap:
         noise = rng.normal(0.0, 9.0, size=(bounded_size, bounded_size, 3)).astype(np.float32)
         atlas = np.clip(atlas.astype(np.float32) + noise, 0, 255).astype(np.uint8)
         atlas = cv2.GaussianBlur(atlas, (3, 3), sigmaX=0.6)
-        return cls.from_bgr(atlas, max_dim=bounded_size, minimap_world_span=minimap_world_span)
+        return cls.from_bgr(
+            atlas,
+            max_dim=bounded_size,
+            minimap_world_span=minimap_world_span,
+            map_key=map_key,
+        )
 
     @staticmethod
     def resolve_reference_path(settings: Settings) -> Path | None:
@@ -401,14 +460,57 @@ class ReferenceMap:
                             max_dim=target_dim,
                             minimap_world_span=112.0,
                             coarse_scale=coarse_scale,
+                            map_key="teyvat",
                         )
-                    return cls.from_bgr(loaded)
+                    return cls.from_bgr(loaded, map_key="teyvat")
             if not settings.MOCK_MODE:
                 return None
         if not settings.MOCK_MODE:
             # Never silently fall back to the procedural synthetic atlas in live mode
             return None
-        return cls.build_synthetic_atlas(DEFAULT_ATLAS_SIZE)
+        return cls.build_synthetic_atlas(DEFAULT_ATLAS_SIZE, map_key="teyvat")
+
+    @classmethod
+    def from_submap(
+        cls,
+        settings: Settings,
+        map_key: str,
+        *,
+        submaps_dir: Path | None = None,
+    ) -> ReferenceMap | None:
+        canonical = submaps_service.validate_submap_key(map_key)
+        if canonical == "teyvat":
+            return cls.from_settings(settings)
+
+        base_dir = submaps_dir if submaps_dir is not None else submaps_service.DEFAULT_SUBMAPS_DIR
+        ref_path = submaps_service.resolve_submap_reference_path(canonical, submaps_dir=base_dir)
+        meta = submaps_service.load_submap_meta(canonical, submaps_dir=base_dir)
+        spec = submaps_service.SUBMAP_REGISTRY[canonical]
+        world_span = (
+            float(meta["minimap_world_span"])
+            if meta is not None and "minimap_world_span" in meta
+            else spec.minimap_world_span
+        )
+
+        if ref_path.is_file():
+            loaded = cv2.imread(str(ref_path), cv2.IMREAD_COLOR)
+            if loaded is not None and loaded.size > 0:
+                return cls.from_bgr(
+                    loaded,
+                    max_dim=4096,
+                    minimap_world_span=world_span,
+                    coarse_scale=0.25,
+                    map_key=canonical,
+                )
+
+        if settings.MOCK_MODE:
+            return cls.build_synthetic_atlas(
+                DEFAULT_ATLAS_SIZE,
+                minimap_world_span=world_span,
+                seed=_SUBMAP_SYNTHETIC_SEEDS[canonical],
+                map_key=canonical,
+            )
+        return None
 
     def world_to_atlas_px(self, x: float, y: float) -> tuple[float, float]:
         cx, cy = clamp_world_coords(x, y)
@@ -743,22 +845,31 @@ def match_minimap_to_world(
         wx, wy = reference_map.atlas_px_to_world(best_cx, best_cy)
         return wx, wy, best_score
 
+    is_teyvat = reference_map.map_key == "teyvat"
+
     # 1. Fast local ROI refinement around previous tracked coordinate
     if prev_world_pos is not None:
         prev_px, prev_py = reference_map.world_to_atlas_px(*prev_world_pos)
         res_ratio = reference_map.width / 4096.0
-        local_half = max(96, int(round(144 * res_ratio))) if use_blur else 112
+        if is_teyvat:
+            local_half = max(96, int(round(144 * res_ratio))) if use_blur else 112
+            local_scales = scales
+        else:
+            local_half = max(112, int(round(base_tpl * 0.90)))
+            local_scales = (0.70, 0.85, 1.0, 1.15, 1.30)
+
         wx, wy, score = _refine_in_roi(
             prev_px,
             prev_py,
             roi_half=local_half,
+            search_scales=local_scales,
             use_icon_mask=use_blur,
         )
         if score >= 0.72:
             return wx, wy, score
 
-        # 1b. City-zoom fallback: Genshin zooms the minimap ~3.1x in cities (span ~32..47)
-        if use_blur:
+        # 1b. City-zoom fallback: Genshin zooms the minimap ~3.1x in Teyvat cities (span ~32..47)
+        if is_teyvat and use_blur:
             city_half = max(64, int(round(88 * res_ratio)))
             cwx, cwy, cscore = _refine_in_roi(
                 prev_px,
@@ -769,8 +880,8 @@ def match_minimap_to_world(
             )
             if cscore >= 0.65 and cscore >= score:
                 return cwx, cwy, cscore
-            if score >= 0.58:
-                return wx, wy, score
+        if use_blur and score >= 0.58:
+            return wx, wy, score
 
     # 2. Coarse pass across downsampled BGR atlas -> refine top peaks at full resolution
     coarse_base = max(12, int(round(base_tpl * reference_map.coarse_scale)))
@@ -813,7 +924,7 @@ def match_minimap_to_world(
 
     candidates: list[tuple[float, float]] = []
     res_work = coarse_res.copy()
-    max_candidates = 8 if use_blur else 6
+    max_candidates = 6 if not is_teyvat else (8 if use_blur else 6)
     for _ in range(max_candidates):
         _, peak_val, _, peak_loc = cv2.minMaxLoc(res_work)
         if peak_val <= 0.1:
@@ -829,17 +940,26 @@ def match_minimap_to_world(
         sy1 = min(res_work.shape[0], peak_loc[1] + sup_r + 1)
         res_work[sy0:sy1, sx0:sx1] = -1.0
 
+    cand_roi_half = max(112, int(round(base_tpl * 0.85))) if not is_teyvat else 96
+    cand_scales = (0.65, 0.80, 1.0, 1.25) if not is_teyvat else scales
+
     best_result = (0.0, 0.0, 0.0)
     for cand_cx, cand_cy in candidates:
-        res_cand = _refine_in_roi(cand_cx, cand_cy, roi_half=96, use_icon_mask=use_blur)
+        res_cand = _refine_in_roi(
+            cand_cx,
+            cand_cy,
+            roi_half=cand_roi_half,
+            search_scales=cand_scales,
+            use_icon_mask=use_blur,
+        )
         if res_cand[2] > best_result[2]:
             best_result = res_cand
             if best_result[2] >= 0.92:
                 break
 
-    # 3. Global City-Hub fallback: if open-world match is uncertain (<0.80), scan the 8
+    # 3. Global City-Hub fallback: if Teyvat open-world match is uncertain (<0.80), scan the 8
     # pre-blurred major Teyvat cities at city-zoom scale (~3.1x closer, span 32/36/40).
-    if use_blur and best_result[2] < 0.80 and reference_map.city_rois:
+    if is_teyvat and use_blur and best_result[2] < 0.80 and reference_map.city_rois:
         city_scales = (0.29, 0.32, 0.36)
         city_templates = []
         for scale in city_scales:
@@ -871,6 +991,135 @@ def match_minimap_to_world(
             return best_city
 
     return best_result
+
+
+def detect_underground_minimap_style(minimap_bgr: np.ndarray) -> tuple[bool, float]:
+    """Detect whether a 256x256 minimap patch displays Genshin's dark slate underground style."""
+    if minimap_bgr is None or minimap_bgr.size == 0:
+        return False, 0.0
+
+    bgr = _ensure_bgr(minimap_bgr)
+    if bgr.shape[:2] != (MINIMAP_CROP_SIZE, MINIMAP_CROP_SIZE):
+        bgr = cv2.resize(bgr, (MINIMAP_CROP_SIZE, MINIMAP_CROP_SIZE), interpolation=cv2.INTER_AREA)
+
+    mask_256 = build_minimap_terrain_mask(MINIMAP_CROP_SIZE)
+    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+    _, stddev = cv2.meanStdDev(gray, mask=mask_256)
+    gray_std = float(stddev[0][0])
+    if gray_std < 12.0:
+        return False, 0.0
+
+    hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
+    masked_hsv = hsv[mask_256 > 0]
+    if masked_hsv.size == 0:
+        return False, 0.0
+
+    s_vals = masked_hsv[:, 1]
+    v_vals = masked_hsv[:, 2]
+    slate_mask = (v_vals >= 20) & (v_vals <= 115) & (s_vals <= 75)
+    slate_ratio = float(np.mean(slate_mask))
+    mean_v = float(np.mean(v_vals))
+    mean_s = float(np.mean(s_vals))
+    is_cave_style = (slate_ratio >= 0.58) and (22.0 <= mean_v <= 105.0) and (mean_s <= 72.0)
+    return is_cave_style, slate_ratio
+
+
+def match_minimap_against_underground_floors(
+    minimap_bgr: np.ndarray,
+    candidate_floors: Sequence[UndergroundFloorOverlay],
+    images_dir: Path,
+    *,
+    minimap_world_span: float = 112.0,
+    min_confidence: float = 0.55,
+    max_candidates: int = 6,
+) -> tuple[int, str, float, float, float] | None:
+    """Match a minimap patch against nearby cached Teyvat underground floor PNG overlays."""
+    if minimap_bgr is None or minimap_bgr.size == 0 or not candidate_floors:
+        return None
+
+    bgr = _ensure_bgr(minimap_bgr)
+    if bgr.shape[:2] != (MINIMAP_CROP_SIZE, MINIMAP_CROP_SIZE):
+        bgr = cv2.resize(bgr, (MINIMAP_CROP_SIZE, MINIMAP_CROP_SIZE), interpolation=cv2.INTER_AREA)
+
+    mask_256 = build_minimap_terrain_mask(MINIMAP_CROP_SIZE)
+    icon_free_mask_256 = _build_ui_icon_free_mask(bgr, mask_256)
+    bgr_match = cv2.GaussianBlur(bgr, (3, 3), 0)
+
+    best_match: tuple[int, str, float, float, float] | None = None
+    best_score = 0.0
+
+    for floor in candidate_floors[: max(1, int(max_candidates))]:
+        img_path = images_dir / f"{floor.floor_id}.png"
+        if not img_path.is_file():
+            continue
+        raw = cv2.imread(str(img_path), cv2.IMREAD_UNCHANGED)
+        if raw is None or raw.size == 0:
+            continue
+
+        if raw.ndim == 3 and raw.shape[2] == 4:
+            alpha = raw[:, :, 3]
+            composited = raw[:, :, :3].copy()
+            composited[alpha <= 128] = (38, 35, 32)
+        else:
+            composited = _ensure_bgr(raw)
+
+        img_h, img_w = composited.shape[:2]
+        min_x, min_y, max_x, max_y = floor.world_bounds
+        if img_w <= 0 or img_h <= 0 or max_x <= min_x or max_y <= min_y:
+            continue
+
+        world_per_px = (max_x - min_x) / float(img_w)
+        if world_per_px <= 0.0:
+            continue
+
+        base_tpl = max(16, int(round(minimap_world_span / world_per_px)))
+        max_tpl = max(16, int(round(base_tpl * 1.15)))
+        pad = max((max_tpl + 1) // 2, 32)
+
+        padded_floor = cv2.copyMakeBorder(
+            composited,
+            pad,
+            pad,
+            pad,
+            pad,
+            cv2.BORDER_CONSTANT,
+            value=(38, 35, 32),
+        )
+        padded_blur = cv2.GaussianBlur(padded_floor, (3, 3), 0)
+
+        for scale in (0.85, 1.0, 1.15):
+            tpl_size = max(16, int(round(base_tpl * scale)))
+            if padded_blur.shape[0] < tpl_size or padded_blur.shape[1] < tpl_size:
+                continue
+            tpl_bgr = cv2.resize(bgr_match, (tpl_size, tpl_size), interpolation=cv2.INTER_AREA)
+            tpl_mask = cv2.resize(
+                icon_free_mask_256,
+                (tpl_size, tpl_size),
+                interpolation=cv2.INTER_NEAREST,
+            )
+            score, loc_x, loc_y = _run_masked_template_match(
+                padded_blur,
+                tpl_bgr,
+                tpl_mask,
+                use_color_similarity=True,
+            )
+            if score > best_score:
+                cx_px = loc_x + tpl_size / 2.0 - pad
+                cy_px = loc_y + tpl_size / 2.0 - pad
+                raw_wx = min_x + (cx_px / float(img_w)) * (max_x - min_x)
+                raw_wy = max_y - (cy_px / float(img_h)) * (max_y - min_y)
+                clamped_wx = min(max_x, max(min_x, raw_wx))
+                clamped_wy = min(max_y, max(min_y, raw_wy))
+                wx, wy = clamp_world_coords(clamped_wx, clamped_wy)
+                best_score = score
+                best_match = (floor.floor_id, floor.name, wx, wy, score)
+
+        if best_score >= 0.82:
+            break
+
+    if best_match is not None and best_score >= min_confidence:
+        return best_match
+    return None
 
 
 class PositionSmoother:
@@ -905,6 +1154,9 @@ class PositionSmoother:
         confidence: float,
         *,
         region: str = "teyvat",
+        is_underground: bool = False,
+        active_floor_id: int | None = None,
+        active_floor_name: str | None = None,
     ) -> PlayerPosition | None:
         if not (
             math.isfinite(x)
@@ -928,6 +1180,9 @@ class PositionSmoother:
                 angle=normalize_angle(round(norm_angle, 2)),
                 confidence=round(conf, 4),
                 region=region,
+                is_underground=is_underground,
+                active_floor_id=active_floor_id,
+                active_floor_name=active_floor_name,
             )
             self._state = pos
             return pos
@@ -949,6 +1204,9 @@ class PositionSmoother:
             angle=normalize_angle(round(sangle, 2)),
             confidence=round(conf, 4),
             region=region,
+            is_underground=is_underground,
+            active_floor_id=active_floor_id,
+            active_floor_name=active_floor_name,
         )
         self._state = pos
         return pos
@@ -1018,6 +1276,167 @@ def capture_minimap_monitor_frame(monitor_index: int) -> np.ndarray:
 
 
 LOST_FIX_REJECTED_FRAMES = 3
+SURFACE_UNDERGROUND_FALLBACK_CONF = 0.60
+
+
+@dataclass(frozen=True)
+class _RawCvMatch:
+    """Stateless CV match result computed on worker thread without mutating service state."""
+
+    x: float
+    y: float
+    angle: float
+    confidence: float
+    region: str
+    is_underground: bool = False
+    active_floor_id: int | None = None
+    active_floor_name: str | None = None
+
+
+UNDERGROUND_COLD_BATCH_SIZE = 24
+
+
+def _match_frame_pure(
+    frame_bgr: np.ndarray,
+    *,
+    reference_map: ReferenceMap | None,
+    active_map_key: SubMapKey,
+    region_label: str,
+    prev_coords: tuple[float, float] | None,
+    underground_dir: Path,
+    confidence_threshold: float,
+    underground_scan_offset: int = 0,
+) -> _RawCvMatch | None:
+    """Pure CV crop + surface/underground matching without mutating tracker or smoother state."""
+    if reference_map is None:
+        raise MinimapCaptureError(
+            "Live minimap tracking requires a valid MAP_REFERENCE_PATH Teyvat map image."
+        )
+
+    minimap = crop_minimap_from_frame(frame_bgr)
+    surface_wx, surface_wy, surface_conf = match_minimap_to_world(
+        minimap,
+        reference_map,
+        prev_world_pos=prev_coords,
+    )
+
+    if active_map_key == "teyvat" and surface_conf < SURFACE_UNDERGROUND_FALLBACK_CONF:
+        cave_style, _ = detect_underground_minimap_style(minimap)
+        if cave_style:
+            candidates: list[UndergroundFloorOverlay] = []
+            max_floor_candidates = 6
+            if prev_coords is not None:
+                candidates = list(
+                    underground_floors_service.find_nearby_floors(
+                        prev_coords[0],
+                        prev_coords[1],
+                        radius=240.0,
+                        underground_dir=underground_dir,
+                    )
+                )
+            else:
+                # Cold start / post-resync / post-fix-lost: bounded search across
+                # nearby surface-hint floors first, then cached floors on disk.
+                seen_ids: set[int] = set()
+                if surface_conf > 0.15:
+                    for fl in underground_floors_service.find_nearby_floors(
+                        surface_wx,
+                        surface_wy,
+                        radius=400.0,
+                        underground_dir=underground_dir,
+                    ):
+                        if fl.floor_id not in seen_ids:
+                            seen_ids.add(fl.floor_id)
+                            candidates.append(fl)
+                images_dir = underground_dir / "images"
+                floors_resp = underground_floors_service.list_floors(
+                    underground_dir=underground_dir
+                )
+                for fl in floors_resp.floors:
+                    if (
+                        fl.floor_id not in seen_ids
+                        and (images_dir / f"{fl.floor_id}.png").is_file()
+                    ):
+                        seen_ids.add(fl.floor_id)
+                        candidates.append(fl)
+                if candidates and underground_scan_offset > 0:
+                    start_idx = underground_scan_offset % len(candidates)
+                    candidates = candidates[start_idx:] + candidates[:start_idx]
+                max_floor_candidates = UNDERGROUND_COLD_BATCH_SIZE
+
+            if candidates:
+                floor_match = match_minimap_against_underground_floors(
+                    minimap,
+                    candidates,
+                    underground_dir / "images",
+                    minimap_world_span=reference_map.minimap_world_span,
+                    min_confidence=max(0.55, confidence_threshold),
+                    max_candidates=max_floor_candidates,
+                )
+                if floor_match is not None:
+                    floor_id, floor_name, fwx, fwy, fconf = floor_match
+                    angle = estimate_player_angle(minimap)
+                    return _RawCvMatch(
+                        x=fwx,
+                        y=fwy,
+                        angle=angle,
+                        confidence=fconf,
+                        region=region_label,
+                        is_underground=True,
+                        active_floor_id=floor_id,
+                        active_floor_name=floor_name,
+                    )
+
+            if surface_conf > 0.0 and surface_conf >= confidence_threshold:
+                angle = estimate_player_angle(minimap)
+                return _RawCvMatch(
+                    x=surface_wx,
+                    y=surface_wy,
+                    angle=angle,
+                    confidence=surface_conf,
+                    region=region_label,
+                    is_underground=True,
+                    active_floor_id=None,
+                    active_floor_name=None,
+                )
+            return None
+
+    if surface_conf <= 0.0 or surface_conf < confidence_threshold:
+        return None
+    angle = estimate_player_angle(minimap)
+    return _RawCvMatch(
+        x=surface_wx,
+        y=surface_wy,
+        angle=angle,
+        confidence=surface_conf,
+        region=region_label,
+        is_underground=False,
+        active_floor_id=None,
+        active_floor_name=None,
+    )
+
+
+def _capture_and_match_snapshot(
+    *,
+    monitor_index: int,
+    reference_map: ReferenceMap | None,
+    active_map_key: SubMapKey,
+    prev_coords: tuple[float, float] | None,
+    underground_dir: Path,
+    confidence_threshold: float,
+    underground_scan_offset: int = 0,
+) -> _RawCvMatch | None:
+    frame = capture_minimap_monitor_frame(monitor_index)
+    return _match_frame_pure(
+        frame,
+        reference_map=reference_map,
+        active_map_key=active_map_key,
+        region_label=active_map_key,
+        prev_coords=prev_coords,
+        underground_dir=underground_dir,
+        confidence_threshold=confidence_threshold,
+        underground_scan_offset=underground_scan_offset,
+    )
 
 
 class MinimapTrackerService:
@@ -1028,23 +1447,50 @@ class MinimapTrackerService:
         settings: Settings,
         ws_hub: WebSocketHub,
         reference_map: ReferenceMap | None = None,
+        *,
+        submaps_dir: Path | None = None,
+        underground_dir: Path | None = None,
     ) -> None:
         self.settings = settings
         self.ws_hub = ws_hub
-        self.reference_map: ReferenceMap | None = (
-            reference_map if reference_map is not None else ReferenceMap.from_settings(settings)
+        self._submaps_dir = (
+            submaps_dir if submaps_dir is not None else submaps_service.DEFAULT_SUBMAPS_DIR
         )
+        self._underground_dir = (
+            underground_dir
+            if underground_dir is not None
+            else underground_floors_service.DEFAULT_UNDERGROUND_DIR
+        )
+
+        self._active_map_key: SubMapKey = (
+            reference_map.map_key if reference_map is not None else "teyvat"
+        )
+        self._reference_maps: dict[SubMapKey, ReferenceMap] = {}
+        if reference_map is not None:
+            self.reference_map: ReferenceMap | None = reference_map
+            self._reference_maps[self._active_map_key] = reference_map
+        else:
+            loaded = ReferenceMap.from_settings(settings)
+            self.reference_map = loaded
+            if loaded is not None:
+                self._reference_maps["teyvat"] = loaded
+
         self.smoother = PositionSmoother(
             alpha=settings.MAP_SMOOTHING_ALPHA,
             confidence_threshold=settings.MAP_CONFIDENCE_THRESHOLD,
         )
         self._lock = asyncio.Lock()
+        self._state_epoch: int = 0
         self._running = False
         self._task: asyncio.Task[None] | None = None
-        self._region = "teyvat"
+        self._region: str = self._active_map_key
+        self._is_underground: bool = False
+        self._active_floor_id: int | None = None
+        self._active_floor_name: str | None = None
         self._last_position: PlayerPosition | None = None
         self._fix_lost = False
         self._consecutive_rejected = 0
+        self._underground_scan_offset = 0
         self._last_error: str | None = None
         self._started_at: datetime | None = None
         self._mock_phase = 0.0
@@ -1053,6 +1499,19 @@ class MinimapTrackerService:
     def mode(self) -> TrackerMode:
         return "mock" if self.settings.MOCK_MODE else "live"
 
+    def _get_or_load_reference_map(self, map_key: SubMapKey) -> ReferenceMap | None:
+        cached = self._reference_maps.get(map_key)
+        if cached is not None:
+            return cached
+        loaded = ReferenceMap.from_submap(
+            self.settings,
+            map_key,
+            submaps_dir=self._submaps_dir,
+        )
+        if loaded is not None:
+            self._reference_maps[map_key] = loaded
+        return loaded
+
     def status(self) -> TrackerStatusResponse:
         return TrackerStatusResponse(
             running=self._running,
@@ -1060,10 +1519,37 @@ class MinimapTrackerService:
             hz=float(self.settings.MAP_TRACKER_HZ),
             confidence_threshold=float(self.settings.MAP_CONFIDENCE_THRESHOLD),
             monitor_index=int(self.settings.MONITOR_INDEX),
+            active_map_key=self._active_map_key,
+            is_underground=self._is_underground,
+            active_floor_id=self._active_floor_id,
+            active_floor_name=self._active_floor_name,
             last_position=self._last_position,
             fix_lost=self._fix_lost,
             last_error=self._last_error,
             started_at=self._started_at,
+        )
+
+    def _current_prev_coords(self) -> tuple[float, float] | None:
+        if self._last_position is not None and not self._last_position.stale:
+            return (self._last_position.x, self._last_position.y)
+        if self.smoother.current is not None and not self._fix_lost:
+            return (self.smoother.current.x, self.smoother.current.y)
+        return None
+
+    def _apply_raw_match_locked(self, raw_match: _RawCvMatch | None) -> PlayerPosition | None:
+        if raw_match is None:
+            self._underground_scan_offset += UNDERGROUND_COLD_BATCH_SIZE
+            return None
+        self._underground_scan_offset = 0
+        return self.smoother.update(
+            raw_match.x,
+            raw_match.y,
+            raw_match.angle,
+            raw_match.confidence,
+            region=raw_match.region,
+            is_underground=raw_match.is_underground,
+            active_floor_id=raw_match.active_floor_id,
+            active_floor_name=raw_match.active_floor_name,
         )
 
     def process_frame(
@@ -1073,34 +1559,20 @@ class MinimapTrackerService:
         region: str | None = None,
     ) -> PlayerPosition | None:
         """Synchronously crop, match, estimate heading, and smooth a single frame."""
-        if self.reference_map is None:
-            raise MinimapCaptureError(
-                "Live minimap tracking requires a valid MAP_REFERENCE_PATH Teyvat map image."
-            )
-        minimap = crop_minimap_from_frame(frame_bgr)
-        prev_coords = (
-            (self._last_position.x, self._last_position.y)
-            if self._last_position is not None and not self._last_position.stale
-            else None
+        raw_match = _match_frame_pure(
+            frame_bgr,
+            reference_map=self.reference_map,
+            active_map_key=self._active_map_key,
+            region_label=region or self._active_map_key,
+            prev_coords=self._current_prev_coords(),
+            underground_dir=self._underground_dir,
+            confidence_threshold=self.smoother.confidence_threshold,
+            underground_scan_offset=self._underground_scan_offset,
         )
-        wx, wy, conf = match_minimap_to_world(
-            minimap,
-            self.reference_map,
-            prev_world_pos=prev_coords,
-        )
-        if conf <= 0.0 or conf < self.smoother.confidence_threshold:
-            return None
-        angle = estimate_player_angle(minimap)
-        return self.smoother.update(
-            wx,
-            wy,
-            angle,
-            conf,
-            region=region or self._region,
-        )
+        return self._apply_raw_match_locked(raw_match)
 
     def _next_mock_position(self) -> PlayerPosition | None:
-        waypoints = _MOCK_WAYPOINTS
+        waypoints = _SUBMAP_MOCK_WAYPOINTS.get(self._active_map_key, _MOCK_WAYPOINTS)
         n = len(waypoints)
         total_segments = float(n)
         pos_f = self._mock_phase % total_segments
@@ -1121,58 +1593,119 @@ class MinimapTrackerService:
             raw_y,
             raw_angle,
             conf,
-            region=self._region,
+            region=self._active_map_key,
+            is_underground=False,
+            active_floor_id=None,
+            active_floor_name=None,
         )
 
     def _capture_and_process_live_sync(self) -> PlayerPosition | None:
         frame = capture_minimap_monitor_frame(self.settings.MONITOR_INDEX)
-        return self.process_frame(frame, region=self._region)
+        return self.process_frame(frame, region=self._active_map_key)
 
     async def _handle_tick_result(self, pos: PlayerPosition | None) -> None:
+        async with self._lock:
+            await self._handle_tick_result_locked(pos)
+
+    async def _handle_tick_result_locked(self, pos: PlayerPosition | None) -> None:
         if not self._running:
             return
         if pos is not None:
             was_lost = self._fix_lost
+            underground_changed = (
+                self._is_underground != pos.is_underground
+                or self._active_floor_id != pos.active_floor_id
+                or self._active_floor_name != pos.active_floor_name
+            )
             self._consecutive_rejected = 0
             self._fix_lost = False
+            self._is_underground = pos.is_underground
+            self._active_floor_id = pos.active_floor_id
+            self._active_floor_name = pos.active_floor_name
             fresh_pos = pos.model_copy(update={"stale": False})
             self._last_position = fresh_pos
             await self.ws_hub.broadcast_player_position(fresh_pos)
-            if was_lost:
+            if was_lost or underground_changed:
                 await self.ws_hub.broadcast_tracker_status(self.status())
             return
 
         self._consecutive_rejected += 1
         if self._consecutive_rejected >= LOST_FIX_REJECTED_FRAMES and not self._fix_lost:
             self._fix_lost = True
+            self._is_underground = False
+            self._active_floor_id = None
+            self._active_floor_name = None
             if self._last_position is not None:
                 stale_pos = self._last_position.model_copy(
-                    update={"stale": True, "confidence": 0.0}
+                    update={
+                        "stale": True,
+                        "confidence": 0.0,
+                        "is_underground": False,
+                        "active_floor_id": None,
+                        "active_floor_name": None,
+                    }
                 )
                 self._last_position = stale_pos
                 await self.ws_hub.broadcast_player_position(stale_pos)
             await self.ws_hub.broadcast_tracker_status(self.status())
 
+    def _missing_ref_error_message(self, map_key: SubMapKey) -> str:
+        if map_key == "teyvat":
+            ref_path = self.settings.MAP_REFERENCE_PATH.strip()
+            return (
+                f"Configured MAP_REFERENCE_PATH is missing or unreadable: {ref_path}"
+                if ref_path
+                else "Live minimap tracking requires a valid MAP_REFERENCE_PATH "
+                "Teyvat map image."
+            )
+        return (
+            f"Sub-map '{map_key}' reference image is missing or unreadable. "
+            "Run backend/scripts/fetch_submaps.py first."
+        )
+
+    def _reset_tracking_state(self) -> None:
+        self.smoother.reset()
+        self._last_position = None
+        self._fix_lost = False
+        self._consecutive_rejected = 0
+        self._is_underground = False
+        self._active_floor_id = None
+        self._active_floor_name = None
+        self._last_error = None
+
     async def start(self, region: str = "teyvat") -> TrackerStatusResponse:
+        canonical = submaps_service.validate_submap_key(region)
         async with self._lock:
             if self._running:
-                return self.status()
+                if self._active_map_key == canonical:
+                    return self.status()
+                target_ref = self._get_or_load_reference_map(canonical)
+                if not self.settings.MOCK_MODE and target_ref is None:
+                    raise MinimapCaptureError(self._missing_ref_error_message(canonical))
+                self._state_epoch += 1
+                self._active_map_key = canonical
+                self._region = canonical
+                self.reference_map = target_ref
+                self._mock_phase = 0.0
+                self._reset_tracking_state()
+                snapshot = self.status()
+                await self.ws_hub.broadcast_tracker_status(snapshot)
+                return snapshot
 
+            self._state_epoch += 1
             self._last_error = None
             self._fix_lost = False
             self._consecutive_rejected = 0
-            self._region = region.strip() or "teyvat"
+            self._is_underground = False
+            self._active_floor_id = None
+            self._active_floor_name = None
+            self._last_position = None
             self.smoother.reset()
 
+            target_ref = self._get_or_load_reference_map(canonical)
             if not self.settings.MOCK_MODE:
-                if self.reference_map is None:
-                    ref_path = self.settings.MAP_REFERENCE_PATH.strip()
-                    msg = (
-                        f"Configured MAP_REFERENCE_PATH is missing or unreadable: {ref_path}"
-                        if ref_path
-                        else "Live minimap tracking requires a valid MAP_REFERENCE_PATH "
-                        "Teyvat map image."
-                    )
+                if target_ref is None:
+                    msg = self._missing_ref_error_message(canonical)
                     self._running = False
                     self._last_error = msg
                     self._started_at = None
@@ -1189,6 +1722,10 @@ class MinimapTrackerService:
                     self._started_at = None
                     raise
 
+            self._active_map_key = canonical
+            self._region = canonical
+            self.reference_map = target_ref
+            self._mock_phase = 0.0
             self._running = True
             self._started_at = datetime.now(UTC)
             self._task = asyncio.create_task(self._run_loop())
@@ -1196,8 +1733,28 @@ class MinimapTrackerService:
             await self.ws_hub.broadcast_tracker_status(snapshot)
             return snapshot
 
+    async def switch_map(self, map_key: str) -> TrackerStatusResponse:
+        """Switch the active ReferenceMap & reset smoother/underground state cleanly."""
+        canonical = submaps_service.validate_submap_key(map_key)
+        async with self._lock:
+            target_ref = self._get_or_load_reference_map(canonical)
+            if not self.settings.MOCK_MODE and target_ref is None and self._running:
+                raise MinimapCaptureError(self._missing_ref_error_message(canonical))
+
+            self._state_epoch += 1
+            self._active_map_key = canonical
+            self._region = canonical
+            self.reference_map = target_ref
+            self._mock_phase = 0.0
+            self._underground_scan_offset = 0
+            self._reset_tracking_state()
+            snapshot = self.status()
+            await self.ws_hub.broadcast_tracker_status(snapshot)
+            return snapshot
+
     async def stop(self) -> TrackerStatusResponse:
         async with self._lock:
+            self._state_epoch += 1
             task = self._task
             self._running = False
             self._task = None
@@ -1212,11 +1769,9 @@ class MinimapTrackerService:
     async def resync(self) -> TrackerStatusResponse:
         """Reset smoother & last position so the next tick runs a fresh global + city lock."""
         async with self._lock:
-            self.smoother.reset()
-            self._last_position = None
-            self._consecutive_misses = 0
-            self._fix_lost = False
-            self._last_error = None
+            self._state_epoch += 1
+            self._underground_scan_offset = 0
+            self._reset_tracking_state()
             snapshot = self.status()
             await self.ws_hub.broadcast_tracker_status(snapshot)
             return snapshot
@@ -1227,16 +1782,41 @@ class MinimapTrackerService:
             while self._running:
                 tick_start = time.perf_counter()
                 if self.settings.MOCK_MODE:
-                    pos = self._next_mock_position()
-                    await self._handle_tick_result(pos)
+                    async with self._lock:
+                        if not self._running:
+                            break
+                        pos = self._next_mock_position()
+                        await self._handle_tick_result_locked(pos)
                 else:
+                    async with self._lock:
+                        if not self._running:
+                            break
+                        snap_epoch = self._state_epoch
+                        snap_map_key = self._active_map_key
+                        snap_ref = self.reference_map
+                        snap_prev_coords = self._current_prev_coords()
+                        snap_underground_dir = self._underground_dir
+                        snap_conf_threshold = self.smoother.confidence_threshold
+                        snap_monitor_index = self.settings.MONITOR_INDEX
+                        snap_scan_offset = self._underground_scan_offset
+
                     try:
-                        pos = await asyncio.to_thread(self._capture_and_process_live_sync)
+                        raw_match = await asyncio.to_thread(
+                            _capture_and_match_snapshot,
+                            monitor_index=snap_monitor_index,
+                            reference_map=snap_ref,
+                            active_map_key=snap_map_key,
+                            prev_coords=snap_prev_coords,
+                            underground_dir=snap_underground_dir,
+                            confidence_threshold=snap_conf_threshold,
+                            underground_scan_offset=snap_scan_offset,
+                        )
                     except MinimapCaptureError as exc:
                         logger.warning("Minimap tracker stopped due to capture error: %s", exc)
                         async with self._lock:
-                            if not self._running:
-                                break
+                            if not self._running or self._state_epoch != snap_epoch:
+                                continue
+                            self._state_epoch += 1
                             self._running = False
                             self._last_error = str(exc)
                             self._task = None
@@ -1249,9 +1829,13 @@ class MinimapTrackerService:
                             type(exc).__name__,
                             exc,
                         )
-                        pos = None
+                        raw_match = None
 
-                    await self._handle_tick_result(pos)
+                    async with self._lock:
+                        if not self._running or self._state_epoch != snap_epoch:
+                            continue
+                        pos = self._apply_raw_match_locked(raw_match)
+                        await self._handle_tick_result_locked(pos)
 
                 elapsed = time.perf_counter() - tick_start
                 sleep_for = max(0.005, interval - elapsed)
@@ -1265,6 +1849,7 @@ class MinimapTrackerService:
                 exc,
             )
             async with self._lock:
+                self._state_epoch += 1
                 self._running = False
                 self._last_error = f"Minimap tracker stopped unexpectedly: {exc}"
                 self._task = None

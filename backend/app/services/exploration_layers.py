@@ -1,4 +1,4 @@
-"""Official Teyvat exploration layers (Waypoints, Domains, Oculi, Shrines, Chests)."""
+"""Teyvat and sub-map exploration layers (Waypoints, Domains, Oculi, Shrines, Chests)."""
 
 from __future__ import annotations
 
@@ -16,7 +16,9 @@ from app.schemas.map import (
     ExplorationLayerResponse,
     ExplorationLayerSummary,
     ExplorationNodeToggleResponse,
+    SubMapKey,
 )
+from app.services import submaps as submaps_service
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_LAYERS_CACHE_PATH = BACKEND_ROOT / "data" / "user" / "map" / "exploration_layers.json"
@@ -29,7 +31,11 @@ LAYER_ORDER: tuple[tuple[ExplorationLayerKey, str], ...] = (
     ("chests", "Chests"),
 )
 
-VALID_LAYER_KEYS: frozenset[str] = frozenset(k for k, _ in LAYER_ORDER)
+SUBMAP_LAYER_ORDER: tuple[tuple[ExplorationLayerKey, str], ...] = LAYER_ORDER + (
+    ("collectibles", "Collectibles"),
+)
+
+VALID_LAYER_KEYS: frozenset[str] = frozenset(k for k, _ in SUBMAP_LAYER_ORDER)
 
 
 class UnknownExplorationLayerError(KeyError):
@@ -56,10 +62,28 @@ class CachedLayerEntry:
     node_ids: frozenset[str]
 
 
-_CACHE_STATE: dict[str, tuple[float, dict[ExplorationLayerKey, CachedLayerEntry]]] = {}
+_CACHE_STATE: dict[
+    tuple[str, SubMapKey],
+    tuple[float, dict[ExplorationLayerKey, CachedLayerEntry]],
+] = {}
 
 
-def _empty_layers() -> dict[ExplorationLayerKey, CachedLayerEntry]:
+def _layer_order_for_map(map_key: SubMapKey) -> tuple[tuple[ExplorationLayerKey, str], ...]:
+    return LAYER_ORDER if map_key == "teyvat" else SUBMAP_LAYER_ORDER
+
+
+def resolve_layers_cache_path(
+    map_key: SubMapKey = "teyvat",
+    *,
+    submaps_dir: Path | None = None,
+) -> Path:
+    if map_key == "teyvat":
+        return DEFAULT_LAYERS_CACHE_PATH
+    base_dir = submaps_dir if submaps_dir is not None else submaps_service.DEFAULT_SUBMAPS_DIR
+    return submaps_service.resolve_submap_layers_path(map_key, submaps_dir=base_dir)
+
+
+def _empty_layers(map_key: SubMapKey = "teyvat") -> dict[ExplorationLayerKey, CachedLayerEntry]:
     return {
         key: CachedLayerEntry(
             layer_key=key,
@@ -67,35 +91,44 @@ def _empty_layers() -> dict[ExplorationLayerKey, CachedLayerEntry]:
             nodes=(),
             node_ids=frozenset(),
         )
-        for key, label in LAYER_ORDER
+        for key, label in _layer_order_for_map(map_key)
     }
 
 
 def load_exploration_layers(
-    cache_path: Path = DEFAULT_LAYERS_CACHE_PATH,
+    cache_path: Path | None = None,
+    *,
+    map_key: SubMapKey = "teyvat",
+    submaps_dir: Path | None = None,
 ) -> dict[ExplorationLayerKey, CachedLayerEntry]:
     """Load calibrated exploration layers from local JSON cache (empty fallback if absent)."""
-    if not cache_path.exists():
-        return _empty_layers()
+    canonical_map = submaps_service.validate_submap_key(map_key)
+    resolved_path = (
+        cache_path
+        if cache_path is not None
+        else resolve_layers_cache_path(canonical_map, submaps_dir=submaps_dir)
+    )
+    if not resolved_path.exists():
+        return _empty_layers(canonical_map)
 
-    path_key = str(cache_path.resolve())
-    mtime = cache_path.stat().st_mtime
-    cached = _CACHE_STATE.get(path_key)
+    cache_key = (str(resolved_path.resolve()), canonical_map)
+    mtime = resolved_path.stat().st_mtime
+    cached = _CACHE_STATE.get(cache_key)
     if cached is not None and cached[0] == mtime:
         return cached[1]
 
-    raw = json.loads(cache_path.read_text(encoding="utf-8"))
+    raw = json.loads(resolved_path.read_text(encoding="utf-8"))
     raw_layers = raw.get("layers", {}) if isinstance(raw, dict) else {}
 
     result: dict[ExplorationLayerKey, CachedLayerEntry] = {}
-    for layer_key, default_label in LAYER_ORDER:
+    for layer_key, default_label in _layer_order_for_map(canonical_map):
         entry_raw = raw_layers.get(layer_key, {})
         label = str(entry_raw.get("label") or default_label)
         nodes_raw = entry_raw.get("nodes", [])
         nodes = tuple(
             CachedLayerNode(
                 node_id=str(item["node_id"]),
-                subtype=str(item["subtype"]),
+                subtype=str(item["subtype"]).replace("\xa0", " "),
                 x=float(item["x"]),
                 y=float(item["y"]),
             )
@@ -109,13 +142,14 @@ def load_exploration_layers(
             node_ids=frozenset(n.node_id for n in nodes),
         )
 
-    _CACHE_STATE[path_key] = (mtime, result)
+    _CACHE_STATE[cache_key] = (mtime, result)
     return result
 
 
-def _validate_layer_key(layer_key: str) -> ExplorationLayerKey:
+def _validate_layer_key(layer_key: str, *, map_key: SubMapKey = "teyvat") -> ExplorationLayerKey:
     norm = layer_key.strip().lower()
-    if norm not in VALID_LAYER_KEYS:
+    valid_for_map = {k for k, _ in _layer_order_for_map(map_key)}
+    if norm not in valid_for_map:
         raise UnknownExplorationLayerError(f"Unknown exploration layer '{layer_key}'.")
     return norm  # type: ignore[return-value]
 
@@ -123,12 +157,21 @@ def _validate_layer_key(layer_key: str) -> ExplorationLayerKey:
 async def list_layer_summaries(
     conn: aiosqlite.Connection,
     *,
-    cache_path: Path = DEFAULT_LAYERS_CACHE_PATH,
+    map_key: str = "teyvat",
+    cache_path: Path | None = None,
+    submaps_dir: Path | None = None,
 ) -> list[ExplorationLayerSummary]:
-    layers = load_exploration_layers(cache_path)
+    canonical_map = submaps_service.validate_submap_key(map_key)
+    layers = load_exploration_layers(
+        cache_path,
+        map_key=canonical_map,
+        submaps_dir=submaps_dir,
+    )
     counts: dict[str, int] = {}
     async with conn.execute(
-        "SELECT layer_key, COUNT(*) AS cnt FROM exploration_node_states GROUP BY layer_key"
+        "SELECT layer_key, COUNT(*) AS cnt FROM exploration_node_states "
+        "WHERE map_key = ? GROUP BY layer_key",
+        (canonical_map,),
     ) as cursor:
         for row in await cursor.fetchall():
             counts[str(row["layer_key"])] = int(row["cnt"])
@@ -140,7 +183,7 @@ async def list_layer_summaries(
             total_count=len(layers[layer_key].nodes),
             collected_count=min(len(layers[layer_key].nodes), counts.get(layer_key, 0)),
         )
-        for layer_key, _ in LAYER_ORDER
+        for layer_key, _ in _layer_order_for_map(canonical_map)
     ]
 
 
@@ -148,14 +191,21 @@ async def get_layer(
     conn: aiosqlite.Connection,
     layer_key: str,
     *,
-    cache_path: Path = DEFAULT_LAYERS_CACHE_PATH,
+    map_key: str = "teyvat",
+    cache_path: Path | None = None,
+    submaps_dir: Path | None = None,
 ) -> ExplorationLayerResponse:
-    canonical = _validate_layer_key(layer_key)
-    entry = load_exploration_layers(cache_path)[canonical]
+    canonical_map = submaps_service.validate_submap_key(map_key)
+    canonical = _validate_layer_key(layer_key, map_key=canonical_map)
+    entry = load_exploration_layers(
+        cache_path,
+        map_key=canonical_map,
+        submaps_dir=submaps_dir,
+    )[canonical]
 
     async with conn.execute(
-        "SELECT node_id FROM exploration_node_states WHERE layer_key = ?",
-        (canonical,),
+        "SELECT node_id FROM exploration_node_states WHERE layer_key = ? AND map_key = ?",
+        (canonical, canonical_map),
     ) as cursor:
         collected_ids = {str(row["node_id"]) for row in await cursor.fetchall()}
 
@@ -186,13 +236,20 @@ async def set_node_collected(
     node_id: str,
     *,
     collected: bool,
-    cache_path: Path = DEFAULT_LAYERS_CACHE_PATH,
+    map_key: str = "teyvat",
+    cache_path: Path | None = None,
+    submaps_dir: Path | None = None,
 ) -> ExplorationNodeToggleResponse:
-    canonical = _validate_layer_key(layer_key)
-    entry = load_exploration_layers(cache_path)[canonical]
+    canonical_map = submaps_service.validate_submap_key(map_key)
+    canonical = _validate_layer_key(layer_key, map_key=canonical_map)
+    entry = load_exploration_layers(
+        cache_path,
+        map_key=canonical_map,
+        submaps_dir=submaps_dir,
+    )[canonical]
     if node_id not in entry.node_ids:
         raise UnknownExplorationNodeError(
-            f"Node '{node_id}' does not exist in layer '{canonical}'."
+            f"Node '{node_id}' does not exist in layer '{canonical}' for map '{canonical_map}'."
         )
 
     now_iso = datetime.now(UTC).isoformat().replace("+00:00", "Z")
@@ -201,22 +258,23 @@ async def set_node_collected(
             await conn.execute(
                 """
                 INSERT OR REPLACE INTO exploration_node_states (
-                    layer_key, node_id, collected_at
+                    layer_key, node_id, collected_at, map_key
                 )
-                VALUES (?, ?, ?)
+                VALUES (?, ?, ?, ?)
                 """,
-                (canonical, node_id, now_iso),
+                (canonical, node_id, now_iso, canonical_map),
             )
         else:
             await conn.execute(
-                "DELETE FROM exploration_node_states WHERE layer_key = ? AND node_id = ?",
-                (canonical, node_id),
+                "DELETE FROM exploration_node_states "
+                "WHERE layer_key = ? AND node_id = ? AND map_key = ?",
+                (canonical, node_id, canonical_map),
             )
         await conn.commit()
 
         async with conn.execute(
-            "SELECT COUNT(*) FROM exploration_node_states WHERE layer_key = ?",
-            (canonical,),
+            "SELECT COUNT(*) FROM exploration_node_states WHERE layer_key = ? AND map_key = ?",
+            (canonical, canonical_map),
         ) as cursor:
             row = await cursor.fetchone()
             collected_count = int(row[0]) if row is not None else 0

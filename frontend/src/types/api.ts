@@ -299,6 +299,54 @@ export interface MapPinUpdate {
 
 export type TrackerMode = "mock" | "live";
 
+export type SubMapKey =
+  | "teyvat"
+  | "enkanomiya"
+  | "chasm_underground"
+  | "sea_of_bygone_eras"
+  | "ancient_sacred_mountain";
+
+export interface SubMapInfo {
+  map_key: SubMapKey;
+  map_id: number;
+  name: string;
+  short_label: string;
+  has_reference_map: boolean;
+  has_hd_tiles: boolean;
+  has_layers: boolean;
+  has_underground_floors: boolean;
+  reference_url: string | null;
+  tiles_url: string | null;
+  max_zoom: number;
+  max_native_zoom?: number;
+  world_min: number;
+  world_max: number;
+  map_scale: number;
+}
+
+export interface UndergroundFloorOverlay {
+  floor_id: number;
+  group_id: number;
+  name: string;
+  short_name: string;
+  region: string;
+  world_bounds: [number, number, number, number];
+  lat_lng_bounds: [[number, number], [number, number]];
+  width: number;
+  height: number;
+  entrance_x: number | null;
+  entrance_y: number | null;
+  image_url: string;
+  has_local_image: boolean;
+}
+
+export interface UndergroundFloorsResponse {
+  map_key: SubMapKey;
+  total_count: number;
+  cached_image_count: number;
+  floors: UndergroundFloorOverlay[];
+}
+
 export interface PlayerPosition {
   x: number;
   y: number;
@@ -306,6 +354,9 @@ export interface PlayerPosition {
   confidence: number;
   region: string;
   stale?: boolean;
+  is_underground?: boolean;
+  active_floor_id?: number | null;
+  active_floor_name?: string | null;
 }
 
 export interface TrackerStatusResponse {
@@ -314,6 +365,10 @@ export interface TrackerStatusResponse {
   hz: number;
   confidence_threshold: number;
   monitor_index: number;
+  active_map_key?: SubMapKey;
+  is_underground?: boolean;
+  active_floor_id?: number | null;
+  active_floor_name?: string | null;
   last_position: PlayerPosition | null;
   fix_lost?: boolean;
   last_error: string | null;
@@ -321,17 +376,25 @@ export interface TrackerStatusResponse {
 }
 
 export interface MapConfigResponse {
+  map_key?: SubMapKey;
+  name?: string;
   has_reference_map: boolean;
   reference_url: string | null;
   tiles_url?: string | null;
   max_zoom?: number;
+  max_native_zoom?: number;
   world_min: number;
   world_max: number;
   map_scale: number;
+  underground_floors_count?: number;
 }
 
 export interface TrackerStartRequest {
-  region?: string;
+  region?: SubMapKey | string;
+}
+
+export interface TrackerSwitchRequest {
+  map_key: SubMapKey;
 }
 
 export type MaterialTier = "core" | "extra";
@@ -667,7 +730,8 @@ export type ExplorationLayerKey =
   | "domains"
   | "oculi"
   | "shrines"
-  | "chests";
+  | "chests"
+  | "collectibles";
 
 export interface ExplorationLayerSummary {
   layer_key: ExplorationLayerKey;

@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { filterMapPins } from "../lib/mapCoords";
+import {
+  filterPinsForSubmap,
+  isSubMapKey,
+  resolveEffectiveFloorMode,
+  type FloorViewOverride,
+} from "../lib/submapHelpers";
 import type {
   MapConfigResponse,
   MapPinCreate,
@@ -10,7 +16,10 @@ import type {
   MaterialOverlayResponse,
   PinCategory,
   PlayerPosition,
+  SubMapInfo,
+  SubMapKey,
   TrackerStatusResponse,
+  UndergroundFloorOverlay,
 } from "../types/api";
 import type { WsConnectionState } from "./useWebSocket";
 
@@ -51,6 +60,15 @@ export function useExplorationMap({
   const [hideCollected, setHideCollected] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
+  const [activeMapKey, setActiveMapKey] = useState<SubMapKey>("teyvat");
+  const [submaps, setSubmaps] = useState<SubMapInfo[]>([]);
+  const [undergroundFloors, setUndergroundFloors] = useState<
+    UndergroundFloorOverlay[]
+  >([]);
+  const [manualFloorOverride, setManualFloorOverride] =
+    useState<FloorViewOverride>(null);
+  const [selectedFloorId, setSelectedFloorId] = useState<number | null>(null);
+
   const [trackerStatus, setTrackerStatus] =
     useState<TrackerStatusResponse | null>(null);
   const [mapConfig, setMapConfig] = useState<MapConfigResponse | null>(null);
@@ -67,6 +85,11 @@ export function useExplorationMap({
   const [materialOverlayFocusSeq, setMaterialOverlayFocusSeq] = useState(0);
 
   const prevWsStateRef = useRef<WsConnectionState | null>(null);
+  const activeMapKeyRef = useRef<SubMapKey>(activeMapKey);
+  activeMapKeyRef.current = activeMapKey;
+  const trackerStatusRef = useRef<TrackerStatusResponse | null>(trackerStatus);
+  trackerStatusRef.current = trackerStatus;
+  const selectSubmapSeqRef = useRef(0);
   const onMaterialNodeChangedRef = useRef(onMaterialNodeChanged);
   onMaterialNodeChangedRef.current = onMaterialNodeChanged;
 
@@ -110,18 +133,29 @@ export function useExplorationMap({
     }
   }, []);
 
-  // Hydrate initial tracker status and map pins on mount
+  // Hydrate initial tracker status, map pins, sub-maps, and underground floors on mount
   useEffect(() => {
     let active = true;
 
     async function bootstrap() {
-      const [statusRes, pinsRes, configRes] = await Promise.allSettled([
-        api.getTrackerStatus(),
-        api.getMapPins(),
-        api.getMapConfig(),
-      ]);
+      const [statusRes, pinsRes, configRes, submapsRes, floorsRes] =
+        await Promise.allSettled([
+          api.getTrackerStatus(),
+          api.getMapPins(),
+          api.getMapConfig(),
+          api.getSubmaps(),
+          api.getUndergroundFloors("teyvat"),
+        ]);
 
       if (!active) return;
+
+      if (submapsRes.status === "fulfilled") {
+        setSubmaps(submapsRes.value);
+      }
+
+      if (floorsRes.status === "fulfilled") {
+        setUndergroundFloors(floorsRes.value.floors);
+      }
 
       if (configRes.status === "fulfilled") {
         setMapConfig(configRes.value);
@@ -129,6 +163,23 @@ export function useExplorationMap({
 
       if (statusRes.status === "fulfilled") {
         applyStatusUpdate(statusRes.value);
+        const backendMapKey = statusRes.value.active_map_key;
+        if (
+          statusRes.value.running &&
+          isSubMapKey(backendMapKey) &&
+          backendMapKey !== "teyvat"
+        ) {
+          activeMapKeyRef.current = backendMapKey;
+          setActiveMapKey(backendMapKey);
+          try {
+            const submapConfig = await api.getSubmapConfig(backendMapKey);
+            if (active && activeMapKeyRef.current === backendMapKey) {
+              setMapConfig(submapConfig);
+            }
+          } catch {
+            // Keep fallback config if sub-map config fetch fails
+          }
+        }
       } else {
         setError(
           statusRes.reason instanceof Error
@@ -175,11 +226,111 @@ export function useExplorationMap({
     [applyStatusUpdate]
   );
 
+  const selectSubmap = useCallback(async (mapKey: SubMapKey) => {
+    const seq = ++selectSubmapSeqRef.current;
+    setError(null);
+    const currentStatus = trackerStatusRef.current;
+
+    if (currentStatus?.running) {
+      setTrackerBusy(true);
+      try {
+        const nextStatus = await api.switchTrackerMap(mapKey);
+        if (seq !== selectSubmapSeqRef.current) {
+          return false;
+        }
+        const syncedMapKey = isSubMapKey(nextStatus.active_map_key)
+          ? nextStatus.active_map_key
+          : mapKey;
+        activeMapKeyRef.current = syncedMapKey;
+        setTrackerStatus(nextStatus);
+        setPlayerPosition(null);
+        setActiveMapKey(syncedMapKey);
+        setMapConfig(null);
+        setManualFloorOverride(null);
+        setSelectedFloorId(null);
+        if (syncedMapKey !== "teyvat") {
+          setActiveMaterialOverlay(null);
+        }
+        try {
+          const nextConfig = await api.getSubmapConfig(syncedMapKey);
+          if (seq === selectSubmapSeqRef.current) {
+            setMapConfig(nextConfig);
+          }
+          return true;
+        } catch (err) {
+          if (seq === selectSubmapSeqRef.current) {
+            setMapConfig(null);
+            setError(
+              err instanceof Error
+                ? err.message
+                : `Failed to load map config for ${syncedMapKey}.`
+            );
+          }
+          return false;
+        }
+      } catch (err) {
+        if (seq === selectSubmapSeqRef.current) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : `Failed to switch minimap tracker to ${mapKey}.`
+          );
+          const syncedRunningKey = currentStatus.active_map_key;
+          if (isSubMapKey(syncedRunningKey)) {
+            activeMapKeyRef.current = syncedRunningKey;
+            setActiveMapKey(syncedRunningKey);
+          }
+        }
+        return false;
+      } finally {
+        setTrackerBusy(false);
+      }
+    }
+
+    activeMapKeyRef.current = mapKey;
+    setActiveMapKey(mapKey);
+    setMapConfig(null);
+    setManualFloorOverride(null);
+    setSelectedFloorId(null);
+    setPlayerPosition((prev) => (prev?.region === mapKey ? prev : null));
+    if (mapKey !== "teyvat") {
+      setActiveMaterialOverlay(null);
+    }
+
+    try {
+      const nextConfig = await api.getSubmapConfig(mapKey);
+      if (seq === selectSubmapSeqRef.current) {
+        setMapConfig(nextConfig);
+      }
+    } catch (err) {
+      if (seq === selectSubmapSeqRef.current) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : `Failed to load map config for ${mapKey}.`
+        );
+      }
+    }
+
+    try {
+      const nextStatus = await api.switchTrackerMap(mapKey);
+      if (seq === selectSubmapSeqRef.current) {
+        setTrackerStatus(nextStatus);
+      }
+    } catch {
+      // Ignore non-fatal idle backend region sync errors
+    }
+
+    return true;
+  }, []);
+
   const startTracker = useCallback(async () => {
     setTrackerBusy(true);
     setError(null);
     try {
-      const status = await api.startTracker({ region: "teyvat" });
+      const status = await api.startTracker({
+        region: activeMapKeyRef.current,
+      });
       applyStatusUpdate(status);
       return status;
     } catch (err) {
@@ -272,26 +423,35 @@ export function useExplorationMap({
     setError(null);
   }, []);
 
-  const showMaterialOnMap = useCallback(async (materialKey: string) => {
-    setAutoFollow(false);
-    setMaterialOverlayLoading(true);
-    setError(null);
-    try {
-      const overlay = await api.getMaterialOverlay(materialKey);
-      setActiveMaterialOverlay(overlay);
-      setMaterialOverlayFocusSeq((seq) => seq + 1);
-      return overlay;
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Failed to load material overlay."
-      );
-      return null;
-    } finally {
-      setMaterialOverlayLoading(false);
-    }
-  }, []);
+  const showMaterialOnMap = useCallback(
+    async (materialKey: string) => {
+      if (activeMapKeyRef.current !== "teyvat") {
+        const switched = await selectSubmap("teyvat");
+        if (!switched) {
+          return null;
+        }
+      }
+      setAutoFollow(false);
+      setMaterialOverlayLoading(true);
+      setError(null);
+      try {
+        const overlay = await api.getMaterialOverlay(materialKey);
+        setActiveMaterialOverlay(overlay);
+        setMaterialOverlayFocusSeq((seq) => seq + 1);
+        return overlay;
+      } catch (err) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Failed to load material overlay."
+        );
+        return null;
+      } finally {
+        setMaterialOverlayLoading(false);
+      }
+    },
+    [selectSubmap]
+  );
 
   const refreshMaterialOverlay = useCallback(async (materialKey: string) => {
     try {
@@ -354,17 +514,49 @@ export function useExplorationMap({
     []
   );
 
+  const detectedUnderground =
+    activeMapKey === "teyvat" &&
+    playerPosition?.region === "teyvat" &&
+    Boolean(playerPosition.is_underground);
+
+  const effectiveFloorMode = resolveEffectiveFloorMode(
+    manualFloorOverride,
+    detectedUnderground
+  );
+
+  const activeFloorId =
+    activeMapKey === "teyvat" && playerPosition?.region === "teyvat"
+      ? (playerPosition.active_floor_id ?? null)
+      : null;
+
+  const activeFloorName =
+    activeMapKey === "teyvat" && playerPosition?.region === "teyvat"
+      ? (playerPosition.active_floor_name ?? null)
+      : null;
+
   const filteredPins = useMemo(
     () =>
-      filterMapPins(pins, {
+      filterMapPins(filterPinsForSubmap(pins, activeMapKey), {
         category: categoryFilter,
         hideCollected,
         search: searchQuery,
       }),
-    [pins, categoryFilter, hideCollected, searchQuery]
+    [pins, activeMapKey, categoryFilter, hideCollected, searchQuery]
   );
 
   return {
+    activeMapKey,
+    submaps,
+    selectSubmap,
+    undergroundFloors,
+    manualFloorOverride,
+    setManualFloorOverride,
+    detectedUnderground,
+    effectiveFloorMode,
+    selectedFloorId,
+    setSelectedFloorId,
+    activeFloorId,
+    activeFloorName,
     pins,
     filteredPins,
     pinsLoading,

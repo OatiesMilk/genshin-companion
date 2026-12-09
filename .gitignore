@@ -8,6 +8,8 @@
 *.sqlite
 *.sqlite3
 data/user/
+backend/data/user/map/submaps/
+backend/data/user/map/underground/
 .agent-handoff/
 
 # Python

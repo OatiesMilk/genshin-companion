@@ -29,11 +29,15 @@ import type {
   PlannerRosterResponse,
   PlannerTodayResponse,
   ScannedArtifact,
+  SubMapInfo,
+  SubMapKey,
   TimerCreate,
   TimerPreset,
   TimerResponse,
   TrackerStartRequest,
   TrackerStatusResponse,
+  TrackerSwitchRequest,
+  UndergroundFloorsResponse,
   WeaponBuildCreate,
   WeaponBuildResponse,
   WeaponBuildUpdate,
@@ -310,8 +314,28 @@ export const api = {
     return request<ArtifactConfigInfo>("/api/artifacts/config");
   },
 
-  getMapConfig(): Promise<MapConfigResponse> {
-    return request<MapConfigResponse>("/api/map/config");
+  getMapConfig(mapKey?: SubMapKey): Promise<MapConfigResponse> {
+    const query = mapKey ? `?map_key=${encodeURIComponent(mapKey)}` : "";
+    return request<MapConfigResponse>(`/api/map/config${query}`);
+  },
+
+  getSubmaps(): Promise<SubMapInfo[]> {
+    return request<SubMapInfo[]>("/api/map/submaps");
+  },
+
+  getSubmapConfig(mapKey: SubMapKey): Promise<MapConfigResponse> {
+    return request<MapConfigResponse>(
+      `/api/map/submaps/${encodeURIComponent(mapKey)}/config`
+    );
+  },
+
+  getUndergroundFloors(
+    mapKey?: SubMapKey
+  ): Promise<UndergroundFloorsResponse> {
+    const query = mapKey ? `?map_key=${encodeURIComponent(mapKey)}` : "";
+    return request<UndergroundFloorsResponse>(
+      `/api/map/underground/floors${query}`
+    );
   },
 
   getMapPins(filters?: {
@@ -379,6 +403,14 @@ export const api = {
     });
   },
 
+  switchTrackerMap(mapKey: SubMapKey): Promise<TrackerStatusResponse> {
+    const body: TrackerSwitchRequest = { map_key: mapKey };
+    return request<TrackerStatusResponse>("/api/map/tracker/switch", {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+  },
+
   getMaterialOverlay(materialKey: string): Promise<MaterialOverlayResponse> {
     return request<MaterialOverlayResponse>(
       `/api/map/materials/${encodeURIComponent(materialKey)}`
@@ -433,6 +465,45 @@ export const api = {
   ): Promise<ExplorationNodeToggleResponse> {
     return request<ExplorationNodeToggleResponse>(
       `/api/map/layers/${encodeURIComponent(layerKey)}/nodes/${encodeURIComponent(nodeId)}/uncollect`,
+      { method: "POST" }
+    );
+  },
+
+  getSubmapExplorationLayers(
+    mapKey: SubMapKey
+  ): Promise<ExplorationLayerSummary[]> {
+    return request<ExplorationLayerSummary[]>(
+      `/api/map/submaps/${encodeURIComponent(mapKey)}/layers`
+    );
+  },
+
+  getSubmapExplorationLayer(
+    mapKey: SubMapKey,
+    layerKey: ExplorationLayerKey
+  ): Promise<ExplorationLayerResponse> {
+    return request<ExplorationLayerResponse>(
+      `/api/map/submaps/${encodeURIComponent(mapKey)}/layers/${encodeURIComponent(layerKey)}`
+    );
+  },
+
+  collectSubmapExplorationNode(
+    mapKey: SubMapKey,
+    layerKey: ExplorationLayerKey,
+    nodeId: string
+  ): Promise<ExplorationNodeToggleResponse> {
+    return request<ExplorationNodeToggleResponse>(
+      `/api/map/submaps/${encodeURIComponent(mapKey)}/layers/${encodeURIComponent(layerKey)}/nodes/${encodeURIComponent(nodeId)}/collect`,
+      { method: "POST" }
+    );
+  },
+
+  uncollectSubmapExplorationNode(
+    mapKey: SubMapKey,
+    layerKey: ExplorationLayerKey,
+    nodeId: string
+  ): Promise<ExplorationNodeToggleResponse> {
+    return request<ExplorationNodeToggleResponse>(
+      `/api/map/submaps/${encodeURIComponent(mapKey)}/layers/${encodeURIComponent(layerKey)}/nodes/${encodeURIComponent(nodeId)}/uncollect`,
       { method: "POST" }
     );
   },

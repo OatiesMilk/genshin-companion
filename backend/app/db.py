@@ -131,6 +131,7 @@ CREATE TABLE IF NOT EXISTS exploration_node_states (
     layer_key TEXT NOT NULL,
     node_id TEXT NOT NULL,
     collected_at TEXT NOT NULL,
+    map_key TEXT NOT NULL DEFAULT 'teyvat',
     PRIMARY KEY (layer_key, node_id)
 );
 
@@ -209,6 +210,24 @@ async def _migrate_weapon_builds(conn: aiosqlite.Connection) -> None:
         )
 
 
+async def _migrate_exploration_node_states(conn: aiosqlite.Connection) -> None:
+    """Idempotently add map_key column and index to exploration_node_states tables."""
+    async with conn.execute("PRAGMA table_info(exploration_node_states);") as cursor:
+        rows = await cursor.fetchall()
+    columns = {row[1] for row in rows}
+    if not columns:
+        return
+    if "map_key" not in columns:
+        await conn.execute(
+            "ALTER TABLE exploration_node_states ADD COLUMN map_key "
+            "TEXT NOT NULL DEFAULT 'teyvat';"
+        )
+    await conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_exploration_node_states_map_layer "
+        "ON exploration_node_states (map_key, layer_key);"
+    )
+
+
 class Database:
     """Async SQLite connection manager for M1 persistence."""
 
@@ -231,6 +250,7 @@ class Database:
         await _migrate_respawn_timers(conn)
         await _migrate_material_node_states(conn)
         await _migrate_weapon_builds(conn)
+        await _migrate_exploration_node_states(conn)
         await conn.commit()
         self._conn = conn
         return conn

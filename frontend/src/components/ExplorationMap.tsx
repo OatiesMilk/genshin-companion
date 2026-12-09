@@ -11,6 +11,7 @@ import {
   Eye,
   EyeOff,
   Flower2,
+  Layers,
   LocateFixed,
   MapPin,
   Minus,
@@ -46,6 +47,16 @@ import {
 } from "../lib/mapCoords";
 import { getOverlayRemainingSummary } from "../lib/m4Helpers";
 import { formatDurationDHMS, getRemainingSecondsToIso } from "../lib/resin";
+import {
+  findNearbyUndergroundFloors,
+  findVisibleUndergroundFloors,
+  getSubmapDisplayMeta,
+  isMapConfigForActiveSubmap,
+  shouldShowPlayerOnSubmap,
+  SUBMAP_ORDER,
+  type EffectiveFloorMode,
+  type FloorViewOverride,
+} from "../lib/submapHelpers";
 import { createTeyvatGridLayer } from "../lib/teyvatTiles";
 import type {
   ExplorationLayerKey,
@@ -62,7 +73,10 @@ import type {
   MaterialSpawnNode,
   PinCategory,
   PlayerPosition,
+  SubMapInfo,
+  SubMapKey,
   TrackerStatusResponse,
+  UndergroundFloorOverlay,
 } from "../types/api";
 
 interface ExplorationMapProps {
@@ -70,6 +84,18 @@ interface ExplorationMapProps {
   wsState: WsConnectionState;
   serverDay?: string;
   serverTimezone?: string;
+  activeMapKey?: SubMapKey;
+  submaps?: SubMapInfo[];
+  onSelectSubmap?: (mapKey: SubMapKey) => Promise<boolean> | void;
+  undergroundFloors?: UndergroundFloorOverlay[];
+  manualFloorOverride?: FloorViewOverride;
+  onManualFloorOverrideChange?: (override: FloorViewOverride) => void;
+  detectedUnderground?: boolean;
+  effectiveFloorMode?: EffectiveFloorMode;
+  selectedFloorId?: number | null;
+  onSelectedFloorIdChange?: (floorId: number | null) => void;
+  activeFloorId?: number | null;
+  activeFloorName?: string | null;
   pins: MapPinResponse[];
   filteredPins: MapPinResponse[];
   pinsLoading: boolean;
@@ -184,7 +210,31 @@ const EXPLORATION_LAYER_STYLE: Record<
       { value: "Remarkable Chest", label: "Remarkable" },
     ],
   },
+  collectibles: {
+    color: "#38BDF8",
+    radius: 5.5,
+    shortLabel: "Collectibles",
+    subtypes: [
+      { value: "Key Sigil I", label: "Key Sigil I" },
+      { value: "Key Sigil II", label: "Key Sigil II" },
+      { value: "Key Sigil III", label: "Key Sigil III" },
+      { value: "Key Sigil IV", label: "Key Sigil IV" },
+      { value: "Key Sigil V", label: "Key Sigil V" },
+      { value: "Lumenspar", label: "Lumenspar" },
+    ],
+  },
 };
+
+function createEmptyEnabledSubtypes(): Record<ExplorationLayerKey, string[]> {
+  return {
+    waypoints: [],
+    domains: [],
+    oculi: [],
+    shrines: [],
+    chests: [],
+    collectibles: [],
+  };
+}
 
 const PIN_CATEGORY_STYLES: Record<PinCategory, PinCategoryStyle> = {
   waypoint: {
@@ -343,6 +393,18 @@ export function ExplorationMap({
   wsState,
   serverDay,
   serverTimezone,
+  activeMapKey = "teyvat",
+  submaps = [],
+  onSelectSubmap,
+  undergroundFloors = [],
+  manualFloorOverride = null,
+  onManualFloorOverrideChange,
+  detectedUnderground = false,
+  effectiveFloorMode = "surface",
+  selectedFloorId = null,
+  onSelectedFloorIdChange,
+  activeFloorId = null,
+  activeFloorName = null,
   pins,
   filteredPins,
   pinsLoading,
@@ -375,8 +437,13 @@ export function ExplorationMap({
 }: ExplorationMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
+  const gridLayerRef = useRef<L.GridLayer | null>(null);
   const referenceOverlayRef = useRef<L.ImageOverlay | null>(null);
   const hdTileLayerRef = useRef<L.TileLayer | null>(null);
+  const undergroundLayerRef = useRef<L.LayerGroup | null>(null);
+  const undergroundOverlayCacheRef = useRef<
+    Map<number, { imageUrl: string; overlay: L.ImageOverlay }>
+  >(new Map());
   const pinsLayerRef = useRef<L.LayerGroup | null>(null);
   const materialLayerRef = useRef<L.LayerGroup | null>(null);
   const explorationLayerRef = useRef<L.LayerGroup | null>(null);
@@ -386,6 +453,8 @@ export function ExplorationMap({
   const popupDomRef = useRef<HTMLDivElement | null>(null);
   const prevPlayerVisualKeyRef = useRef<string | null>(null);
   const lastFittedOverlayKeyRef = useRef<string | null>(null);
+  const prevActiveMapKeyRef = useRef<SubMapKey>(activeMapKey);
+  const prevFocusedFloorIdRef = useRef<number | null>(null);
 
   const [selectedPinId, setSelectedPinId] = useState<number | null>(null);
   const [selectedMaterialNodeId, setSelectedMaterialNodeId] = useState<
@@ -405,13 +474,10 @@ export function ExplorationMap({
   >([]);
   const [enabledSubtypes, setEnabledSubtypes] = useState<
     Record<ExplorationLayerKey, string[]>
-  >({
-    waypoints: [],
-    domains: [],
-    oculi: [],
-    shrines: [],
-    chests: [],
-  });
+  >(() => createEmptyEnabledSubtypes());
+  const [viewportWorldBounds, setViewportWorldBounds] = useState<
+    [number, number, number, number] | null
+  >(null);
   const [showMyPins, setShowMyPins] = useState(true);
   const [openDropdown, setOpenDropdown] = useState<
     ExplorationLayerKey | "my_pins" | null
@@ -435,11 +501,15 @@ export function ExplorationMap({
   const addPinModeRef = useRef(addPinMode);
   const autoFollowRef = useRef(autoFollow);
   const playerPositionRef = useRef(playerPosition);
+  const activeMapKeyRef = useRef(activeMapKey);
+  const effectiveFloorModeRef = useRef(effectiveFloorMode);
   const onAutoFollowChangeRef = useRef(onAutoFollowChange);
 
   addPinModeRef.current = addPinMode;
   autoFollowRef.current = autoFollow;
   playerPositionRef.current = playerPosition;
+  activeMapKeyRef.current = activeMapKey;
+  effectiveFloorModeRef.current = effectiveFloorMode;
   onAutoFollowChangeRef.current = onAutoFollowChange;
 
   const selectedPin = useMemo(
@@ -465,13 +535,35 @@ export function ExplorationMap({
     );
   }, [loadedLayers, selectedExplorationRef]);
 
-  // Fetch official Teyvat exploration layer summaries (Waypoints, Domains, Oculi, Shrines, Chests)
+  // Fetch exploration layer summaries whenever activeMapKey changes and reset per-submap layer UI state
   useEffect(() => {
     let active = true;
+    const isSwitch = prevActiveMapKeyRef.current !== activeMapKey;
+    prevActiveMapKeyRef.current = activeMapKey;
+
+    setEnabledSubtypes(createEmptyEnabledSubtypes());
+    setLoadedLayers({});
+    setLoadingLayerKeys({});
+    setOpenDropdown(null);
+    setSelectedExplorationRef(null);
+
+    if (isSwitch) {
+      setAddPinMode(false);
+      setPendingPinDraft(null);
+      setSelectedPinId(null);
+      setSelectedMaterialNodeId(null);
+      prevFocusedFloorIdRef.current = null;
+      mapRef.current?.closePopup();
+      mapRef.current?.setView([0, 0], 2, { animate: false });
+    }
+
+    setLayerSummaries([]);
     void api
-      .getExplorationLayers()
+      .getSubmapExplorationLayers(activeMapKey)
       .then((items) => {
-        if (active) setLayerSummaries(items);
+        if (active && activeMapKeyRef.current === activeMapKey) {
+          setLayerSummaries(items);
+        }
       })
       .catch(() => {
         // Optional local cache; fail silently when unavailable
@@ -479,7 +571,7 @@ export function ExplorationMap({
     return () => {
       active = false;
     };
-  }, []);
+  }, [activeMapKey]);
 
   // Detect overlapping/stacked nodes within 32 world units so players can toggle
   // closely packed specialties (e.g. 2-3 Violetgrass on the same cliff) from one popup.
@@ -522,11 +614,25 @@ export function ExplorationMap({
       attributionControl: false,
     });
 
-    createTeyvatGridLayer().setZIndex(1).addTo(map);
+    const gridLayer = createTeyvatGridLayer().setZIndex(1);
+    gridLayerRef.current = gridLayer;
+    if (activeMapKeyRef.current === "teyvat") {
+      gridLayer.addTo(map);
+    }
+
+    const undergroundLayer = L.layerGroup().addTo(map);
     const explorationCanvas = L.canvas({ padding: 0.5 });
     const explorationLayer = L.layerGroup().addTo(map);
     const pinsLayer = L.layerGroup().addTo(map);
     const materialLayer = L.layerGroup().addTo(map);
+
+    const syncViewportBounds = () => {
+      const bounds = map.getBounds();
+      const sw = latLngToWorld(bounds.getSouth(), bounds.getWest());
+      const ne = latLngToWorld(bounds.getNorth(), bounds.getEast());
+      setViewportWorldBounds([sw.x, sw.y, ne.x, ne.y]);
+    };
+    syncViewportBounds();
 
     const popup = L.popup({
       className: "teyvat-leaflet-popup",
@@ -542,6 +648,9 @@ export function ExplorationMap({
       }
     });
 
+    map.on("moveend", syncViewportBounds);
+    map.on("zoomend", syncViewportBounds);
+
     map.on("popupclose", () => {
       setSelectedPinId(null);
       setSelectedMaterialNodeId(null);
@@ -549,7 +658,7 @@ export function ExplorationMap({
     });
 
     map.on("click", (ev: L.LeafletMouseEvent) => {
-      if (!addPinModeRef.current) return;
+      if (!addPinModeRef.current || activeMapKeyRef.current !== "teyvat") return;
       const world = latLngToWorld(ev.latlng.lat, ev.latlng.lng);
       setPendingPinDraft({
         x: world.x,
@@ -564,20 +673,27 @@ export function ExplorationMap({
 
     const resizeObserver = new ResizeObserver(() => {
       map.invalidateSize({ pan: false });
+      syncViewportBounds();
     });
     resizeObserver.observe(container);
 
     mapRef.current = map;
+    undergroundLayerRef.current = undergroundLayer;
     pinsLayerRef.current = pinsLayer;
     materialLayerRef.current = materialLayer;
     explorationLayerRef.current = explorationLayer;
     explorationCanvasRef.current = explorationCanvas;
     popupRef.current = popup;
 
+    const undergroundOverlayCache = undergroundOverlayCacheRef.current;
+
     return () => {
       resizeObserver.disconnect();
       map.remove();
+      undergroundOverlayCache.clear();
       mapRef.current = null;
+      gridLayerRef.current = null;
+      undergroundLayerRef.current = null;
       pinsLayerRef.current = null;
       materialLayerRef.current = null;
       explorationLayerRef.current = null;
@@ -595,11 +711,13 @@ export function ExplorationMap({
     map.invalidateSize({ pan: false });
     const timer = window.setTimeout(() => {
       map.invalidateSize({ pan: false });
-      if (autoFollowRef.current && playerPositionRef.current) {
-        const latLng = worldToLatLng(
-          playerPositionRef.current.x,
-          playerPositionRef.current.y
-        );
+      const pos = playerPositionRef.current;
+      if (
+        autoFollowRef.current &&
+        shouldShowPlayerOnSubmap(pos, activeMapKeyRef.current) &&
+        pos
+      ) {
+        const latLng = worldToLatLng(pos.x, pos.y);
         map.panTo(latLng, { animate: false });
       }
     }, 320);
@@ -655,7 +773,7 @@ export function ExplorationMap({
     };
   }, [openDropdown]);
 
-  // Render personal/custom pins onto pinsLayerRef (when My Pins is enabled)
+  // Render personal/custom pins onto pinsLayerRef (Teyvat-only when My Pins is enabled)
   useEffect(() => {
     const map = mapRef.current;
     const layer = pinsLayerRef.current;
@@ -663,7 +781,7 @@ export function ExplorationMap({
     if (!map || !layer || !popup) return;
 
     layer.clearLayers();
-    if (!showMyPins) return;
+    if (activeMapKey !== "teyvat" || !showMyPins) return;
 
     for (const pin of filteredPins) {
       const marker = L.marker(worldToLatLng(pin.x, pin.y), {
@@ -687,7 +805,7 @@ export function ExplorationMap({
 
       marker.addTo(layer);
     }
-  }, [filteredPins, showMyPins]);
+  }, [activeMapKey, filteredPins, showMyPins]);
 
   // Render dedicated Material Overlay nodes onto materialLayerRef
   useEffect(() => {
@@ -698,7 +816,7 @@ export function ExplorationMap({
 
     layer.clearLayers();
 
-    if (!activeMaterialOverlay) {
+    if (activeMapKey !== "teyvat" || !activeMaterialOverlay) {
       lastFittedOverlayKeyRef.current = null;
       return;
     }
@@ -757,7 +875,7 @@ export function ExplorationMap({
         });
       }
     }
-  }, [activeMaterialOverlay, materialOverlayFocusSeq]);
+  }, [activeMapKey, activeMaterialOverlay, materialOverlayFocusSeq]);
 
   // Render enabled Official Teyvat Exploration Layers via 60fps Leaflet Canvas renderer
   useEffect(() => {
@@ -833,7 +951,7 @@ export function ExplorationMap({
     );
   }, [selectedPin?.id, selectedPin?.route_order]);
 
-  // Mount shared backend reference Teyvat map overlay + native 36K HD tile layer (z=4..7)
+  // Mount shared backend reference map overlay + HD tile layer for activeMapKey
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -847,30 +965,41 @@ export function ExplorationMap({
       referenceOverlayRef.current = null;
     }
 
-    const maxZoom = mapConfig?.max_zoom ?? 5;
+    const matchedConfig = isMapConfigForActiveSubmap(mapConfig, activeMapKey)
+      ? mapConfig
+      : null;
+    const maxZoom = matchedConfig?.max_zoom ?? 5;
+    const defaultMeta = getSubmapDisplayMeta(activeMapKey);
+    const maxNativeZoom =
+      matchedConfig?.max_native_zoom ?? defaultMeta.defaultMaxNativeZoom;
+    const isUndergroundView =
+      activeMapKey === "teyvat" && effectiveFloorModeRef.current === "underground";
+    const surfaceOpacity = isUndergroundView ? 0.28 : 0.96;
+    const tileOpacity = isUndergroundView ? 0.28 : 1;
     map.setMaxZoom(maxZoom);
 
-    if (mapConfig?.has_reference_map && mapConfig.reference_url) {
-      const overlay = L.imageOverlay(mapConfig.reference_url, MAP_BOUNDS, {
+    if (matchedConfig?.has_reference_map && matchedConfig.reference_url) {
+      const overlay = L.imageOverlay(matchedConfig.reference_url, MAP_BOUNDS, {
         interactive: false,
-        opacity: 0.96,
+        opacity: surfaceOpacity,
         pane: "tilePane",
         zIndex: 2,
       }).addTo(map);
       referenceOverlayRef.current = overlay;
     }
 
-    if (mapConfig?.tiles_url) {
-      const cacheBustedUrl = mapConfig.tiles_url.includes("?")
-        ? `${mapConfig.tiles_url}&v=p0_2`
-        : `${mapConfig.tiles_url}?v=p0_2`;
+    if (matchedConfig?.tiles_url) {
+      const cacheBustedUrl = matchedConfig.tiles_url.includes("?")
+        ? `${matchedConfig.tiles_url}&v=p0_2`
+        : `${matchedConfig.tiles_url}?v=p0_2`;
       const hdLayer = L.tileLayer(cacheBustedUrl, {
         minZoom: 3,
         maxZoom,
-        maxNativeZoom: 6,
+        maxNativeZoom,
         bounds: MAP_BOUNDS,
         noWrap: true,
         tileSize: 256,
+        opacity: tileOpacity,
         zIndex: 10,
       }).addTo(map);
       hdTileLayerRef.current = hdLayer;
@@ -886,17 +1015,160 @@ export function ExplorationMap({
         referenceOverlayRef.current = null;
       }
     };
-  }, [mapConfig?.has_reference_map, mapConfig?.reference_url, mapConfig?.tiles_url, mapConfig?.max_zoom]);
+  }, [
+    activeMapKey,
+    mapConfig?.map_key,
+    mapConfig?.has_reference_map,
+    mapConfig?.reference_url,
+    mapConfig?.tiles_url,
+    mapConfig?.max_zoom,
+    mapConfig?.max_native_zoom,
+  ]);
 
-  // Update live rotating player arrow marker & auto-follow pan
+  // Toggle TeyvatGridLayer visibility on sub-maps & dim surface layers in Teyvat underground mode
+  useEffect(() => {
+    const map = mapRef.current;
+    const gridLayer = gridLayerRef.current;
+    const isUndergroundView =
+      activeMapKey === "teyvat" && effectiveFloorMode === "underground";
+    const surfaceOpacity = isUndergroundView ? 0.28 : 0.96;
+    const tileAndGridOpacity = isUndergroundView ? 0.28 : 1;
+
+    referenceOverlayRef.current?.setOpacity(surfaceOpacity);
+    hdTileLayerRef.current?.setOpacity(tileAndGridOpacity);
+
+    if (map && gridLayer) {
+      if (activeMapKey === "teyvat") {
+        if (!map.hasLayer(gridLayer)) {
+          gridLayer.addTo(map);
+        }
+        gridLayer.setOpacity(tileAndGridOpacity);
+      } else if (map.hasLayer(gridLayer)) {
+        map.removeLayer(gridLayer);
+      }
+    }
+  }, [activeMapKey, effectiveFloorMode]);
+
+  const visibleUndergroundFloors = useMemo(() => {
+    if (activeMapKey !== "teyvat" || effectiveFloorMode !== "underground") {
+      return [];
+    }
+    return findVisibleUndergroundFloors(
+      undergroundFloors,
+      viewportWorldBounds,
+      activeFloorId,
+      selectedFloorId,
+      25
+    );
+  }, [
+    activeMapKey,
+    effectiveFloorMode,
+    undergroundFloors,
+    viewportWorldBounds,
+    activeFloorId,
+    selectedFloorId,
+  ]);
+
+  const nearbyCachedFloors = useMemo(() => {
+    if (activeMapKey !== "teyvat") return [];
+    return findNearbyUndergroundFloors(undergroundFloors, viewportWorldBounds, 30);
+  }, [activeMapKey, undergroundFloors, viewportWorldBounds]);
+
+  const activeFloorObj = useMemo(() => {
+    if (activeMapKey !== "teyvat" || activeFloorId === null) return null;
+    return undergroundFloors.find((f) => f.floor_id === activeFloorId) ?? null;
+  }, [activeMapKey, undergroundFloors, activeFloorId]);
+
+  const cachedFloorOptions = useMemo(() => {
+    if (!activeFloorObj || !activeFloorObj.has_local_image) {
+      return nearbyCachedFloors;
+    }
+    if (nearbyCachedFloors.some((f) => f.floor_id === activeFloorObj.floor_id)) {
+      return nearbyCachedFloors;
+    }
+    return [activeFloorObj, ...nearbyCachedFloors];
+  }, [nearbyCachedFloors, activeFloorObj]);
+
+  // Mount & reconcile cached underground L.imageOverlays (capped at <= 25)
+  useEffect(() => {
+    const undergroundLayer = undergroundLayerRef.current;
+    if (!undergroundLayer) return;
+
+    const cache = undergroundOverlayCacheRef.current;
+    const desiredIds = new Set(visibleUndergroundFloors.map((f) => f.floor_id));
+
+    for (const [floorId, entry] of cache.entries()) {
+      const floor = visibleUndergroundFloors.find((f) => f.floor_id === floorId);
+      if (!desiredIds.has(floorId) || !floor || floor.image_url !== entry.imageUrl) {
+        undergroundLayer.removeLayer(entry.overlay);
+        cache.delete(floorId);
+      }
+    }
+
+    for (const floor of visibleUndergroundFloors) {
+      if (cache.has(floor.floor_id)) continue;
+      const overlay = L.imageOverlay(floor.image_url, floor.lat_lng_bounds, {
+        interactive: false,
+        opacity: 0.96,
+        pane: "tilePane",
+        zIndex: 20,
+      });
+      overlay.addTo(undergroundLayer);
+      cache.set(floor.floor_id, { imageUrl: floor.image_url, overlay });
+    }
+  }, [visibleUndergroundFloors]);
+
+  // Smoothly pan to detected activeFloorId when underground mode is active and autoFollow is off
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (activeMapKey !== "teyvat" || effectiveFloorMode !== "underground") {
+      prevFocusedFloorIdRef.current = null;
+      return;
+    }
+    const targetFloorId = selectedFloorId ?? activeFloorId;
+    if (targetFloorId === null) {
+      prevFocusedFloorIdRef.current = null;
+      return;
+    }
+    if (targetFloorId === prevFocusedFloorIdRef.current) return;
+    prevFocusedFloorIdRef.current = targetFloorId;
+
+    if (autoFollowRef.current && selectedFloorId === null) return;
+    const floor = undergroundFloors.find((f) => f.floor_id === targetFloorId);
+    if (floor) {
+      map.fitBounds(floor.lat_lng_bounds, {
+        padding: [48, 48],
+        maxZoom: 5,
+        animate: true,
+      });
+    }
+  }, [
+    activeMapKey,
+    effectiveFloorMode,
+    activeFloorId,
+    selectedFloorId,
+    undergroundFloors,
+  ]);
+
+  const visiblePlayerPosition = shouldShowPlayerOnSubmap(
+    playerPosition,
+    activeMapKey
+  )
+    ? playerPosition
+    : null;
+
+  // Update live rotating player arrow marker & auto-follow pan (gated on region === activeMapKey)
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
 
     const running = Boolean(trackerStatus?.running);
-    const isStale = running && Boolean(trackerStatus?.fix_lost || playerPosition?.stale);
+    const isStale =
+      running &&
+      Boolean(trackerStatus?.fix_lost || visiblePlayerPosition?.stale);
     const visualKey = `${running}:${isStale}`;
-    if (!playerPosition) {
+    if (!visiblePlayerPosition) {
       if (playerMarkerRef.current) {
         playerMarkerRef.current.remove();
         playerMarkerRef.current = null;
@@ -904,8 +1176,11 @@ export function ExplorationMap({
       return;
     }
 
-    const latLng = worldToLatLng(playerPosition.x, playerPosition.y);
-    const safeAngle = normalizeAngle(playerPosition.angle);
+    const latLng = worldToLatLng(
+      visiblePlayerPosition.x,
+      visiblePlayerPosition.y
+    );
+    const safeAngle = normalizeAngle(visiblePlayerPosition.angle);
 
     if (!playerMarkerRef.current) {
       const marker = L.marker(latLng, {
@@ -944,13 +1219,21 @@ export function ExplorationMap({
     if (autoFollow && !isStale) {
       map.panTo(latLng, { animate: true, duration: 0.1, noMoveStart: true });
     }
-  }, [playerPosition, autoFollow, trackerStatus?.running, trackerStatus?.fix_lost]);
+  }, [
+    visiblePlayerPosition,
+    autoFollow,
+    trackerStatus?.running,
+    trackerStatus?.fix_lost,
+  ]);
 
   const handleToggleAutoFollow = () => {
     const next = !autoFollow;
     onAutoFollowChange(next);
-    if (next && mapRef.current && playerPosition) {
-      const latLng = worldToLatLng(playerPosition.x, playerPosition.y);
+    if (next && mapRef.current && visiblePlayerPosition) {
+      const latLng = worldToLatLng(
+        visiblePlayerPosition.x,
+        visiblePlayerPosition.y
+      );
       mapRef.current.setView(
         latLng,
         Math.max(mapRef.current.getZoom(), 2),
@@ -962,15 +1245,26 @@ export function ExplorationMap({
   const handleCenterOnPlayerOrOrigin = () => {
     const map = mapRef.current;
     if (!map) return;
-    if (playerPosition) {
+    if (visiblePlayerPosition) {
       map.setView(
-        worldToLatLng(playerPosition.x, playerPosition.y),
+        worldToLatLng(visiblePlayerPosition.x, visiblePlayerPosition.y),
         Math.max(map.getZoom(), 2),
         { animate: true }
       );
     } else {
       map.setView([0, 0], 2, { animate: true });
     }
+  };
+
+  const handleFocusUndergroundFloor = (floor: UndergroundFloorOverlay) => {
+    if (autoFollow) {
+      onAutoFollowChange(false);
+    }
+    mapRef.current?.fitBounds(floor.lat_lng_bounds, {
+      padding: [48, 48],
+      maxZoom: 5,
+      animate: true,
+    });
   };
 
   const handleSubmitPendingPin = async (event: FormEvent) => {
@@ -1083,15 +1377,21 @@ export function ExplorationMap({
   const ensureExplorationLayerLoaded = async (
     layerKey: ExplorationLayerKey
   ) => {
+    const requestMapKey = activeMapKeyRef.current;
     if (loadedLayers[layerKey] || loadingLayerKeys[layerKey]) return;
     setLoadingLayerKeys((prev) => ({ ...prev, [layerKey]: true }));
     try {
-      const res = await api.getExplorationLayer(layerKey);
+      const res = await api.getSubmapExplorationLayer(requestMapKey, layerKey);
+      if (activeMapKeyRef.current !== requestMapKey) return;
       setLoadedLayers((prev) => ({ ...prev, [layerKey]: res }));
     } catch {
-      setEnabledSubtypes((prev) => ({ ...prev, [layerKey]: [] }));
+      if (activeMapKeyRef.current === requestMapKey) {
+        setEnabledSubtypes((prev) => ({ ...prev, [layerKey]: [] }));
+      }
     } finally {
-      setLoadingLayerKeys((prev) => ({ ...prev, [layerKey]: false }));
+      if (activeMapKeyRef.current === requestMapKey) {
+        setLoadingLayerKeys((prev) => ({ ...prev, [layerKey]: false }));
+      }
     }
   };
 
@@ -1118,9 +1418,17 @@ export function ExplorationMap({
     layerKey: ExplorationLayerKey,
     enableAll: boolean
   ) => {
-    const next = enableAll
-      ? EXPLORATION_LAYER_STYLE[layerKey].subtypes.map((s) => s.value)
+    const loaded = loadedLayers[layerKey];
+    const dynamicSubtypes = loaded
+      ? Array.from(new Set(loaded.nodes.map((n) => n.subtype)))
       : [];
+    const styleSubtypes = EXPLORATION_LAYER_STYLE[layerKey].subtypes.map(
+      (s) => s.value
+    );
+    const allSubtypes = Array.from(
+      new Set([...styleSubtypes, ...dynamicSubtypes])
+    );
+    const next = enableAll ? allSubtypes : [];
     setEnabledSubtypes((prev) => ({ ...prev, [layerKey]: next }));
     if (!enableAll && selectedExplorationRef?.layerKey === layerKey) {
       mapRef.current?.closePopup();
@@ -1134,11 +1442,22 @@ export function ExplorationMap({
   const handleToggleExplorationNodeCollected = async (
     node: ExplorationLayerNode
   ) => {
+    const requestMapKey = activeMapKeyRef.current;
     setExplorationNodeBusyId(node.node_id);
     try {
       const res = node.collected
-        ? await api.uncollectExplorationNode(node.layer_key, node.node_id)
-        : await api.collectExplorationNode(node.layer_key, node.node_id);
+        ? await api.uncollectSubmapExplorationNode(
+            requestMapKey,
+            node.layer_key,
+            node.node_id
+          )
+        : await api.collectSubmapExplorationNode(
+            requestMapKey,
+            node.layer_key,
+            node.node_id
+          );
+
+      if (activeMapKeyRef.current !== requestMapKey) return;
 
       setLoadedLayers((prev) => {
         const existing = prev[node.layer_key];
@@ -1166,21 +1485,24 @@ export function ExplorationMap({
     }
   };
 
+  const activeMeta = getSubmapDisplayMeta(activeMapKey);
   const isRunning = Boolean(trackerStatus?.running);
   const isFixLost =
-    isRunning && Boolean(trackerStatus?.fix_lost || playerPosition?.stale);
+    isRunning &&
+    Boolean(trackerStatus?.fix_lost || visiblePlayerPosition?.stale);
   const confidencePct =
-    playerPosition !== null
-      ? Math.round(playerPosition.confidence * 100)
+    visiblePlayerPosition !== null
+      ? Math.round(visiblePlayerPosition.confidence * 100)
       : null;
   const confidenceThreshold = trackerStatus?.confidence_threshold ?? 0.55;
   const confidenceToneClass = !isRunning
     ? "bg-[#111827]/90 border-[#1E293B] text-slate-400"
     : isFixLost
       ? "bg-rose-500/15 border-rose-500/40 text-rose-300"
-      : playerPosition && playerPosition.confidence >= 0.75
+      : visiblePlayerPosition && visiblePlayerPosition.confidence >= 0.75
         ? "bg-emerald-500/15 border-emerald-500/35 text-emerald-300"
-        : playerPosition && playerPosition.confidence >= confidenceThreshold
+        : visiblePlayerPosition &&
+            visiblePlayerPosition.confidence >= confidenceThreshold
           ? "bg-amber-500/15 border-amber-500/35 text-amber-300"
           : "bg-[#111827]/90 border-[#1E293B] text-slate-300";
 
@@ -1203,7 +1525,9 @@ export function ExplorationMap({
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#111827]/92 border border-[#1E293B] shadow-xl backdrop-blur-md">
               <Compass className="w-4 h-4 text-[#D4AF37]" />
               <span className="text-xs font-semibold tracking-wider uppercase text-[#F0C75E]">
-                Teyvat Exploration Map
+                {activeMapKey === "teyvat"
+                  ? "Teyvat Exploration Map"
+                  : activeMeta.name}
               </span>
               {trackerStatus?.mode === "mock" && (
                 <span className="rounded bg-[#D4AF37]/15 border border-[#D4AF37]/35 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-[#F0C75E]">
@@ -1212,18 +1536,51 @@ export function ExplorationMap({
               )}
             </div>
 
+            {/* Sub-Map Switcher Segmented Control */}
+            <div
+              role="group"
+              aria-label="Sub-Map Switcher"
+              className="flex flex-wrap items-center gap-0.5 rounded-xl bg-[#111827]/92 border border-[#1E293B] p-1 shadow-xl backdrop-blur-md"
+            >
+              {SUBMAP_ORDER.map((key) => {
+                const meta = getSubmapDisplayMeta(key);
+                const info = submaps.find((s) => s.map_key === key);
+                const active = activeMapKey === key;
+                const label = info?.short_label ?? meta.shortLabel;
+                const fullName = info?.name ?? meta.name;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    disabled={trackerBusy}
+                    aria-pressed={active}
+                    aria-label={fullName}
+                    title={fullName}
+                    onClick={() => void onSelectSubmap?.(key)}
+                    className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors disabled:opacity-50 ${
+                      active
+                        ? "bg-[#D4AF37]/20 border border-[#D4AF37]/50 text-[#F0C75E]"
+                        : "border border-transparent text-slate-400 hover:text-slate-200 hover:bg-[#161F30]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#111827]/90 border border-[#1E293B] text-xs text-slate-300 tabular-nums shadow-lg backdrop-blur-md">
               <MapPin className="w-3.5 h-3.5 text-[#4CC2F1]" />
               <span>
-                {playerPosition
-                  ? `${playerPosition.x.toFixed(1)}, ${playerPosition.y.toFixed(1)}`
+                {visiblePlayerPosition
+                  ? `${visiblePlayerPosition.x.toFixed(1)}, ${visiblePlayerPosition.y.toFixed(1)}`
                   : "0.0, 0.0"}
               </span>
               <span className="text-slate-600">|</span>
               <span className="inline-flex items-center gap-1 text-[#F0C75E]">
                 <Navigation className="w-3 h-3" />
-                {playerPosition
-                  ? `${normalizeAngle(playerPosition.angle).toFixed(0)}°`
+                {visiblePlayerPosition
+                  ? `${normalizeAngle(visiblePlayerPosition.angle).toFixed(0)}°`
                   : "0°"}
               </span>
               {serverDay && (
@@ -1327,23 +1684,25 @@ export function ExplorationMap({
               <span>Auto-Follow</span>
             </button>
 
-            {/* Add Custom Pin Mode */}
-            <button
-              type="button"
-              onClick={() => {
-                setAddPinMode((prev) => !prev);
-                setPendingPinDraft(null);
-              }}
-              aria-pressed={addPinMode}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold shadow-lg backdrop-blur-md transition-colors ${
-                addPinMode
-                  ? "bg-[#D4AF37]/20 border-[#F0C75E]/60 text-[#F0C75E]"
-                  : "bg-[#111827]/90 border-[#1E293B] text-slate-200 hover:border-[#D4AF37]/40 hover:text-[#F0C75E]"
-              }`}
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>{addPinMode ? "Cancel Pin" : "Add Pin"}</span>
-            </button>
+            {/* Add Custom Pin Mode (Teyvat-only) */}
+            {activeMapKey === "teyvat" && (
+              <button
+                type="button"
+                onClick={() => {
+                  setAddPinMode((prev) => !prev);
+                  setPendingPinDraft(null);
+                }}
+                aria-pressed={addPinMode}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold shadow-lg backdrop-blur-md transition-colors ${
+                  addPinMode
+                    ? "bg-[#D4AF37]/20 border-[#F0C75E]/60 text-[#F0C75E]"
+                    : "bg-[#111827]/90 border-[#1E293B] text-slate-200 hover:border-[#D4AF37]/40 hover:text-[#F0C75E]"
+                }`}
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>{addPinMode ? "Cancel Pin" : "Add Pin"}</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -1363,6 +1722,26 @@ export function ExplorationMap({
               const isOpen = openDropdown === summary.layer_key;
               const loading = Boolean(loadingLayerKeys[summary.layer_key]);
               const loaded = loadedLayers[summary.layer_key];
+              const visibleSubtypes =
+                activeMapKey !== "teyvat" && loaded
+                  ? (() => {
+                      const present = style.subtypes.filter((sub) =>
+                        loaded.nodes.some((n) => n.subtype === sub.value)
+                      );
+                      const knownValues = new Set(
+                        style.subtypes.map((s) => s.value)
+                      );
+                      const extras = Array.from(
+                        new Set(
+                          loaded.nodes
+                            .map((n) => n.subtype)
+                            .filter((v) => !knownValues.has(v))
+                        )
+                      ).map((v) => ({ value: v, label: v }));
+                      const combined = [...present, ...extras];
+                      return combined.length > 0 ? combined : style.subtypes;
+                    })()
+                  : style.subtypes;
 
               return (
                 <div key={summary.layer_key} className="relative">
@@ -1450,7 +1829,7 @@ export function ExplorationMap({
                       </div>
 
                       <div className="max-h-60 overflow-y-auto space-y-0.5">
-                        {style.subtypes.map((sub) => {
+                        {visibleSubtypes.map((sub) => {
                           const checked = selected.includes(sub.value);
                           const subCount = loaded
                             ? loaded.nodes.filter(
@@ -1500,91 +1879,200 @@ export function ExplorationMap({
               );
             })}
 
-            {layerSummaries.some((s) => s.total_count > 0) && (
-              <span className="mx-0.5 h-4 w-px bg-[#1E293B]" />
-            )}
+            {activeMapKey === "teyvat" &&
+              layerSummaries.some((s) => s.total_count > 0) && (
+                <span className="mx-0.5 h-4 w-px bg-[#1E293B]" />
+              )}
 
-            {/* Personal / Custom Pins Dropdown */}
-            <div className="relative">
+            {/* Personal / Custom Pins Dropdown (Teyvat-only) */}
+            {activeMapKey === "teyvat" && (
+              <div className="relative">
+                <button
+                  type="button"
+                  aria-pressed={showMyPins}
+                  aria-expanded={openDropdown === "my_pins"}
+                  onClick={() =>
+                    setOpenDropdown(openDropdown === "my_pins" ? null : "my_pins")
+                  }
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium transition-colors ${
+                    showMyPins
+                      ? "bg-[#161F30] text-[#F0C75E] border border-[#D4AF37]/40"
+                      : "text-slate-400 hover:text-slate-200 border border-transparent"
+                  }`}
+                >
+                  <span className="h-2 w-2 rounded-full bg-[#F0C75E]" />
+                  <span>
+                    My Pins
+                    {showMyPins && categoryFilter !== "all"
+                      ? `: ${PIN_CATEGORY_STYLES[categoryFilter].shortLabel}`
+                      : ""}
+                  </span>
+                  <ChevronDown
+                    className={`w-3 h-3 text-slate-500 transition-transform ${
+                      openDropdown === "my_pins" ? "rotate-180 text-[#F0C75E]" : ""
+                    }`}
+                  />
+                </button>
+
+                {openDropdown === "my_pins" && (
+                  <div className="absolute left-0 top-full mt-1.5 z-50 w-48 rounded-xl bg-[#0F172A]/95 border border-[#2D3B55] p-2 shadow-2xl backdrop-blur-md space-y-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowMyPins((prev) => !prev)}
+                      className={`flex w-full items-center justify-between rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition-colors ${
+                        showMyPins
+                          ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300"
+                          : "bg-[#0B101B] border-[#1E293B] text-slate-400"
+                      }`}
+                    >
+                      <span>Show My Pins</span>
+                      <span>{showMyPins ? "ON" : "OFF"}</span>
+                    </button>
+
+                    {showMyPins && (
+                      <div className="pt-1 border-t border-[#1E293B] space-y-0.5">
+                        {CATEGORY_FILTER_ORDER.map((category) => {
+                          const active = categoryFilter === category;
+                          const label =
+                            category === "all"
+                              ? "All Categories"
+                              : PIN_CATEGORY_STYLES[category].label;
+                          const dotColor =
+                            category === "all"
+                              ? "#F0C75E"
+                              : PIN_CATEGORY_STYLES[category].color;
+                          return (
+                            <button
+                              key={category}
+                              type="button"
+                              onClick={() => onCategoryFilterChange(category)}
+                              className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-[11px] transition-colors ${
+                                active
+                                  ? "bg-[#D4AF37]/15 text-[#F0C75E] font-semibold"
+                                  : "text-slate-300 hover:bg-[#161F30]"
+                              }`}
+                            >
+                              <span
+                                className="h-1.5 w-1.5 rounded-full"
+                                style={{ backgroundColor: dotColor }}
+                              />
+                              <span>{label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Surface / Underground Floor Switcher (Teyvat-only) */}
+          {activeMapKey === "teyvat" && (
+            <div
+              role="group"
+              aria-label="Floor View Switcher"
+              className="flex flex-wrap items-center gap-1 rounded-xl bg-[#111827]/90 border border-[#1E293B] p-1 shadow-lg backdrop-blur-md"
+            >
               <button
                 type="button"
-                aria-pressed={showMyPins}
-                aria-expanded={openDropdown === "my_pins"}
-                onClick={() =>
-                  setOpenDropdown(openDropdown === "my_pins" ? null : "my_pins")
-                }
-                className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium transition-colors ${
-                  showMyPins
-                    ? "bg-[#161F30] text-[#F0C75E] border border-[#D4AF37]/40"
+                aria-pressed={effectiveFloorMode === "surface"}
+                onClick={() => onManualFloorOverrideChange?.("surface")}
+                className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors ${
+                  effectiveFloorMode === "surface"
+                    ? "bg-[#161F30] text-[#F0C75E] border border-[#D4AF37]/45"
                     : "text-slate-400 hover:text-slate-200 border border-transparent"
                 }`}
               >
-                <span className="h-2 w-2 rounded-full bg-[#F0C75E]" />
-                <span>
-                  My Pins
-                  {showMyPins && categoryFilter !== "all"
-                    ? `: ${PIN_CATEGORY_STYLES[categoryFilter].shortLabel}`
-                    : ""}
-                </span>
-                <ChevronDown
-                  className={`w-3 h-3 text-slate-500 transition-transform ${
-                    openDropdown === "my_pins" ? "rotate-180 text-[#F0C75E]" : ""
-                  }`}
-                />
+                Surface
+              </button>
+              <button
+                type="button"
+                aria-pressed={effectiveFloorMode === "underground"}
+                onClick={() => onManualFloorOverrideChange?.("underground")}
+                className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors ${
+                  effectiveFloorMode === "underground"
+                    ? "bg-[#4CC2F1]/15 text-[#4CC2F1] border border-[#4CC2F1]/45"
+                    : "text-slate-400 hover:text-slate-200 border border-transparent"
+                }`}
+              >
+                <Layers className="w-3 h-3" />
+                <span>Underground</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={manualFloorOverride === null}
+                title={
+                  manualFloorOverride === null
+                    ? `Auto floor detection active (${detectedUnderground ? "Underground" : "Surface"})`
+                    : "Reset to automatic surface/underground detection"
+                }
+                onClick={() => {
+                  onManualFloorOverrideChange?.(null);
+                  onSelectedFloorIdChange?.(null);
+                }}
+                className={`rounded-lg px-1.5 py-1 text-[10px] font-bold uppercase tracking-wider transition-colors ${
+                  manualFloorOverride === null
+                    ? "bg-emerald-500/15 border border-emerald-500/40 text-emerald-300"
+                    : "border border-transparent text-slate-400 hover:text-slate-200 hover:bg-[#161F30]"
+                }`}
+              >
+                Auto
               </button>
 
-              {openDropdown === "my_pins" && (
-                <div className="absolute left-0 top-full mt-1.5 z-50 w-48 rounded-xl bg-[#0F172A]/95 border border-[#2D3B55] p-2 shadow-2xl backdrop-blur-md space-y-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setShowMyPins((prev) => !prev)}
-                    className={`flex w-full items-center justify-between rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition-colors ${
-                      showMyPins
-                        ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300"
-                        : "bg-[#0B101B] border-[#1E293B] text-slate-400"
-                    }`}
-                  >
-                    <span>Show My Pins</span>
-                    <span>{showMyPins ? "ON" : "OFF"}</span>
-                  </button>
-
-                  {showMyPins && (
-                    <div className="pt-1 border-t border-[#1E293B] space-y-0.5">
-                      {CATEGORY_FILTER_ORDER.map((category) => {
-                        const active = categoryFilter === category;
-                        const label =
-                          category === "all"
-                            ? "All Categories"
-                            : PIN_CATEGORY_STYLES[category].label;
-                        const dotColor =
-                          category === "all"
-                            ? "#F0C75E"
-                            : PIN_CATEGORY_STYLES[category].color;
-                        return (
-                          <button
-                            key={category}
-                            type="button"
-                            onClick={() => onCategoryFilterChange(category)}
-                            className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-[11px] transition-colors ${
-                              active
-                                ? "bg-[#D4AF37]/15 text-[#F0C75E] font-semibold"
-                                : "text-slate-300 hover:bg-[#161F30]"
-                            }`}
-                          >
-                            <span
-                              className="h-1.5 w-1.5 rounded-full"
-                              style={{ backgroundColor: dotColor }}
-                            />
-                            <span>{label}</span>
-                          </button>
+              {effectiveFloorMode === "underground" &&
+                cachedFloorOptions.length > 0 && (
+                  <select
+                    aria-label="Underground floor overlay"
+                    value={selectedFloorId !== null ? String(selectedFloorId) : ""}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      if (!raw) {
+                        onSelectedFloorIdChange?.(null);
+                        return;
+                      }
+                      const floorId = Number.parseInt(raw, 10);
+                      if (Number.isFinite(floorId)) {
+                        onSelectedFloorIdChange?.(floorId);
+                        const targetFloor = undergroundFloors.find(
+                          (f) => f.floor_id === floorId
                         );
-                      })}
-                    </div>
-                  )}
-                </div>
+                        if (targetFloor) {
+                          handleFocusUndergroundFloor(targetFloor);
+                        }
+                      }
+                    }}
+                    className="max-w-[180px] rounded-lg bg-[#0B101B] border border-[#2D3B55] focus:border-[#4CC2F1]/60 px-2 py-1 text-[11px] text-slate-200 outline-none"
+                  >
+                    <option value="">
+                      {activeFloorName
+                        ? `Tracked: ${activeFloorName}`
+                        : `Nearby Caves (${nearbyCachedFloors.length})`}
+                    </option>
+                    {cachedFloorOptions.map((floor) => (
+                      <option key={floor.floor_id} value={String(floor.floor_id)}>
+                        {floor.short_name
+                          ? `${floor.name} (${floor.short_name})`
+                          : floor.name}
+                        {floor.region ? ` · ${floor.region}` : ""}
+                      </option>
+                    ))}
+                  </select>
+                )}
+
+              {effectiveFloorMode === "underground" && activeFloorObj && (
+                <button
+                  type="button"
+                  onClick={() => handleFocusUndergroundFloor(activeFloorObj)}
+                  title={`Center on ${activeFloorObj.name}`}
+                  className="rounded-lg bg-[#4CC2F1]/15 hover:bg-[#4CC2F1]/25 border border-[#4CC2F1]/40 px-2 py-1 text-[10px] font-semibold text-[#4CC2F1] truncate max-w-[160px]"
+                >
+                  {activeFloorObj.short_name || activeFloorObj.name}
+                </button>
               )}
             </div>
-          </div>
+          )}
 
           <button
             type="button"
@@ -1848,9 +2336,11 @@ export function ExplorationMap({
       <div className="pointer-events-none absolute bottom-4 left-4 right-4 z-20 flex items-center justify-between gap-3">
         <div className="pointer-events-auto flex items-center gap-2 rounded-xl bg-[#111827]/90 border border-[#1E293B] px-3 py-1.5 text-[11px] text-slate-400 shadow-lg backdrop-blur-md">
           <span className="tabular-nums text-slate-300">
-            {pinsLoading
-              ? "Loading pins..."
-              : `Pins: ${filteredPins.length} / ${pins.length}`}
+            {activeMapKey === "teyvat"
+              ? pinsLoading
+                ? "Loading pins..."
+                : `Pins: ${filteredPins.length} / ${pins.length}`
+              : `${activeMeta.shortLabel} Sub-Map`}
           </span>
           <span className="text-slate-600">·</span>
           <span className="inline-flex items-center gap-1">

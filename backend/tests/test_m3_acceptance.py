@@ -254,6 +254,9 @@ def test_m3_tracker_origin_guard_ws_contract_and_m1_m2_coexistence(
                         "confidence",
                         "region",
                         "stale",
+                        "is_underground",
+                        "active_floor_id",
+                        "active_floor_name",
                     }
                     assert -4096.0 <= payload["x"] <= 4096.0
                     assert -4096.0 <= payload["y"] <= 4096.0
