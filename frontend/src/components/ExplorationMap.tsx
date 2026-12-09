@@ -861,7 +861,7 @@ export function ExplorationMap({
 
     if (mapConfig?.tiles_url) {
       const hdLayer = L.tileLayer(mapConfig.tiles_url, {
-        minZoom: 4,
+        minZoom: 3,
         maxZoom,
         maxNativeZoom: 6,
         bounds: MAP_BOUNDS,

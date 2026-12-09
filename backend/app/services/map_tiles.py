@@ -128,12 +128,12 @@ def get_hd_map_tile(
         except Exception:
             cached_path.unlink(missing_ok=True)
 
-    # Pick native detail_v2 tier: N1 (0.5x) for z <= 4, N0 (1.0x full 36K) for z >= 5
+    # Pick native detail_v2 tier: N1 (0.5x) for z <= 4, P0 (1.0x full 36K) for z >= 5
     if z <= 4:
         tier = "N1"
         tier_scale = 0.5
     else:
-        tier = "N0"
+        tier = "P0"
         tier_scale = 1.0
 
     crop_x0_nat = float(meta["crop_x0_native"])

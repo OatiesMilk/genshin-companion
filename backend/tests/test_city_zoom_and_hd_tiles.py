@@ -61,8 +61,8 @@ def test_hd_tile_composites_from_local_raw_cache_without_network(tmp_path: Path)
         encoding="utf-8",
     )
 
-    # Populate a local raw N0 tile at (col=0, row=0) -> solid blue
-    tier_dir = raw_dir / map_ver / "N0"
+    # Populate a local raw P0 tile at (col=0, row=0) -> solid blue
+    tier_dir = raw_dir / map_ver / "P0"
     tier_dir.mkdir(parents=True, exist_ok=True)
     Image.new("RGBA", (256, 256), (20, 120, 220, 255)).save(
         tier_dir / "0_0.webp", format="WEBP"
