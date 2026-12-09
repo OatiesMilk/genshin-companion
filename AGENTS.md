@@ -15,7 +15,17 @@ This app MUST remain **100% passive and read-only**:
 
 ---
 
-## 2. Tech Stack & Repo Layout
+## 2. Subsystem Docs (Read Only What You Need)
+
+Keep context lean—read only the subsystem doc relevant to your current task:
+- **HoYoLAB Notes / Resin / Expeditions:** `docs/hoyolab-notes.md`
+- **Live Artifact Scorer (`F9` OCR / GOOD v2):** `docs/artifact-ocr.md`
+- **Exploration Map & Minimap CV:** `docs/minimap-cv.md`
+- **Active Live-Testing Backlog:** `TODO.md`
+
+---
+
+## 3. Tech Stack & Repo Layout
 
 - **Backend:** Python 3.11, FastAPI, Uvicorn, Pydantic v2, SQLite (via `aiosqlite` or SQLAlchemy async), `genshin.py`, `mss` (passive screen capture), OpenCV / RapidOCR (or PaddleOCR/Tesseract) for CV & OCR.
 - **Frontend:** React 18+, TypeScript (strict), Vite, Tailwind CSS, Leaflet (for Milestone 3 map).

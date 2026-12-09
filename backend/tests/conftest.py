@@ -9,6 +9,9 @@ from fastapi.testclient import TestClient
 from app.config import Settings
 from app.main import create_app
 
+# Isolate offline pytest runs from any local developer .env containing live HoYoLAB cookies
+Settings.model_config["env_file"] = None
+
 
 @pytest.fixture()
 def test_settings(tmp_path: Path) -> Settings:

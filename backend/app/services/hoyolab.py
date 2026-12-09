@@ -22,7 +22,8 @@ _AVATAR_PREFIXES = (
     "UI_AvatarIcon_Side_",
     "UI_AvatarIcon_",
 )
-_SLUG_SAFE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_ -]*$")
+_HEX_HASH_RE = re.compile(r"^[0-9a-fA-F]{16,}$")
+_SLUG_SAFE_RE = re.compile(r"^[A-Za-z][A-Za-z_ -]{1,28}$")
 
 
 class HoyolabError(Exception):
@@ -37,6 +38,15 @@ class HoyolabUpstreamError(HoyolabError):
     """Raised when live HoYoLAB request fails and no cache exists."""
 
 
+def _is_valid_character_label(label: str | None) -> bool:
+    if not label:
+        return False
+    cleaned = label.strip()
+    if not cleaned or _HEX_HASH_RE.match(cleaned):
+        return False
+    return bool(_SLUG_SAFE_RE.match(cleaned))
+
+
 def _extract_character_name_from_icon(icon_url: str | None, index: int) -> str:
     if icon_url:
         try:
@@ -47,7 +57,7 @@ def _extract_character_name_from_icon(icon_url: str | None, index: int) -> str:
                     stem = stem[len(prefix) :]
                     break
             stem = stem.strip("_ -")
-            if stem and _SLUG_SAFE_RE.match(stem):
+            if _is_valid_character_label(stem):
                 if stem in ("PlayerBoy", "PlayerGirl"):
                     return "Traveler"
                 return stem.replace("_", " ")
@@ -347,11 +357,12 @@ class HoyolabService:
             icon_raw = getattr(exp, "character_icon", None) or getattr(exp, "icon", None)
             icon = str(icon_raw) if icon_raw else None
 
-            char_name = getattr(exp, "character_name", None)
-            if not char_name or not str(char_name).strip():
-                char_name = _extract_character_name_from_icon(icon, idx)
+            char_obj = getattr(exp, "character", None)
+            char_name_raw = getattr(exp, "character_name", None) or getattr(char_obj, "name", None)
+            if _is_valid_character_label(str(char_name_raw) if char_name_raw else None):
+                char_name = str(char_name_raw).strip()
             else:
-                char_name = str(char_name).strip()
+                char_name = _extract_character_name_from_icon(icon, idx)
 
             rem_seconds = _to_seconds(getattr(exp, "remaining_time", None), now)
             if rem_seconds is None:

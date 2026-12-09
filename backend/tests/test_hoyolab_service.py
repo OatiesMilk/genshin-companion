@@ -230,3 +230,23 @@ async def test_live_mode_upstream_error_returns_stale_cache_or_503_without_leaki
     assert did_refresh is False
     assert stale_notes.stale is True
     assert stale_notes.current_resin == 100
+
+
+def test_expedition_hash_icon_falls_back_to_expedition_index() -> None:
+    from app.services.hoyolab import _extract_character_name_from_icon
+
+    # HoYoLAB v2 MD5/hex hash URLs must never display as character names
+    hash_url = "https://act-webstatic.hoyoverse.com/hk4e/e20200928calculate/db95c5527a3b0f1a59743180e531be63.png"
+    assert _extract_character_name_from_icon(hash_url, 2) == "Expedition #2"
+    assert (
+        _extract_character_name_from_icon(
+            "https://enka.network/ui/UI_AvatarIcon_Side_Hu_Tao.png", 1
+        )
+        == "Hu Tao"
+    )
+    assert (
+        _extract_character_name_from_icon(
+            "https://enka.network/ui/UI_AvatarIcon_Side_PlayerBoy.png", 3
+        )
+        == "Traveler"
+    )
