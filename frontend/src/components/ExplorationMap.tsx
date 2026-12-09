@@ -32,6 +32,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import type { WsConnectionState } from "../hooks/useWebSocket";
+import { api } from "../lib/api";
 import {
   inferRegionFromWorld,
   latLngToWorld,
@@ -45,6 +46,10 @@ import { getOverlayRemainingSummary } from "../lib/m4Helpers";
 import { formatDurationDHMS, getRemainingSecondsToIso } from "../lib/resin";
 import { createTeyvatGridLayer } from "../lib/teyvatTiles";
 import type {
+  ExplorationLayerKey,
+  ExplorationLayerNode,
+  ExplorationLayerResponse,
+  ExplorationLayerSummary,
   MapConfigResponse,
   MapPinCreate,
   MapPinResponse,
@@ -110,6 +115,17 @@ interface PinCategoryStyle {
   ring: string;
   badgeClass: string;
 }
+
+const EXPLORATION_LAYER_STYLE: Record<
+  ExplorationLayerKey,
+  { color: string; radius: number; shortLabel: string }
+> = {
+  waypoints: { color: "#4CC2F1", radius: 5, shortLabel: "Waypoints" },
+  domains: { color: "#818CF8", radius: 6, shortLabel: "Domains" },
+  oculi: { color: "#74C2A8", radius: 5.5, shortLabel: "Oculi" },
+  shrines: { color: "#D4AF37", radius: 6, shortLabel: "Shrines" },
+  chests: { color: "#F59E0B", radius: 4.5, shortLabel: "Chests" },
+};
 
 const PIN_CATEGORY_STYLES: Record<PinCategory, PinCategoryStyle> = {
   waypoint: {
@@ -303,6 +319,8 @@ export function ExplorationMap({
   const referenceOverlayRef = useRef<L.ImageOverlay | null>(null);
   const pinsLayerRef = useRef<L.LayerGroup | null>(null);
   const materialLayerRef = useRef<L.LayerGroup | null>(null);
+  const explorationLayerRef = useRef<L.LayerGroup | null>(null);
+  const explorationCanvasRef = useRef<L.Canvas | null>(null);
   const playerMarkerRef = useRef<L.Marker | null>(null);
   const popupRef = useRef<L.Popup | null>(null);
   const popupDomRef = useRef<HTMLDivElement | null>(null);
@@ -322,6 +340,31 @@ export function ExplorationMap({
   const [materialNodeBusyId, setMaterialNodeBusyId] = useState<string | null>(
     null
   );
+  const [layerSummaries, setLayerSummaries] = useState<
+    ExplorationLayerSummary[]
+  >([]);
+  const [activeLayerKeys, setActiveLayerKeys] = useState<
+    Record<ExplorationLayerKey, boolean>
+  >({
+    waypoints: false,
+    domains: false,
+    oculi: false,
+    shrines: false,
+    chests: false,
+  });
+  const [loadedLayers, setLoadedLayers] = useState<
+    Partial<Record<ExplorationLayerKey, ExplorationLayerResponse>>
+  >({});
+  const [loadingLayerKeys, setLoadingLayerKeys] = useState<
+    Partial<Record<ExplorationLayerKey, boolean>>
+  >({});
+  const [selectedExplorationRef, setSelectedExplorationRef] = useState<{
+    layerKey: ExplorationLayerKey;
+    nodeId: string;
+  } | null>(null);
+  const [explorationNodeBusyId, setExplorationNodeBusyId] = useState<
+    string | null
+  >(null);
 
   const addPinModeRef = useRef(addPinMode);
   const autoFollowRef = useRef(autoFollow);
@@ -345,6 +388,32 @@ export function ExplorationMap({
       ) ?? null,
     [activeMaterialOverlay, selectedMaterialNodeId]
   );
+
+  const selectedExplorationNode = useMemo<ExplorationLayerNode | null>(() => {
+    if (!selectedExplorationRef) return null;
+    const layer = loadedLayers[selectedExplorationRef.layerKey];
+    if (!layer) return null;
+    return (
+      layer.nodes.find((n) => n.node_id === selectedExplorationRef.nodeId) ??
+      null
+    );
+  }, [loadedLayers, selectedExplorationRef]);
+
+  // Fetch official Teyvat exploration layer summaries (Waypoints, Domains, Oculi, Shrines, Chests)
+  useEffect(() => {
+    let active = true;
+    void api
+      .getExplorationLayers()
+      .then((items) => {
+        if (active) setLayerSummaries(items);
+      })
+      .catch(() => {
+        // Optional local cache; fail silently when unavailable
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Detect overlapping/stacked nodes within 32 world units so players can toggle
   // closely packed specialties (e.g. 2-3 Violetgrass on the same cliff) from one popup.
@@ -388,6 +457,8 @@ export function ExplorationMap({
     });
 
     createTeyvatGridLayer().addTo(map);
+    const explorationCanvas = L.canvas({ padding: 0.5 });
+    const explorationLayer = L.layerGroup().addTo(map);
     const pinsLayer = L.layerGroup().addTo(map);
     const materialLayer = L.layerGroup().addTo(map);
 
@@ -408,6 +479,7 @@ export function ExplorationMap({
     map.on("popupclose", () => {
       setSelectedPinId(null);
       setSelectedMaterialNodeId(null);
+      setSelectedExplorationRef(null);
     });
 
     map.on("click", (ev: L.LeafletMouseEvent) => {
@@ -432,6 +504,8 @@ export function ExplorationMap({
     mapRef.current = map;
     pinsLayerRef.current = pinsLayer;
     materialLayerRef.current = materialLayer;
+    explorationLayerRef.current = explorationLayer;
+    explorationCanvasRef.current = explorationCanvas;
     popupRef.current = popup;
 
     return () => {
@@ -440,6 +514,8 @@ export function ExplorationMap({
       mapRef.current = null;
       pinsLayerRef.current = null;
       materialLayerRef.current = null;
+      explorationLayerRef.current = null;
+      explorationCanvasRef.current = null;
       playerMarkerRef.current = null;
       popupRef.current = null;
     };
@@ -554,6 +630,7 @@ export function ExplorationMap({
       marker.on("click", () => {
         if (addPinModeRef.current) return;
         setSelectedPinId(null);
+        setSelectedExplorationRef(null);
         setSelectedMaterialNodeId(node.node_id);
         popup.setLatLng(worldToLatLng(node.x, node.y));
         popup.openOn(map);
@@ -589,6 +666,47 @@ export function ExplorationMap({
       }
     }
   }, [activeMaterialOverlay, materialOverlayFocusSeq]);
+
+  // Render enabled Official Teyvat Exploration Layers via 60fps Leaflet Canvas renderer
+  useEffect(() => {
+    const map = mapRef.current;
+    const layerGroup = explorationLayerRef.current;
+    const canvasRenderer = explorationCanvasRef.current;
+    const popup = popupRef.current;
+    if (!map || !layerGroup || !canvasRenderer || !popup) return;
+
+    layerGroup.clearLayers();
+
+    (Object.keys(activeLayerKeys) as ExplorationLayerKey[]).forEach(
+      (layerKey) => {
+        if (!activeLayerKeys[layerKey]) return;
+        const data = loadedLayers[layerKey];
+        if (!data) return;
+
+        const style = EXPLORATION_LAYER_STYLE[layerKey];
+        for (const node of data.nodes) {
+          if (hideCollected && node.collected) continue;
+          const marker = L.circleMarker(worldToLatLng(node.x, node.y), {
+            renderer: canvasRenderer,
+            radius: node.collected ? style.radius - 1 : style.radius,
+            color: node.collected ? "#64748B" : "#0B101B",
+            weight: 1.5,
+            fillColor: node.collected ? "#334155" : style.color,
+            fillOpacity: node.collected ? 0.45 : 0.92,
+          });
+          marker.on("click", () => {
+            if (addPinModeRef.current) return;
+            setSelectedPinId(null);
+            setSelectedMaterialNodeId(null);
+            setSelectedExplorationRef({ layerKey, nodeId: node.node_id });
+            popup.setLatLng(worldToLatLng(node.x, node.y));
+            popup.openOn(map);
+          });
+          marker.addTo(layerGroup);
+        }
+      }
+    );
+  }, [activeLayerKeys, loadedLayers, hideCollected]);
 
   // Close popup if selected pin was deleted or filtered out
   useEffect(() => {
@@ -837,6 +955,61 @@ export function ExplorationMap({
     }
   };
 
+  const handleToggleExplorationLayer = async (layerKey: ExplorationLayerKey) => {
+    const nextEnabled = !activeLayerKeys[layerKey];
+    setActiveLayerKeys((prev) => ({ ...prev, [layerKey]: nextEnabled }));
+    if (!nextEnabled && selectedExplorationRef?.layerKey === layerKey) {
+      mapRef.current?.closePopup();
+      setSelectedExplorationRef(null);
+    }
+    if (nextEnabled && !loadedLayers[layerKey] && !loadingLayerKeys[layerKey]) {
+      setLoadingLayerKeys((prev) => ({ ...prev, [layerKey]: true }));
+      try {
+        const res = await api.getExplorationLayer(layerKey);
+        setLoadedLayers((prev) => ({ ...prev, [layerKey]: res }));
+      } catch {
+        setActiveLayerKeys((prev) => ({ ...prev, [layerKey]: false }));
+      } finally {
+        setLoadingLayerKeys((prev) => ({ ...prev, [layerKey]: false }));
+      }
+    }
+  };
+
+  const handleToggleExplorationNodeCollected = async (
+    node: ExplorationLayerNode
+  ) => {
+    setExplorationNodeBusyId(node.node_id);
+    try {
+      const res = node.collected
+        ? await api.uncollectExplorationNode(node.layer_key, node.node_id)
+        : await api.collectExplorationNode(node.layer_key, node.node_id);
+
+      setLoadedLayers((prev) => {
+        const existing = prev[node.layer_key];
+        if (!existing) return prev;
+        return {
+          ...prev,
+          [node.layer_key]: {
+            ...existing,
+            collected_count: res.collected_count,
+            nodes: existing.nodes.map((n) =>
+              n.node_id === node.node_id ? { ...n, collected: res.collected } : n
+            ),
+          },
+        };
+      });
+      setLayerSummaries((prev) =>
+        prev.map((s) =>
+          s.layer_key === node.layer_key
+            ? { ...s, collected_count: res.collected_count }
+            : s
+        )
+      );
+    } finally {
+      setExplorationNodeBusyId(null);
+    }
+  };
+
   const isRunning = Boolean(trackerStatus?.running);
   const isFixLost =
     isRunning && Boolean(trackerStatus?.fix_lost || playerPosition?.stale);
@@ -1069,6 +1242,50 @@ export function ExplorationMap({
             )}
           </div>
         </div>
+
+        {/* Official Teyvat Layers (60fps Canvas toggle bar, incl. Natlan & Snezhnaya) */}
+        {layerSummaries.some((s) => s.total_count > 0) && (
+          <div className="pointer-events-auto flex flex-wrap items-center gap-1 self-start rounded-xl bg-[#111827]/90 border border-[#1E293B] p-1 shadow-lg backdrop-blur-md">
+            <span className="px-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              Teyvat
+            </span>
+            {layerSummaries.map((summary) => {
+              if (summary.total_count === 0) return null;
+              const style = EXPLORATION_LAYER_STYLE[summary.layer_key];
+              const active = activeLayerKeys[summary.layer_key];
+              const loading = Boolean(loadingLayerKeys[summary.layer_key]);
+              return (
+                <button
+                  key={summary.layer_key}
+                  type="button"
+                  disabled={loading}
+                  aria-pressed={active}
+                  onClick={() =>
+                    void handleToggleExplorationLayer(summary.layer_key)
+                  }
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium transition-colors tabular-nums ${
+                    active
+                      ? "bg-[#161F30] text-slate-100 border border-[#D4AF37]/50"
+                      : "text-slate-400 hover:text-slate-200 border border-transparent"
+                  }`}
+                >
+                  <span
+                    className="h-2 w-2 rounded-full"
+                    style={{ backgroundColor: style.color }}
+                  />
+                  <span>{style.shortLabel}</span>
+                  <span className="text-[10px] text-slate-500">
+                    {loading
+                      ? "..."
+                      : summary.collected_count > 0
+                        ? `${summary.collected_count}/${summary.total_count}`
+                        : summary.total_count.toLocaleString()}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Active Material Overlay Banner */}
         {(activeMaterialOverlay || materialOverlayLoading) && (
@@ -1618,6 +1835,67 @@ export function ExplorationMap({
                 </div>
               </div>
             )}
+          </div>,
+          popupDomRef.current
+        )}
+      {/* React Portal inside Leaflet Popup for Official Exploration Layer Node */}
+      {selectedExplorationNode &&
+        !selectedPin &&
+        !selectedMaterialNode &&
+        popupDomRef.current &&
+        createPortal(
+          <div className="p-3.5 text-slate-200 space-y-2.5">
+            <div className="pr-4">
+              <span
+                className="inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider"
+                style={{
+                  borderColor: `${EXPLORATION_LAYER_STYLE[selectedExplorationNode.layer_key].color}66`,
+                  backgroundColor: `${EXPLORATION_LAYER_STYLE[selectedExplorationNode.layer_key].color}22`,
+                  color:
+                    EXPLORATION_LAYER_STYLE[selectedExplorationNode.layer_key]
+                      .color,
+                }}
+              >
+                {
+                  EXPLORATION_LAYER_STYLE[selectedExplorationNode.layer_key]
+                    .shortLabel
+                }
+              </span>
+              <h4 className="mt-1.5 text-xs font-bold text-slate-100 leading-snug">
+                {selectedExplorationNode.subtype}
+              </h4>
+            </div>
+
+            <div className="text-[11px] text-slate-400 tabular-nums">
+              ({selectedExplorationNode.x.toFixed(1)},{" "}
+              {selectedExplorationNode.y.toFixed(1)})
+            </div>
+
+            <button
+              type="button"
+              disabled={
+                explorationNodeBusyId === selectedExplorationNode.node_id
+              }
+              onClick={() =>
+                void handleToggleExplorationNodeCollected(
+                  selectedExplorationNode
+                )
+              }
+              className={`w-full inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-colors disabled:opacity-50 ${
+                selectedExplorationNode.collected
+                  ? "bg-slate-800/80 border-slate-600 text-slate-200 hover:bg-slate-700"
+                  : "bg-emerald-500/15 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25"
+              }`}
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>
+                {explorationNodeBusyId === selectedExplorationNode.node_id
+                  ? "Syncing..."
+                  : selectedExplorationNode.collected
+                    ? "Unmark Collected"
+                    : "Mark Collected"}
+              </span>
+            </button>
           </div>,
           popupDomRef.current
         )}

@@ -537,6 +537,45 @@ export interface MaterialNodeActionResponse {
   already_collected: boolean;
 }
 
+export type ExplorationLayerKey =
+  | "waypoints"
+  | "domains"
+  | "oculi"
+  | "shrines"
+  | "chests";
+
+export interface ExplorationLayerSummary {
+  layer_key: ExplorationLayerKey;
+  label: string;
+  total_count: number;
+  collected_count: number;
+}
+
+export interface ExplorationLayerNode {
+  node_id: string;
+  layer_key: ExplorationLayerKey;
+  subtype: string;
+  x: number;
+  y: number;
+  collected: boolean;
+}
+
+export interface ExplorationLayerResponse {
+  layer_key: ExplorationLayerKey;
+  label: string;
+  total_count: number;
+  collected_count: number;
+  nodes: ExplorationLayerNode[];
+}
+
+export interface ExplorationNodeToggleResponse {
+  layer_key: ExplorationLayerKey;
+  node_id: string;
+  collected: boolean;
+  collected_count: number;
+  total_count: number;
+}
+
 export type WsEnvelope =
   | {
       type: "notes_update";

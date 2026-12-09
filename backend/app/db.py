@@ -126,6 +126,13 @@ CREATE TABLE IF NOT EXISTS material_node_states (
 
 CREATE INDEX IF NOT EXISTS idx_material_node_states_respawn
     ON material_node_states (material_key, respawn_at);
+
+CREATE TABLE IF NOT EXISTS exploration_node_states (
+    layer_key TEXT NOT NULL,
+    node_id TEXT NOT NULL,
+    collected_at TEXT NOT NULL,
+    PRIMARY KEY (layer_key, node_id)
+);
 """
 
 

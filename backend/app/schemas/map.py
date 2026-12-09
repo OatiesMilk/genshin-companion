@@ -213,3 +213,38 @@ class MaterialNodeActionResponse(BaseModel):
     timer: TimerResponse | None = None
     updated_build_ids: list[int]
     already_collected: bool = False
+
+
+ExplorationLayerKey = Literal["waypoints", "domains", "oculi", "shrines", "chests"]
+
+
+class ExplorationLayerSummary(BaseModel):
+    layer_key: ExplorationLayerKey
+    label: str
+    total_count: int = Field(ge=0)
+    collected_count: int = Field(ge=0)
+
+
+class ExplorationLayerNode(BaseModel):
+    node_id: str
+    layer_key: ExplorationLayerKey
+    subtype: str
+    x: float = Field(ge=WORLD_MIN, le=WORLD_MAX)
+    y: float = Field(ge=WORLD_MIN, le=WORLD_MAX)
+    collected: bool = False
+
+
+class ExplorationLayerResponse(BaseModel):
+    layer_key: ExplorationLayerKey
+    label: str
+    total_count: int = Field(ge=0)
+    collected_count: int = Field(ge=0)
+    nodes: list[ExplorationLayerNode]
+
+
+class ExplorationNodeToggleResponse(BaseModel):
+    layer_key: ExplorationLayerKey
+    node_id: str
+    collected: bool
+    collected_count: int = Field(ge=0)
+    total_count: int = Field(ge=0)

@@ -8,6 +8,10 @@ import type {
   CharacterBuildCreate,
   CharacterBuildResponse,
   CharacterBuildUpdate,
+  ExplorationLayerKey,
+  ExplorationLayerResponse,
+  ExplorationLayerSummary,
+  ExplorationNodeToggleResponse,
   FarmingGoalCreate,
   FarmingGoalResponse,
   FarmingGoalUpdate,
@@ -327,6 +331,38 @@ export const api = {
   ): Promise<MaterialNodeActionResponse> {
     return request<MaterialNodeActionResponse>(
       `/api/map/materials/${encodeURIComponent(materialKey)}/nodes/${encodeURIComponent(nodeId)}/uncollect`,
+      { method: "POST" }
+    );
+  },
+
+  getExplorationLayers(): Promise<ExplorationLayerSummary[]> {
+    return request<ExplorationLayerSummary[]>("/api/map/layers");
+  },
+
+  getExplorationLayer(
+    layerKey: ExplorationLayerKey
+  ): Promise<ExplorationLayerResponse> {
+    return request<ExplorationLayerResponse>(
+      `/api/map/layers/${encodeURIComponent(layerKey)}`
+    );
+  },
+
+  collectExplorationNode(
+    layerKey: ExplorationLayerKey,
+    nodeId: string
+  ): Promise<ExplorationNodeToggleResponse> {
+    return request<ExplorationNodeToggleResponse>(
+      `/api/map/layers/${encodeURIComponent(layerKey)}/nodes/${encodeURIComponent(nodeId)}/collect`,
+      { method: "POST" }
+    );
+  },
+
+  uncollectExplorationNode(
+    layerKey: ExplorationLayerKey,
+    nodeId: string
+  ): Promise<ExplorationNodeToggleResponse> {
+    return request<ExplorationNodeToggleResponse>(
+      `/api/map/layers/${encodeURIComponent(layerKey)}/nodes/${encodeURIComponent(nodeId)}/uncollect`,
       { method: "POST" }
     );
   },

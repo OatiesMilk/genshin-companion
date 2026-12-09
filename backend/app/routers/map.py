@@ -10,6 +10,9 @@ from app.config import Settings
 from app.db import get_db
 from app.routers.ws import _is_trusted_ws_origin
 from app.schemas.map import (
+    ExplorationLayerResponse,
+    ExplorationLayerSummary,
+    ExplorationNodeToggleResponse,
     MapConfigResponse,
     MapPinCreate,
     MapPinResponse,
@@ -20,6 +23,7 @@ from app.schemas.map import (
     TrackerStartRequest,
     TrackerStatusResponse,
 )
+from app.services import exploration_layers as exploration_layers_service
 from app.services import map_pins as map_pins_service
 from app.services import material_spawns as material_spawns_service
 from app.services.minimap_cv import MinimapCaptureError, MinimapTrackerService, ReferenceMap
@@ -223,6 +227,73 @@ async def uncollect_material_node(
     except (
         material_spawns_service.UnknownMaterialError,
         material_spawns_service.UnknownMaterialNodeError,
+    ) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+
+
+@router.get("/layers", response_model=list[ExplorationLayerSummary])
+async def list_exploration_layers(
+    db: aiosqlite.Connection = Depends(get_db),
+) -> list[ExplorationLayerSummary]:
+    return await exploration_layers_service.list_layer_summaries(db)
+
+
+@router.get("/layers/{layer_key}", response_model=ExplorationLayerResponse)
+async def get_exploration_layer(
+    layer_key: str,
+    db: aiosqlite.Connection = Depends(get_db),
+) -> ExplorationLayerResponse:
+    try:
+        return await exploration_layers_service.get_layer(db, layer_key)
+    except exploration_layers_service.UnknownExplorationLayerError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+
+
+@router.post(
+    "/layers/{layer_key}/nodes/{node_id}/collect",
+    response_model=ExplorationNodeToggleResponse,
+)
+async def collect_exploration_node(
+    layer_key: str,
+    node_id: str,
+    db: aiosqlite.Connection = Depends(get_db),
+) -> ExplorationNodeToggleResponse:
+    try:
+        return await exploration_layers_service.set_node_collected(
+            db, layer_key, node_id, collected=True
+        )
+    except (
+        exploration_layers_service.UnknownExplorationLayerError,
+        exploration_layers_service.UnknownExplorationNodeError,
+    ) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+
+
+@router.post(
+    "/layers/{layer_key}/nodes/{node_id}/uncollect",
+    response_model=ExplorationNodeToggleResponse,
+)
+async def uncollect_exploration_node(
+    layer_key: str,
+    node_id: str,
+    db: aiosqlite.Connection = Depends(get_db),
+) -> ExplorationNodeToggleResponse:
+    try:
+        return await exploration_layers_service.set_node_collected(
+            db, layer_key, node_id, collected=False
+        )
+    except (
+        exploration_layers_service.UnknownExplorationLayerError,
+        exploration_layers_service.UnknownExplorationNodeError,
     ) as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
