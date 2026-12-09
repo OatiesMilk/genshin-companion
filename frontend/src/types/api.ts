@@ -323,6 +323,8 @@ export interface TrackerStatusResponse {
 export interface MapConfigResponse {
   has_reference_map: boolean;
   reference_url: string | null;
+  tiles_url?: string | null;
+  max_zoom?: number;
   world_min: number;
   world_max: number;
   map_scale: number;

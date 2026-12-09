@@ -175,6 +175,8 @@ class TrackerStatusResponse(BaseModel):
 class MapConfigResponse(BaseModel):
     has_reference_map: bool
     reference_url: str | None = None
+    tiles_url: str | None = None
+    max_zoom: int = 5
     world_min: float = WORLD_MIN
     world_max: float = WORLD_MAX
     map_scale: float = 1.0 / 16.0

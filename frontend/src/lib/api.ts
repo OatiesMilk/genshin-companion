@@ -373,6 +373,12 @@ export const api = {
     });
   },
 
+  resyncTracker(): Promise<TrackerStatusResponse> {
+    return request<TrackerStatusResponse>("/api/map/tracker/resync", {
+      method: "POST",
+    });
+  },
+
   getMaterialOverlay(materialKey: string): Promise<MaterialOverlayResponse> {
     return request<MaterialOverlayResponse>(
       `/api/map/materials/${encodeURIComponent(materialKey)}`

@@ -17,6 +17,7 @@ import {
   Navigation,
   Play,
   Plus,
+  RefreshCw,
   Search,
   ShieldCheck,
   Skull,
@@ -375,6 +376,7 @@ export function ExplorationMap({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const referenceOverlayRef = useRef<L.ImageOverlay | null>(null);
+  const hdTileLayerRef = useRef<L.TileLayer | null>(null);
   const pinsLayerRef = useRef<L.LayerGroup | null>(null);
   const materialLayerRef = useRef<L.LayerGroup | null>(null);
   const explorationLayerRef = useRef<L.LayerGroup | null>(null);
@@ -428,6 +430,7 @@ export function ExplorationMap({
   const [explorationNodeBusyId, setExplorationNodeBusyId] = useState<
     string | null
   >(null);
+  const [resyncBusy, setResyncBusy] = useState(false);
 
   const addPinModeRef = useRef(addPinMode);
   const autoFollowRef = useRef(autoFollow);
@@ -512,7 +515,7 @@ export function ExplorationMap({
       center: [0, 0],
       zoom: 2,
       minZoom: 0,
-      maxZoom: 5,
+      maxZoom: 7,
       maxBounds: MAX_BOUNDS,
       maxBoundsViscosity: 0.75,
       zoomControl: false,
@@ -830,15 +833,22 @@ export function ExplorationMap({
     );
   }, [selectedPin?.id, selectedPin?.route_order]);
 
-  // Mount shared backend reference Teyvat map overlay when configured (1:1 with MAX_BOUNDS)
+  // Mount shared backend reference Teyvat map overlay + native 36K HD tile layer (z=4..7)
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
 
+    if (hdTileLayerRef.current) {
+      hdTileLayerRef.current.remove();
+      hdTileLayerRef.current = null;
+    }
     if (referenceOverlayRef.current) {
       referenceOverlayRef.current.remove();
       referenceOverlayRef.current = null;
     }
+
+    const maxZoom = mapConfig?.max_zoom ?? 5;
+    map.setMaxZoom(maxZoom);
 
     if (mapConfig?.has_reference_map && mapConfig.reference_url) {
       const overlay = L.imageOverlay(mapConfig.reference_url, MAP_BOUNDS, {
@@ -849,13 +859,30 @@ export function ExplorationMap({
       referenceOverlayRef.current = overlay;
     }
 
+    if (mapConfig?.tiles_url) {
+      const hdLayer = L.tileLayer(mapConfig.tiles_url, {
+        minZoom: 4,
+        maxZoom,
+        maxNativeZoom: 6,
+        bounds: MAP_BOUNDS,
+        noWrap: true,
+        tileSize: 256,
+        zIndex: 5,
+      }).addTo(map);
+      hdTileLayerRef.current = hdLayer;
+    }
+
     return () => {
+      if (hdTileLayerRef.current) {
+        hdTileLayerRef.current.remove();
+        hdTileLayerRef.current = null;
+      }
       if (referenceOverlayRef.current) {
         referenceOverlayRef.current.remove();
         referenceOverlayRef.current = null;
       }
     };
-  }, [mapConfig?.has_reference_map, mapConfig?.reference_url]);
+  }, [mapConfig?.has_reference_map, mapConfig?.reference_url, mapConfig?.tiles_url, mapConfig?.max_zoom]);
 
   // Update live rotating player arrow marker & auto-follow pan
   useEffect(() => {
@@ -1257,6 +1284,28 @@ export function ExplorationMap({
                 </>
               )}
             </button>
+
+            {/* Re-sync button (forces immediate fresh global + city lock) */}
+            {isRunning && (
+              <button
+                type="button"
+                disabled={resyncBusy}
+                onClick={() => {
+                  setResyncBusy(true);
+                  void api
+                    .resyncTracker()
+                    .catch(() => {})
+                    .finally(() => setResyncBusy(false));
+                }}
+                title="Force fresh global + city position re-lock"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[#1E293B] bg-[#111827]/90 hover:border-[#D4AF37]/50 hover:text-[#F0C75E] text-xs font-semibold text-slate-300 shadow-lg backdrop-blur-md transition-colors disabled:opacity-50"
+              >
+                <RefreshCw
+                  className={`w-3.5 h-3.5 ${resyncBusy ? "animate-spin" : ""}`}
+                />
+                <span>Re-sync</span>
+              </button>
+            )}
 
             {/* Auto-Follow Toggle */}
             <button

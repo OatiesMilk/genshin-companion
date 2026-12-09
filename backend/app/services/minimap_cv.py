@@ -51,6 +51,19 @@ _MOCK_WAYPOINTS: tuple[tuple[float, float], ...] = (
     (360.0, 1420.0),
 )
 
+# Calibrated major Teyvat cities where Genshin zooms the minimap ~3.1x closer (span ~36)
+# Tuple: (city_name, world_x, world_y, roi_half_px_at_6144)
+_CITY_HUBS: tuple[tuple[str, float, float, int], ...] = (
+    ("Mondstadt City", 2030.0, -30.0, 180),
+    ("Liyue Harbor", 1615.0, -1010.0, 220),
+    ("Inazuma City", 2890.0, -1930.0, 220),
+    ("Sumeru City", 490.0, -1080.0, 220),
+    ("Court of Fontaine", 335.0, 475.0, 240),
+    ("Stadium of the Sacred Flame", -1795.0, -1180.0, 240),
+    ("Nasha Town", -1645.0, 500.0, 240),
+    ("Zapolyarny Palace", -240.0, 2395.0, 260),
+)
+
 
 class MinimapCaptureError(RuntimeError):
     """Raised when passive mss screen capture for the minimap is unavailable."""
@@ -243,6 +256,7 @@ class ReferenceMap:
     coarse_gray: np.ndarray
     coarse_scale: float
     minimap_world_span: float = DEFAULT_MINIMAP_WORLD_SPAN
+    city_rois: tuple[tuple[str, int, int, np.ndarray], ...] = ()
 
     @property
     def width(self) -> int:
@@ -275,6 +289,24 @@ class ReferenceMap:
         coarse_h = max(64, int(round(bgr.shape[0] * coarse_scale)))
         coarse_bgr = cv2.resize(bgr, (coarse_w, coarse_h), interpolation=cv2.INTER_AREA)
         coarse_gray = cv2.resize(gray, (coarse_w, coarse_h), interpolation=cv2.INTER_AREA)
+
+        # Pre-blur major city ROIs once on high-res maps for fast global city-zoom locks
+        city_rois_list: list[tuple[str, int, int, np.ndarray]] = []
+        if bgr.shape[1] >= 2048:
+            ah, aw = bgr.shape[:2]
+            res_scale = aw / 6144.0
+            for city_name, wx, wy, r_6k in _CITY_HUBS:
+                cx_px = (wx - WORLD_MIN) / WORLD_SPAN * aw
+                cy_px = (WORLD_MAX - wy) / WORLD_SPAN * ah
+                r_px = max(64, int(round(r_6k * res_scale)))
+                x0 = max(0, int(round(cx_px - r_px)))
+                y0 = max(0, int(round(cy_px - r_px)))
+                x1 = min(aw, int(round(cx_px + r_px)))
+                y1 = min(ah, int(round(cy_px + r_px)))
+                if x1 - x0 >= 64 and y1 - y0 >= 64:
+                    roi_blur = cv2.GaussianBlur(bgr[y0:y1, x0:x1], (3, 3), 0)
+                    city_rois_list.append((city_name, x0, y0, roi_blur))
+
         return cls(
             atlas_bgr=bgr,
             atlas_gray=gray,
@@ -282,6 +314,7 @@ class ReferenceMap:
             coarse_gray=coarse_gray,
             coarse_scale=coarse_scale,
             minimap_world_span=minimap_world_span,
+            city_rois=tuple(city_rois_list),
         )
 
     @classmethod
@@ -715,29 +748,29 @@ def match_minimap_to_world(
         prev_px, prev_py = reference_map.world_to_atlas_px(*prev_world_pos)
         res_ratio = reference_map.width / 4096.0
         local_half = max(96, int(round(144 * res_ratio))) if use_blur else 112
-        local_accept = 0.50 if use_blur else 0.72
         wx, wy, score = _refine_in_roi(
             prev_px,
             prev_py,
             roi_half=local_half,
             use_icon_mask=use_blur,
         )
-        if score >= local_accept:
+        if score >= 0.72:
             return wx, wy, score
 
-        # 1b. City-zoom fallback: Genshin zooms the minimap ~2x in cities & adds shop icons
+        # 1b. City-zoom fallback: Genshin zooms the minimap ~3.1x in cities (span ~32..47)
         if use_blur:
-            city_half = max(48, int(round(56 * res_ratio)))
+            city_half = max(64, int(round(88 * res_ratio)))
             cwx, cwy, cscore = _refine_in_roi(
                 prev_px,
                 prev_py,
                 roi_half=city_half,
-                search_scales=(0.38, 0.44, 0.52),
+                search_scales=(0.29, 0.32, 0.36, 0.42),
                 use_icon_mask=True,
             )
-            if cscore >= 0.35:
-                # Calibrate city-zoom confidence into [0.58, 0.85] so tracker stays locked in cities
-                return cwx, cwy, min(0.85, max(0.58, cscore + 0.22))
+            if cscore >= 0.65 and cscore >= score:
+                return cwx, cwy, cscore
+            if score >= 0.58:
+                return wx, wy, score
 
     # 2. Coarse pass across downsampled BGR atlas -> refine top peaks at full resolution
     coarse_base = max(12, int(round(base_tpl * reference_map.coarse_scale)))
@@ -803,6 +836,39 @@ def match_minimap_to_world(
             best_result = res_cand
             if best_result[2] >= 0.92:
                 break
+
+    # 3. Global City-Hub fallback: if open-world match is uncertain (<0.80), scan the 8
+    # pre-blurred major Teyvat cities at city-zoom scale (~3.1x closer, span 32/36/40).
+    if use_blur and best_result[2] < 0.80 and reference_map.city_rois:
+        city_scales = (0.29, 0.32, 0.36)
+        city_templates = []
+        for scale in city_scales:
+            tpl_size = max(16, int(round(base_tpl * scale)))
+            tpl_bgr = cv2.resize(bgr_match, (tpl_size, tpl_size), interpolation=cv2.INTER_AREA)
+            tpl_mask = cv2.resize(
+                icon_free_mask_256, (tpl_size, tpl_size), interpolation=cv2.INTER_NEAREST
+            )
+            city_templates.append((tpl_size, tpl_bgr, tpl_mask))
+
+        best_city = (0.0, 0.0, 0.0)
+        for _city_name, x0, y0, roi_blur in reference_map.city_rois:
+            for tpl_size, tpl_bgr, tpl_mask in city_templates:
+                score, loc_x, loc_y = _run_masked_template_match(
+                    roi_blur,
+                    tpl_bgr,
+                    tpl_mask,
+                    use_color_similarity=True,
+                )
+                if score > best_city[2]:
+                    cx = x0 + loc_x + tpl_size / 2.0
+                    cy = y0 + loc_y + tpl_size / 2.0
+                    wx, wy = reference_map.atlas_px_to_world(cx, cy)
+                    best_city = (wx, wy, score)
+            if best_city[2] >= 0.88:
+                break
+
+        if best_city[2] > best_result[2]:
+            return best_city
 
     return best_result
 
@@ -1139,6 +1205,18 @@ class MinimapTrackerService:
                 task.cancel()
                 with suppress(asyncio.CancelledError):
                     await task
+            snapshot = self.status()
+            await self.ws_hub.broadcast_tracker_status(snapshot)
+            return snapshot
+
+    async def resync(self) -> TrackerStatusResponse:
+        """Reset smoother & last position so the next tick runs a fresh global + city lock."""
+        async with self._lock:
+            self.smoother.reset()
+            self._last_position = None
+            self._consecutive_misses = 0
+            self._fix_lost = False
+            self._last_error = None
             snapshot = self.status()
             await self.ws_hub.broadcast_tracker_status(snapshot)
             return snapshot

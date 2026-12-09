@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 
 import aiosqlite
@@ -25,6 +26,7 @@ from app.schemas.map import (
 )
 from app.services import exploration_layers as exploration_layers_service
 from app.services import map_pins as map_pins_service
+from app.services import map_tiles as map_tiles_service
 from app.services import material_spawns as material_spawns_service
 from app.services.minimap_cv import MinimapCaptureError, MinimapTrackerService, ReferenceMap
 
@@ -59,9 +61,39 @@ async def get_map_config(request: Request) -> MapConfigResponse:
     settings: Settings = request.app.state.settings
     ref_path = ReferenceMap.resolve_reference_path(settings)
     has_ref = ref_path is not None
+    has_hd_tiles = has_ref and map_tiles_service.load_teyvat_meta() is not None
     return MapConfigResponse(
         has_reference_map=has_ref,
         reference_url="/api/map/reference" if has_ref else None,
+        tiles_url="/api/map/tiles/{z}/{x}/{y}.png" if has_hd_tiles else None,
+        max_zoom=7 if has_hd_tiles else 5,
+    )
+
+
+@router.get("/tiles/{z}/{x}/{y}.png")
+async def get_map_tile_image(
+    z: int,
+    x: int,
+    y: int,
+    request: Request,
+) -> Response:
+    if z < map_tiles_service.MIN_HD_ZOOM or z > map_tiles_service.MAX_HD_ZOOM:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Tile zoom level out of range.",
+        )
+    settings: Settings = request.app.state.settings
+    png_bytes = await asyncio.to_thread(
+        map_tiles_service.get_hd_map_tile,
+        z,
+        x,
+        y,
+        allow_network=not settings.MOCK_MODE,
+    )
+    return Response(
+        content=png_bytes,
+        media_type="image/png",
+        headers={"Cache-Control": "public, max-age=86400"},
     )
 
 
@@ -168,6 +200,15 @@ async def stop_tracker(request: Request) -> TrackerStatusResponse:
 
     tracker_service: MinimapTrackerService = request.app.state.tracker_service
     return await tracker_service.stop()
+
+
+@router.post("/tracker/resync", response_model=TrackerStatusResponse)
+async def resync_tracker(request: Request) -> TrackerStatusResponse:
+    settings: Settings = request.app.state.settings
+    _validate_tracker_request_origin(request, settings)
+
+    tracker_service: MinimapTrackerService = request.app.state.tracker_service
+    return await tracker_service.resync()
 
 
 @router.get("/materials/{material_key}", response_model=MaterialOverlayResponse)
