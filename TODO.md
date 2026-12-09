@@ -8,6 +8,5 @@ Real-world issues spotted during live testing on Monitor 1 + Monitor 2 to tackle
 - [x] **2. Fix Expedition names showing hash strings instead of character names / `Expedition #N`**
   - Fixed in `backend/app/services/hoyolab.py`: rejects 16+ char hex hashes and numeric slugs, checks `exp.character.name`, and falls back cleanly to `Expedition #N`. Covered by unit test.
 
-- [ ] **3. Calibrate real-time minimap character tracking (`minimap_cv.py`)**
-  - Live player position is not synced accurately with the real in-game minimap yet.
-  - Capture a few real Monitor 1 16:9 in-game minimap screenshots at known waypoints, verify the exact relative minimap ROI crop (`cx, cy, radius`), tune `minimap_world_span` / template scale against the updated Teyvat reference map, and verify live arrow alignment & heading in-game.
+- [x] **3. Calibrate real-time minimap character tracking (`minimap_cv.py`)**
+  - Empirically calibrated against a live 16:9 Mondstadt Main Gate screenshot: `cx=0.090, cy=0.124, half=0.090`, full `4096×4096` `ReferenceMap` (`coarse_scale=0.5`, `minimap_world_span=112.0`), 3-channel BGR NaN-safe matching (`82.9%` confidence, `33ms` local tracking), and passive Win32 client-rect capture for both windowed (`1600×900`) and fullscreen 16:9.

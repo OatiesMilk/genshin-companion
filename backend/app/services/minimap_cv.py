@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import asyncio
+import ctypes
 import logging
 import math
+import sys
 import time
 from contextlib import suppress
 from dataclasses import dataclass
@@ -110,9 +112,9 @@ def crop_minimap_from_frame(frame_bgr: np.ndarray) -> np.ndarray:
     if 0.85 <= aspect <= 1.15:
         crop = bgr
     else:
-        cx = 0.088 * width
-        cy = 0.132 * height
-        half = 0.068 * height
+        cx = 0.090 * width
+        cy = 0.124 * height
+        half = 0.090 * height
         x0 = max(0, int(round(cx - half)))
         y0 = max(0, int(round(cy - half)))
         x1 = min(width, int(round(cx + half)))
@@ -237,6 +239,7 @@ class ReferenceMap:
 
     atlas_bgr: np.ndarray
     atlas_gray: np.ndarray
+    coarse_bgr: np.ndarray
     coarse_gray: np.ndarray
     coarse_scale: float
     minimap_world_span: float = DEFAULT_MINIMAP_WORLD_SPAN
@@ -256,6 +259,7 @@ class ReferenceMap:
         *,
         max_dim: int = DEFAULT_ATLAS_SIZE,
         minimap_world_span: float = DEFAULT_MINIMAP_WORLD_SPAN,
+        coarse_scale: float = 0.25,
     ) -> ReferenceMap:
         bgr = _ensure_bgr(atlas_bgr)
         h, w = bgr.shape[:2]
@@ -267,13 +271,14 @@ class ReferenceMap:
                 interpolation=cv2.INTER_AREA,
             )
         gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
-        coarse_scale = 0.25
         coarse_w = max(64, int(round(bgr.shape[1] * coarse_scale)))
         coarse_h = max(64, int(round(bgr.shape[0] * coarse_scale)))
+        coarse_bgr = cv2.resize(bgr, (coarse_w, coarse_h), interpolation=cv2.INTER_AREA)
         coarse_gray = cv2.resize(gray, (coarse_w, coarse_h), interpolation=cv2.INTER_AREA)
         return cls(
             atlas_bgr=bgr,
             atlas_gray=gray,
+            coarse_bgr=coarse_bgr,
             coarse_gray=coarse_gray,
             coarse_scale=coarse_scale,
             minimap_world_span=minimap_world_span,
@@ -353,6 +358,14 @@ class ReferenceMap:
             if candidate.is_file():
                 loaded = cv2.imread(str(candidate), cv2.IMREAD_COLOR)
                 if loaded is not None and loaded.size > 0:
+                    # High-res real Teyvat map (>=2048px): keep 4K detail & 112-unit span
+                    if max(loaded.shape[:2]) >= 2048:
+                        return cls.from_bgr(
+                            loaded,
+                            max_dim=4096,
+                            minimap_world_span=112.0,
+                            coarse_scale=0.5,
+                        )
                     return cls.from_bgr(loaded)
             if not settings.MOCK_MODE:
                 return None
@@ -432,9 +445,9 @@ class ReferenceMap:
         """Render a synthetic 16:9 game frame with minimap at relative 16:9 coordinates."""
         width, height = resolution
         frame = np.full((height, width, 3), (26, 22, 18), dtype=np.uint8)
-        cx = 0.088 * width
-        cy = 0.132 * height
-        half = 0.068 * height
+        cx = 0.090 * width
+        cy = 0.124 * height
+        half = 0.090 * height
         x0 = max(0, int(round(cx - half)))
         y0 = max(0, int(round(cy - half)))
         x1 = min(width, int(round(cx + half)))
@@ -534,7 +547,7 @@ def match_minimap_to_world(
         y0 = max(0, int(round(center_py - roi_half)))
         x1 = min(reference_map.width, int(round(center_px + roi_half)))
         y1 = min(reference_map.height, int(round(center_py + roi_half)))
-        roi = reference_map.atlas_gray[y0:y1, x0:x1]
+        roi_bgr = reference_map.atlas_bgr[y0:y1, x0:x1]
 
         best_score = 0.0
         best_cx = center_px
@@ -543,11 +556,11 @@ def match_minimap_to_world(
 
         for scale in scales:
             tpl_size = max(16, int(round(base_tpl * scale)))
-            if roi.shape[0] < tpl_size or roi.shape[1] < tpl_size:
+            if roi_bgr.shape[0] < tpl_size or roi_bgr.shape[1] < tpl_size:
                 continue
-            tpl_gray = cv2.resize(minimap_gray, (tpl_size, tpl_size), interpolation=cv2.INTER_AREA)
+            tpl_bgr = cv2.resize(bgr, (tpl_size, tpl_size), interpolation=cv2.INTER_AREA)
             tpl_mask = cv2.resize(mask_256, (tpl_size, tpl_size), interpolation=cv2.INTER_NEAREST)
-            score, loc_x, loc_y = _run_masked_template_match(roi, tpl_gray, tpl_mask)
+            score, loc_x, loc_y = _run_masked_template_match(roi_bgr, tpl_bgr, tpl_mask)
             if score > best_score:
                 best_score = score
                 best_cx = x0 + loc_x + tpl_size / 2.0
@@ -577,27 +590,25 @@ def match_minimap_to_world(
         if score >= 0.72:
             return wx, wy, score
 
-    # 2. Coarse pass across downsampled 0.25x atlas -> refine top-6 peaks at full resolution
+    # 2. Coarse pass across downsampled BGR atlas -> refine top-6 peaks at full resolution
     coarse_base = max(12, int(round(base_tpl * reference_map.coarse_scale)))
-    coarse_tpl = cv2.resize(
-        minimap_gray, (coarse_base, coarse_base), interpolation=cv2.INTER_AREA
-    )
+    coarse_tpl = cv2.resize(bgr, (coarse_base, coarse_base), interpolation=cv2.INTER_AREA)
     coarse_mask = cv2.resize(
         mask_256, (coarse_base, coarse_base), interpolation=cv2.INTER_NEAREST
     )
 
-    ch, cw = reference_map.coarse_gray.shape[:2]
+    ch, cw = reference_map.coarse_bgr.shape[:2]
     if ch < coarse_base or cw < coarse_base:
         return 0.0, 0.0, 0.0
 
     coarse_res = cv2.matchTemplate(
-        reference_map.coarse_gray,
+        reference_map.coarse_bgr,
         coarse_tpl,
         cv2.TM_CCOEFF_NORMED,
         mask=coarse_mask,
     )
     if not np.all(np.isfinite(coarse_res)):
-        coarse_res = np.nan_to_num(coarse_res, nan=0.0, posinf=0.0, neginf=0.0)
+        coarse_res = np.nan_to_num(coarse_res, nan=-1.0, posinf=-1.0, neginf=-1.0)
 
     candidates: list[tuple[float, float]] = []
     res_work = coarse_res.copy()
@@ -708,19 +719,58 @@ class PositionSmoother:
         return pos
 
 
+def _find_genshin_client_rect() -> dict[str, int] | None:
+    """Passively read Genshin Impact window client area via Win32 (no process/memory access)."""
+    if sys.platform != "win32":
+        return None
+    try:
+        user32 = ctypes.windll.user32
+        hwnd = user32.FindWindowW(None, "Genshin Impact")
+        if not hwnd or not user32.IsWindowVisible(hwnd) or user32.IsIconic(hwnd):
+            return None
+
+        class _RECT(ctypes.Structure):
+            _fields_ = [
+                ("left", ctypes.c_long),
+                ("top", ctypes.c_long),
+                ("right", ctypes.c_long),
+                ("bottom", ctypes.c_long),
+            ]
+
+        class _POINT(ctypes.Structure):
+            _fields_ = [("x", ctypes.c_long), ("y", ctypes.c_long)]
+
+        rect = _RECT()
+        if not user32.GetClientRect(hwnd, ctypes.byref(rect)):
+            return None
+        w = int(rect.right - rect.left)
+        h = int(rect.bottom - rect.top)
+        if w < 640 or h < 360:
+            return None
+        pt = _POINT(0, 0)
+        if not user32.ClientToScreen(hwnd, ctypes.byref(pt)):
+            return None
+        return {"left": int(pt.x), "top": int(pt.y), "width": w, "height": h}
+    except Exception:
+        return None
+
+
 def capture_minimap_monitor_frame(monitor_index: int) -> np.ndarray:
-    """Capture Monitor 1 passively via mss inside caller's worker thread."""
+    """Capture Genshin client area (or Monitor 1 fallback) passively via mss."""
     try:
         with mss.mss() as sct:
             monitors = sct.monitors
             if not monitors:
                 raise MinimapCaptureError("No display monitors detected by mss.")
-            fallback_idx = 1 if len(monitors) > 1 else 0
-            idx = monitor_index if 1 <= monitor_index < len(monitors) else fallback_idx
-            mon = monitors[idx]
-            if int(mon.get("width", 0)) <= 0 or int(mon.get("height", 0)) <= 0:
-                raise MinimapCaptureError("Selected display monitor has zero dimensions.")
-            shot = sct.grab(mon)
+            region = _find_genshin_client_rect()
+            if region is None:
+                fallback_idx = 1 if len(monitors) > 1 else 0
+                idx = monitor_index if 1 <= monitor_index < len(monitors) else fallback_idx
+                mon = monitors[idx]
+                if int(mon.get("width", 0)) <= 0 or int(mon.get("height", 0)) <= 0:
+                    raise MinimapCaptureError("Selected display monitor has zero dimensions.")
+                region = mon
+            shot = sct.grab(region)
             bgra = np.array(shot, dtype=np.uint8)
     except MinimapCaptureError:
         raise
