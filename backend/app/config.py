@@ -55,7 +55,8 @@ class Settings(BaseSettings):
     DATABASE_PATH: str = ""
     CORS_ORIGINS: str = (
         "http://localhost:5173,http://127.0.0.1:5173,"
-        "http://localhost:4173,http://127.0.0.1:4173"
+        "http://localhost:4173,http://127.0.0.1:4173,"
+        "http://localhost:8000,http://127.0.0.1:8000"
     )
     ARTIFACT_HOTKEY: str = "F9"
     ENABLE_HOTKEY: bool = True

@@ -3,9 +3,11 @@ from __future__ import annotations
 import asyncio
 import os
 from contextlib import asynccontextmanager, suppress
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.config import Settings, get_settings
 from app.db import Database
@@ -125,6 +127,15 @@ def create_app(
     application.include_router(artifacts_router)
     application.include_router(map_router)
     application.include_router(ws_router)
+
+    # Serve built React frontend directly when frontend/dist exists (single-process App Mode)
+    frontend_dist = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+    if (frontend_dist / "index.html").is_file():
+        application.mount(
+            "/",
+            StaticFiles(directory=str(frontend_dist), html=True),
+            name="frontend",
+        )
 
     return application
 
