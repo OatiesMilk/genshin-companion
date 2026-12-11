@@ -33,17 +33,24 @@ export function ResinPanel({
 
   if (loading && !notes) {
     return (
-      <div className="rounded-xl bg-[#161F30] border border-[#1E293B] p-4 animate-pulse space-y-3">
-        <div className="h-4 w-32 bg-[#1E293B] rounded" />
-        <div className="h-8 w-24 bg-[#1E293B] rounded" />
-        <div className="h-2.5 w-full bg-[#1E293B] rounded" />
+      <div className="space-y-3">
+        <div className="rounded-xl bg-ui-card border border-ui-subtle p-4 animate-pulse space-y-3 shadow-card">
+          <div className="h-4 w-32 bg-ui-inset rounded" />
+          <div className="h-8 w-28 bg-ui-inset rounded" />
+          <div className="h-2 w-full bg-ui-inset rounded-full" />
+        </div>
+        <div className="rounded-xl bg-ui-card border border-ui-subtle p-4 animate-pulse space-y-2.5 shadow-card">
+          <div className="h-4 w-28 bg-ui-inset rounded" />
+          <div className="h-8 w-full bg-ui-inset rounded" />
+          <div className="h-8 w-full bg-ui-inset rounded" />
+        </div>
       </div>
     );
   }
 
   if (!notes) {
     return (
-      <div className="rounded-xl bg-[#161F30] border border-rose-500/30 p-4 text-xs text-rose-200">
+      <div className="ui-badge-err rounded-xl border p-4 text-xs">
         {error ?? "Unable to load Real-Time Notes."}
       </div>
     );
@@ -71,35 +78,47 @@ export function ResinPanel({
     )
   );
 
+  const finishedCount = notes.expeditions.filter((exp) => {
+    const rem =
+      exp.status === "Finished"
+        ? 0
+        : interpolateRemainingSeconds(
+            exp.remaining_seconds,
+            notes.fetched_at,
+            nowMs
+          );
+    return rem === 0;
+  }).length;
+
   return (
     <div className="space-y-3">
       {error && (
-        <div className="rounded-lg bg-amber-500/10 border border-amber-500/30 px-3 py-2 text-[11px] text-amber-200">
+        <div className="ui-badge-warn rounded-xl border px-3 py-2 text-[11px]">
           {error}
         </div>
       )}
 
       {/* Original Resin Card */}
-      <div className="rounded-xl bg-[#161F30] border border-[#1E293B] p-4 shadow-lg">
+      <section className="rounded-xl bg-ui-card border border-ui-subtle p-4 shadow-card">
         <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#4CC2F1]/10 border border-[#4CC2F1]/30 text-[#4CC2F1]">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-ui-inset border border-ui-subtle text-ui-primary">
               <Droplets className="w-5 h-5" />
             </div>
             <div>
-              <div className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+              <h2 className="text-[11px] font-semibold uppercase tracking-wider text-ui-secondary">
                 Original Resin
-              </div>
-              <div className="flex items-baseline gap-1.5 tabular-nums">
-                <span className="text-2xl font-bold text-slate-100">
+              </h2>
+              <div className="mt-0.5 flex items-baseline gap-1.5 tabular-nums">
+                <span className="text-[26px] leading-none font-bold text-ui-primary">
                   {resin.effectiveResin}
                 </span>
-                <span className="text-sm font-medium text-slate-400">
+                <span className="text-sm font-medium text-ui-muted">
                   / {resin.maxResin}
                 </span>
                 {resin.isOverflow && (
-                  <span className="ml-1.5 rounded px-1.5 py-0.5 text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                    Overflow +{resin.effectiveResin - resin.maxResin}
+                  <span className="ui-badge-warn ml-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold">
+                    +{resin.effectiveResin - resin.maxResin}
                   </span>
                 )}
               </div>
@@ -108,15 +127,15 @@ export function ResinPanel({
 
           <div className="text-right tabular-nums">
             {resin.isCapped ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 text-[11px] font-semibold text-amber-300">
+              <span className="ui-badge-warn inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold">
                 {resin.isOverflow ? "Overflow" : "Capped"}
               </span>
             ) : (
               <div className="space-y-0.5">
-                <div className="text-xs font-semibold text-[#F0C75E]">
+                <div className="text-xs font-semibold text-ui-primary">
                   +1 in {formatMS(resin.secondsToNextResin)}
                 </div>
-                <div className="text-[11px] text-slate-400">
+                <div className="text-[11px] text-ui-muted">
                   Full in {formatHMS(resin.effectiveRecovery)}
                 </div>
               </div>
@@ -124,128 +143,115 @@ export function ResinPanel({
           </div>
         </div>
 
-        <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#0B101B] border border-[#1E293B]">
+        <div className="mt-3.5 h-1.5 w-full overflow-hidden rounded-full bg-ui-inset">
           <div
             className={`h-full rounded-full transition-all duration-500 ${
-              resin.isCapped
-                ? "bg-gradient-to-r from-amber-500 to-[#F0C75E]"
-                : "bg-gradient-to-r from-[#4CC2F1] to-[#F0C75E]"
+              resin.isCapped ? "bg-amber-500" : "bg-ui-gold"
             }`}
             style={{ width: `${resinPct}%` }}
           />
         </div>
-      </div>
+      </section>
 
-      {/* Daily Status Row */}
-      <div className="grid grid-cols-3 gap-2">
+      {/* Daily Metrics Strip (Unified 3-Column Card) */}
+      <section className="grid grid-cols-3 divide-x divide-ui-subtle rounded-xl bg-ui-card border border-ui-subtle shadow-card overflow-hidden">
         {/* Commissions */}
-        <div className="rounded-xl bg-[#161F30] border border-[#1E293B] p-3">
-          <div className="flex items-center justify-between text-slate-400 mb-1">
+        <div className="p-3">
+          <div className="flex items-center justify-between text-ui-secondary mb-1">
             <span className="text-[10px] font-semibold uppercase tracking-wider">
               Commissions
             </span>
-            <ScrollText className="w-3.5 h-3.5 text-[#F0C75E]" />
+            <ScrollText className="w-3.5 h-3.5 text-ui-muted" />
           </div>
-          <div className="text-base font-bold text-slate-100 tabular-nums">
+          <div className="text-base font-bold text-ui-primary tabular-nums">
             {notes.completed_commissions} / {notes.max_commissions}
           </div>
           <div className="mt-1">
             {notes.claimed_commission_reward ? (
-              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-400">
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-500 dark:text-emerald-400">
                 <CheckCircle2 className="w-3 h-3" />
                 Claimed
               </span>
             ) : notes.completed_commissions >= notes.max_commissions ? (
-              <span className="text-[10px] font-medium text-[#F0C75E]">
+              <span className="text-[10px] font-semibold text-ui-gold-text">
                 Ready to Claim
               </span>
             ) : (
-              <span className="text-[10px] text-slate-400">In Progress</span>
+              <span className="text-[10px] text-ui-muted">In Progress</span>
             )}
           </div>
         </div>
 
         {/* Realm Currency */}
-        <div className="rounded-xl bg-[#161F30] border border-[#1E293B] p-3">
-          <div className="flex items-center justify-between text-slate-400 mb-1">
+        <div className="p-3">
+          <div className="flex items-center justify-between text-ui-secondary mb-1">
             <span className="text-[10px] font-semibold uppercase tracking-wider">
               Teapot
             </span>
-            <Coins className="w-3.5 h-3.5 text-[#D4AF37]" />
+            <Coins className="w-3.5 h-3.5 text-ui-muted" />
           </div>
-          <div className="text-base font-bold text-slate-100 tabular-nums">
+          <div className="text-base font-bold text-ui-primary tabular-nums">
             {notes.realm_currency}
-            <span className="text-[11px] font-normal text-slate-400">
+            <span className="text-[11px] font-normal text-ui-muted">
               /{notes.max_realm_currency}
             </span>
           </div>
-          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#0B101B]">
+          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-ui-inset">
             <div
-              className="h-full rounded-full bg-[#D4AF37]"
+              className="h-full rounded-full bg-ui-gold transition-all duration-300"
               style={{ width: `${realmPct}%` }}
             />
           </div>
         </div>
 
         {/* Parametric Transformer */}
-        <div className="rounded-xl bg-[#161F30] border border-[#1E293B] p-3">
-          <div className="flex items-center justify-between text-slate-400 mb-1">
+        <div className="p-3">
+          <div className="flex items-center justify-between text-ui-secondary mb-1">
             <span className="text-[10px] font-semibold uppercase tracking-wider">
               Transformer
             </span>
-            <Sparkles className="w-3.5 h-3.5 text-[#AF8EC1]" />
+            <Sparkles className="w-3.5 h-3.5 text-ui-muted" />
           </div>
           {transformerReady ? (
             <>
-              <div className="text-base font-bold text-emerald-400">Ready</div>
-              <div className="mt-1 text-[10px] text-slate-400">
+              <div className="text-base font-bold text-emerald-500 dark:text-emerald-400">
+                Ready
+              </div>
+              <div className="mt-1 text-[10px] text-ui-muted">
                 Available now
               </div>
             </>
           ) : (
             <>
-              <div className="text-sm font-bold text-slate-100 tabular-nums">
+              <div className="text-sm font-bold text-ui-primary tabular-nums">
                 {formatDurationDHMS(transformerRemaining)}
               </div>
-              <div className="mt-1 text-[10px] text-slate-400">Recharging</div>
+              <div className="mt-1 text-[10px] text-ui-muted">Recharging</div>
             </>
           )}
         </div>
-      </div>
+      </section>
 
-      {/* Expeditions List */}
-      <div className="rounded-xl bg-[#161F30] border border-[#1E293B] p-3.5">
-        <div className="flex items-center justify-between mb-2.5">
+      {/* Expeditions List (Hairline-Divided Single Card) */}
+      <section className="rounded-xl bg-ui-card border border-ui-subtle shadow-card overflow-hidden">
+        <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-ui-subtle">
           <div className="flex items-center gap-2">
-            <Compass className="w-4 h-4 text-[#D4AF37]" />
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+            <Compass className="w-4 h-4 text-ui-muted" />
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-ui-primary">
               Expeditions
             </h3>
           </div>
-          <span className="text-[11px] text-slate-400 tabular-nums">
-            {
-              notes.expeditions.filter((exp) => {
-                const rem =
-                  exp.status === "Finished"
-                    ? 0
-                    : interpolateRemainingSeconds(
-                        exp.remaining_seconds,
-                        notes.fetched_at,
-                        nowMs
-                      );
-                return rem === 0;
-              }).length
-            }{" "}
-            / {notes.expeditions.length} Finished
+          <span className="text-[11px] font-medium text-ui-secondary tabular-nums">
+            {finishedCount} / {notes.expeditions.length} Finished
           </span>
         </div>
 
         {notes.expeditions.length === 0 ? (
-          <p className="text-xs text-slate-500 py-2">
+          <p className="px-3.5 py-4 text-xs text-ui-muted">
             No active expeditions reported.
           </p>
         ) : (
-          <div className="space-y-2">
+          <div className="divide-y divide-ui-subtle">
             {notes.expeditions.map((exp, idx) => {
               const remaining =
                 exp.status === "Finished"
@@ -264,14 +270,14 @@ export function ResinPanel({
               return (
                 <div
                   key={`${exp.character_name}-${idx}`}
-                  className="flex items-center justify-between gap-3 rounded-lg bg-[#111827] border border-[#1E293B] px-3 py-2"
+                  className="flex items-center justify-between gap-3 px-3.5 py-2 hover:bg-ui-hover/60 transition-colors duration-150"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     {showImage ? (
                       <img
                         src={exp.icon ?? undefined}
                         alt={exp.character_name}
-                        className="h-7 w-7 rounded-full object-cover border border-[#2D3B55] bg-[#0B101B]"
+                        className="h-7 w-7 rounded-full object-cover border border-ui-strong bg-ui-inset shrink-0"
                         onError={() =>
                           setFailedIcons((prev) => ({
                             ...prev,
@@ -280,29 +286,25 @@ export function ResinPanel({
                         }
                       />
                     ) : (
-                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1C263B] border border-[#D4AF37]/40 text-xs font-bold text-[#F0C75E]">
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-ui-gold-border bg-ui-gold-soft text-[11px] font-bold text-ui-gold-text">
                         {initial}
                       </div>
                     )}
-                    <span className="truncate text-xs font-medium text-slate-200">
+                    <span className="truncate text-xs font-medium text-ui-primary">
                       {exp.character_name}
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0 tabular-nums">
+                  <div className="shrink-0 tabular-nums">
                     {isFinished ? (
-                      <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-ui-inset border border-ui-subtle px-2 py-0.5 text-[10px] font-medium text-ui-secondary">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                         Finished
                       </span>
                     ) : (
-                      <>
-                        <span className="text-xs font-medium text-slate-300">
-                          {formatHMS(remaining)}
-                        </span>
-                        <span className="rounded-full bg-sky-500/15 border border-sky-500/30 px-2 py-0.5 text-[10px] font-semibold text-sky-300">
-                          Ongoing
-                        </span>
-                      </>
+                      <span className="text-xs font-semibold text-ui-secondary">
+                        {formatHMS(remaining)}
+                      </span>
                     )}
                   </div>
                 </div>
@@ -310,7 +312,7 @@ export function ResinPanel({
             })}
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

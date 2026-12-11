@@ -156,26 +156,26 @@ const SCHEDULE_PRESETS: { label: string; days: DayOfWeek[] }[] = [
 ];
 
 const ELEMENT_BADGE_CLASSES: Record<string, string> = {
-  Pyro: "bg-rose-500/15 border-rose-500/35 text-rose-300",
+  Pyro: "bg-rose-500/15 border-rose-500/35 text-rose-700 dark:text-rose-300",
   Hydro: "bg-sky-500/15 border-sky-500/35 text-sky-300",
   Anemo: "bg-teal-500/15 border-teal-500/35 text-teal-300",
-  Electro: "bg-violet-500/15 border-violet-500/35 text-violet-300",
+  Electro: "bg-violet-500/15 border-violet-500/35 text-violet-700 dark:text-violet-300",
   Dendro: "bg-lime-500/15 border-lime-500/35 text-lime-300",
   Cryo: "bg-cyan-500/15 border-cyan-500/35 text-cyan-200",
-  Geo: "bg-amber-500/15 border-amber-500/35 text-amber-300",
+  Geo: "bg-amber-500/15 border-amber-500/35 text-amber-700 dark:text-amber-300",
 };
 
 function getElementBadgeClass(element: string): string {
   return (
     ELEMENT_BADGE_CLASSES[element] ??
-    "bg-[#161F30] border-[#1E293B] text-slate-300"
+    "bg-ui-card border-ui-subtle text-ui-secondary"
   );
 }
 
 function getWeaponRarityBadgeClass(rarity: 4 | 5): string {
   return rarity === 5
-    ? "bg-[#D4AF37]/15 border-[#D4AF37]/45 text-[#F0C75E]"
-    : "bg-violet-500/15 border-violet-500/35 text-violet-300";
+    ? "bg-ui-gold-soft border-ui-gold-border text-ui-gold-text"
+    : "bg-violet-500/15 border-violet-500/35 text-violet-700 dark:text-violet-300";
 }
 
 function clampInt(val: number, min: number, max: number): number {
@@ -213,6 +213,7 @@ export function PlannerPanel({
   onDeleteWeaponBuild,
 }: PlannerPanelProps) {
   const [domainFilter, setDomainFilter] = useState<DomainFilter>("all");
+  const [domainsExpanded, setDomainsExpanded] = useState(true);
   const [buildHubFilter, setBuildHubFilter] = useState<BuildHubFilter>("all");
 
   // Smart Character Build Builder state
@@ -751,6 +752,10 @@ export function PlannerPanel({
     const stepSize =
       options.stepSize ??
       (item.required >= 100_000 ? 10_000 : item.required >= 500 ? 10 : 1);
+    const sliderMax =
+      stepSize > 1
+        ? Math.ceil(item.required / stepSize) * stepSize
+        : item.required;
     const isEditing = editingMaterialKey === busyKey;
 
     const commitSliderValue = (nextVal: number) => {
@@ -760,7 +765,7 @@ export function PlannerPanel({
         delete copy[busyKey];
         return copy;
       });
-      const clamped = Math.max(0, Math.round(nextVal));
+      const clamped = Math.min(item.required, Math.max(0, Math.round(nextVal)));
       if (clamped !== item.owned) {
         void handleUpdateMaterial(kind, buildId, item.key, clamped, updater);
       }
@@ -783,7 +788,7 @@ export function PlannerPanel({
         className={`rounded-lg border px-2.5 py-1.5 text-[11px] space-y-1.5 ${
           done
             ? "bg-emerald-500/10 border-emerald-500/30"
-            : "bg-[#0B101B]/80 border-[#1E293B]"
+            : "bg-ui-inset/70 border-ui-subtle"
         }`}
       >
         <div className="flex items-center justify-between gap-2">
@@ -791,7 +796,7 @@ export function PlannerPanel({
             <div className="flex items-center gap-1.5">
               <span
                 className={`truncate font-medium ${
-                  done ? "text-emerald-200" : "text-slate-200"
+                  done ? "text-emerald-700 dark:text-emerald-200" : "text-ui-primary"
                 }`}
               >
                 {item.name}
@@ -807,8 +812,8 @@ export function PlannerPanel({
                 title={`Show ${item.name} spawn nodes on map`}
                 className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold transition-colors ${
                   isActiveOverlay
-                    ? "bg-[#D4AF37]/25 border-[#F0C75E] text-[#F0C75E]"
-                    : "bg-[#161F30] hover:bg-[#1C263B] border-[#2D3B55] text-[#4CC2F1] hover:border-[#4CC2F1]/50"
+                    ? "bg-ui-gold-soft border-ui-gold text-ui-gold-text"
+                    : "bg-ui-card hover:bg-ui-hover border-ui-strong text-[#0284C7] dark:text-[#4CC2F1] hover:border-[#4CC2F1]/50"
                 }`}
               >
                 <MapPin className="w-2.5 h-2.5" />
@@ -830,7 +835,7 @@ export function PlannerPanel({
               }
               aria-label={`Decrement ${item.name}`}
               title={stepSize > 1 ? `-${stepSize.toLocaleString()}` : "-1"}
-              className="flex h-5 w-5 items-center justify-center rounded bg-[#161F30] border border-[#1E293B] text-slate-300 hover:border-[#D4AF37] disabled:opacity-40"
+              className="flex h-5 w-5 items-center justify-center rounded bg-ui-card border border-ui-subtle text-ui-secondary hover:border-[#D4AF37] disabled:opacity-40"
             >
               <Minus className="w-2.5 h-2.5" />
             </button>
@@ -853,7 +858,7 @@ export function PlannerPanel({
                   }
                 }}
                 aria-label={`Set owned ${item.name}`}
-                className="w-20 rounded bg-[#161F30] border border-[#D4AF37]/60 px-1.5 py-0.5 text-center text-[11px] font-semibold text-slate-100 outline-none tabular-nums"
+                className="w-20 rounded bg-ui-card border border-ui-gold-border px-1.5 py-0.5 text-center text-[11px] font-semibold text-ui-primary outline-none tabular-nums"
               />
             ) : (
               <button
@@ -864,8 +869,8 @@ export function PlannerPanel({
                   setEditingMaterialText(String(item.owned));
                 }}
                 title="Click to type exact amount"
-                className={`min-w-[56px] rounded px-1 py-0.5 text-center font-semibold hover:bg-[#161F30] transition-colors ${
-                  done ? "text-emerald-300" : "text-slate-200"
+                className={`min-w-[56px] rounded px-1 py-0.5 text-center font-semibold hover:bg-ui-card transition-colors ${
+                  done ? "text-emerald-700 dark:text-emerald-300" : "text-ui-primary"
                 }`}
               >
                 {displayOwned.toLocaleString()}/{item.required.toLocaleString()}
@@ -886,7 +891,7 @@ export function PlannerPanel({
               }
               aria-label={`Increment ${item.name}`}
               title={stepSize > 1 ? `+${stepSize.toLocaleString()}` : "+1"}
-              className="flex h-5 w-5 items-center justify-center rounded bg-[#161F30] border border-[#1E293B] text-slate-300 hover:border-[#D4AF37] disabled:opacity-40"
+              className="flex h-5 w-5 items-center justify-center rounded bg-ui-card border border-ui-subtle text-ui-secondary hover:border-[#D4AF37] disabled:opacity-40"
             >
               <Plus className="w-2.5 h-2.5" />
             </button>
@@ -898,13 +903,14 @@ export function PlannerPanel({
             <input
               type="range"
               min={0}
-              max={item.required}
+              max={sliderMax}
               step={stepSize}
               disabled={itemBusy}
-              value={Math.min(item.required, displayOwned)}
+              value={displayOwned >= item.required ? sliderMax : displayOwned}
               aria-label={`${item.name} progress slider`}
               onChange={(e) => {
-                const val = Number(e.target.value);
+                const raw = Number(e.target.value);
+                const val = Math.min(item.required, raw);
                 setSliderDrafts((prev) => ({ ...prev, [busyKey]: val }));
               }}
               onMouseUp={(e) =>
@@ -916,8 +922,8 @@ export function PlannerPanel({
               onKeyUp={(e) =>
                 commitSliderValue(Number((e.target as HTMLInputElement).value))
               }
-              className={`h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-[#161F30] ${
-                done ? "accent-emerald-400" : "accent-[#D4AF37]"
+              className={`h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-ui-card ${
+                done ? "accent-emerald-500" : "ui-slider"
               }`}
             />
             {!done && (
@@ -934,7 +940,7 @@ export function PlannerPanel({
                   )
                 }
                 title={`Set ${item.name} to ${item.required.toLocaleString()}`}
-                className="rounded border border-[#2D3B55] bg-[#161F30] hover:border-[#D4AF37]/60 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-slate-300 hover:text-[#F0C75E] transition-colors disabled:opacity-40"
+                className="rounded border border-ui-strong bg-ui-card hover:border-ui-gold-border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-ui-secondary hover:text-ui-gold-text transition-colors disabled:opacity-40"
               >
                 Max
               </button>
@@ -947,112 +953,136 @@ export function PlannerPanel({
 
   return (
     <div className="space-y-3">
-      {/* Today's Open Domains */}
-      <div className="rounded-xl bg-[#161F30] border border-[#1E293B] p-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-          <div className="flex items-center gap-2">
-            <CalendarDays className="w-4 h-4 text-[#D4AF37]" />
-            <div>
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
+      {/* Today's Open Domains (Collapsible) */}
+      <section className="rounded-xl bg-ui-card border border-ui-subtle shadow-card overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setDomainsExpanded((prev) => !prev)}
+          aria-expanded={domainsExpanded}
+          className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left hover:bg-ui-hover/50 transition-colors duration-150"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <CalendarDays className="w-4 h-4 shrink-0 text-ui-gold-text" />
+            <div className="min-w-0">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-ui-primary">
                 Today&apos;s Open Domains
               </h3>
-              <p className="text-[11px] text-slate-400">
-                Server ({today?.server_timezone ?? "UTC+8"}) ·{" "}
-                <span className="text-[#F0C75E] font-medium">
+              <p className="text-[11px] text-ui-secondary truncate">
+                {today?.server_timezone ?? "UTC+8"} ·{" "}
+                <span className="text-ui-gold-text font-medium">
                   {today?.server_day ?? "Loading..."}
                 </span>
+                {today && (
+                  <span className="text-ui-muted">
+                    {" "}
+                    · {filteredDomains.length} open
+                  </span>
+                )}
               </p>
             </div>
           </div>
 
-          {today?.is_sunday_all_open && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/40 px-2.5 py-0.5 text-[10px] font-semibold text-[#F0C75E]">
-              <Sparkles className="w-3 h-3" />
-              Sunday — All Domains Open
-            </span>
-          )}
-        </div>
-
-        {/* Category filter */}
-        <div className="flex items-center gap-1.5 mb-2.5">
-          {(["all", "talent", "weapon"] as const).map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setDomainFilter(cat)}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-medium capitalize transition-colors ${
-                domainFilter === cat
-                  ? "bg-[#D4AF37]/20 text-[#F0C75E] border border-[#D4AF37]/40"
-                  : "bg-[#111827] text-slate-400 border border-[#1E293B] hover:text-slate-200"
+          <div className="flex items-center gap-2 shrink-0">
+            {today?.is_sunday_all_open && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-ui-gold-soft border border-ui-gold-border px-2 py-0.5 text-[10px] font-semibold text-ui-gold-text">
+                <Sparkles className="w-3 h-3" />
+                All Open
+              </span>
+            )}
+            <ChevronDown
+              className={`w-4 h-4 text-ui-muted transition-transform duration-150 ${
+                domainsExpanded ? "rotate-180" : ""
               }`}
-            >
-              {cat === "all" ? "All" : cat}
-            </button>
-          ))}
-        </div>
+            />
+          </div>
+        </button>
 
-        {loading && !today ? (
-          <div className="h-24 rounded-lg bg-[#111827] animate-pulse" />
-        ) : filteredDomains.length === 0 ? (
-          <p className="text-xs text-slate-500 py-2">
-            No matching domains available.
-          </p>
-        ) : (
-          <div className="max-h-48 overflow-y-auto teyvat-scroll space-y-1.5 pr-1">
-            {filteredDomains.map((dom) => {
-              const neededFor = activeTargetsByDomainId.get(dom.id);
-              const isHighlighted = Boolean(neededFor && neededFor.length > 0);
-              return (
-                <div
-                  key={dom.id}
-                  className={`rounded-lg px-3 py-2 border transition-colors ${
-                    isHighlighted
-                      ? "bg-[#1C263B] border-[#D4AF37]/50"
-                      : "bg-[#111827] border-[#1E293B]"
+        {domainsExpanded && (
+          <div className="border-t border-ui-subtle">
+            {/* Category filter */}
+            <div className="flex items-center gap-1.5 px-3.5 py-2 border-b border-ui-subtle bg-ui-inset/40">
+              {(["all", "talent", "weapon"] as const).map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setDomainFilter(cat)}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium capitalize transition-colors duration-150 ${
+                    domainFilter === cat
+                      ? "bg-ui-gold-soft text-ui-gold-text border border-ui-gold-border"
+                      : "bg-ui-card text-ui-secondary border border-ui-subtle hover:text-ui-primary"
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      {dom.category === "talent" ? (
-                        <BookOpen className="w-3.5 h-3.5 shrink-0 text-[#4CC2F1]" />
-                      ) : (
-                        <Sword className="w-3.5 h-3.5 shrink-0 text-[#EF7938]" />
-                      )}
-                      <span className="truncate text-xs font-semibold text-slate-200">
-                        {dom.series_name}
-                      </span>
-                    </div>
-                    <span className="shrink-0 text-[10px] text-slate-400">
-                      {dom.region}
-                    </span>
-                  </div>
+                  {cat === "all" ? "All" : cat}
+                </button>
+              ))}
+            </div>
 
-                  <div className="mt-1 flex flex-wrap items-center justify-between gap-1 text-[11px]">
-                    <span className="text-slate-400 truncate">
-                      {dom.domain_name}
-                    </span>
-                    {isHighlighted && neededFor && (
-                      <span className="rounded bg-[#D4AF37]/15 border border-[#D4AF37]/30 px-1.5 py-0.5 text-[10px] font-medium text-[#F0C75E]">
-                        Goal: {neededFor.join(", ")}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+            {loading && !today ? (
+              <div className="p-3.5">
+                <div className="h-20 rounded-lg bg-ui-inset animate-pulse" />
+              </div>
+            ) : filteredDomains.length === 0 ? (
+              <p className="px-3.5 py-4 text-xs text-ui-muted">
+                No matching domains available.
+              </p>
+            ) : (
+              <div className="max-h-48 overflow-y-auto teyvat-scroll divide-y divide-ui-subtle">
+                {filteredDomains.map((dom) => {
+                  const neededFor = activeTargetsByDomainId.get(dom.id);
+                  const isHighlighted = Boolean(neededFor && neededFor.length > 0);
+                  return (
+                    <div
+                      key={dom.id}
+                      className={`px-3.5 py-2 transition-colors duration-150 ${
+                        isHighlighted
+                          ? "bg-ui-gold-soft"
+                          : "hover:bg-ui-hover/50"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          {dom.category === "talent" ? (
+                            <BookOpen className="w-3.5 h-3.5 shrink-0 text-ui-secondary" />
+                          ) : (
+                            <Sword className="w-3.5 h-3.5 shrink-0 text-ui-secondary" />
+                          )}
+                          <span className="truncate text-xs font-semibold text-ui-primary">
+                            {dom.series_name}
+                          </span>
+                        </div>
+                        <span className="shrink-0 text-[10px] text-ui-muted">
+                          {dom.region}
+                        </span>
+                      </div>
+
+                      <div className="mt-0.5 flex flex-wrap items-center justify-between gap-1 text-[11px]">
+                        <span className="text-ui-secondary truncate">
+                          {dom.domain_name}
+                        </span>
+                        {isHighlighted && neededFor && (
+                          <span className="rounded bg-ui-gold-soft border border-ui-gold-border px-1.5 py-0.5 text-[10px] font-medium text-ui-gold-text">
+                            Goal: {neededFor.join(", ")}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
-      </div>
+      </section>
 
       {/* Unified Build Planner Hub (M4 Characters + M5 Weapons + M1 Custom Goals) */}
-      <div className="rounded-xl bg-[#161F30] border border-[#1E293B] p-3.5">
+      <div className="rounded-xl bg-ui-card border border-ui-subtle p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
           <div className="flex items-center gap-2 min-w-0">
-            <Layers className="w-4 h-4 text-[#D4AF37] shrink-0" />
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-200 truncate">
+            <Layers className="w-4 h-4 text-ui-gold-text shrink-0" />
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-ui-primary truncate">
               Build Planner
             </h3>
-            <span className="rounded-full bg-[#111827] border border-[#1E293B] px-2 py-0.5 text-[10px] text-slate-400 tabular-nums shrink-0">
+            <span className="rounded-full bg-ui-inset border border-ui-subtle px-2 py-0.5 text-[10px] text-ui-secondary tabular-nums shrink-0">
               {totalActiveCount} active
             </span>
           </div>
@@ -1063,8 +1093,8 @@ export function PlannerPanel({
               onClick={handleToggleCharacterBuilder}
               className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors shrink-0 ${
                 showBuildBuilder
-                  ? "bg-[#D4AF37]/25 border-[#F0C75E] text-[#F0C75E]"
-                  : "bg-[#D4AF37]/15 hover:bg-[#D4AF37]/25 border-[#D4AF37]/40 text-[#F0C75E]"
+                  ? "bg-ui-gold-soft border-ui-gold text-ui-gold-text"
+                  : "bg-ui-gold-soft hover:bg-ui-gold-soft border-ui-gold-border text-ui-gold-text"
               }`}
             >
               <UserPlus className="w-3 h-3" />
@@ -1076,8 +1106,8 @@ export function PlannerPanel({
               onClick={handleToggleWeaponBuilder}
               className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors shrink-0 ${
                 showWeaponBuilder
-                  ? "bg-[#4CC2F1]/25 border-[#4CC2F1] text-[#4CC2F1]"
-                  : "bg-[#4CC2F1]/15 hover:bg-[#4CC2F1]/25 border-[#4CC2F1]/40 text-[#4CC2F1]"
+                  ? "bg-[#4CC2F1]/25 border-[#4CC2F1] text-[#0284C7] dark:text-[#4CC2F1]"
+                  : "bg-[#4CC2F1]/15 hover:bg-[#4CC2F1]/25 border-[#4CC2F1]/40 text-[#0284C7] dark:text-[#4CC2F1]"
               }`}
             >
               <Sword className="w-3 h-3" />
@@ -1089,8 +1119,8 @@ export function PlannerPanel({
               onClick={handleToggleCustomForm}
               className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors shrink-0 ${
                 showForm
-                  ? "bg-emerald-500/20 border-emerald-400/60 text-emerald-300"
-                  : "bg-[#111827] hover:bg-[#1C263B] border-[#2D3B55] text-slate-300"
+                  ? "bg-emerald-500/20 border-emerald-400/60 text-emerald-700 dark:text-emerald-300"
+                  : "bg-ui-inset hover:bg-ui-hover border-ui-strong text-ui-secondary"
               }`}
             >
               <Target className="w-3 h-3" />
@@ -1135,8 +1165,8 @@ export function PlannerPanel({
                 onClick={() => setBuildHubFilter(pill.id)}
                 className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold border transition-colors ${
                   active
-                    ? "bg-[#D4AF37]/20 text-[#F0C75E] border-[#D4AF37]/45"
-                    : "bg-[#111827] text-slate-400 border-[#1E293B] hover:text-slate-200"
+                    ? "bg-ui-gold-soft text-ui-gold-text border-ui-gold-border"
+                    : "bg-ui-inset text-ui-secondary border-ui-subtle hover:text-ui-primary"
                 }`}
               >
                 <span>{pill.label}</span>
@@ -1152,18 +1182,18 @@ export function PlannerPanel({
         {showBuildBuilder && showCharactersSection && (
           <form
             onSubmit={handleSaveBuild}
-            className="mb-3 rounded-xl bg-[#111827] border border-[#2D3B55] p-3 space-y-3"
+            className="mb-3 rounded-xl bg-ui-inset border border-ui-strong p-3 space-y-3"
           >
             {/* Owned vs Pre-Farm Toggle + Refresh */}
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="inline-flex rounded-lg bg-[#0B101B] border border-[#1E293B] p-0.5">
+              <div className="inline-flex rounded-lg bg-ui-inset border border-ui-subtle p-0.5">
                 <button
                   type="button"
                   onClick={() => handlePickerModeChange("owned")}
                   className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                     pickerMode === "owned"
-                      ? "bg-[#D4AF37]/20 text-[#F0C75E] border border-[#D4AF37]/40"
-                      : "text-slate-400 hover:text-slate-200 border border-transparent"
+                      ? "bg-ui-gold-soft text-ui-gold-text border border-ui-gold-border"
+                      : "text-ui-secondary hover:text-ui-primary border border-transparent"
                   }`}
                 >
                   My Roster ({roster?.owned_count ?? 0})
@@ -1173,8 +1203,8 @@ export function PlannerPanel({
                   onClick={() => handlePickerModeChange("prefarm")}
                   className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                     pickerMode === "prefarm"
-                      ? "bg-[#4CC2F1]/20 text-[#4CC2F1] border border-[#4CC2F1]/40"
-                      : "text-slate-400 hover:text-slate-200 border border-transparent"
+                      ? "bg-[#4CC2F1]/20 text-[#0284C7] dark:text-[#4CC2F1] border border-[#4CC2F1]/40"
+                      : "text-ui-secondary hover:text-ui-primary border border-transparent"
                   }`}
                 >
                   All / Pre-Farm ({roster?.total_count ?? 0})
@@ -1187,7 +1217,7 @@ export function PlannerPanel({
                     roster.roster_source === "catalog_fallback") && (
                     <span
                       title={roster.error ?? "Using offline character catalog"}
-                      className="rounded bg-amber-500/15 border border-amber-500/35 px-1.5 py-0.5 text-[10px] font-medium text-amber-300"
+                      className="rounded bg-amber-500/15 border border-amber-500/35 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300"
                     >
                       {roster.roster_source === "catalog_fallback"
                         ? "Catalog Fallback"
@@ -1202,10 +1232,10 @@ export function PlannerPanel({
                     onClick={() => void onRefreshRoster()}
                     title="Refresh HoYoLAB Character Roster"
                     aria-label="Refresh Roster"
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#161F30] hover:bg-[#1C263B] border border-[#1E293B] px-2 py-1 text-[10px] font-medium text-slate-300 disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-lg bg-ui-card hover:bg-ui-hover border border-ui-subtle px-2 py-1 text-[10px] font-medium text-ui-secondary disabled:opacity-50"
                   >
                     <RefreshCw
-                      className={`w-3 h-3 ${rosterLoading ? "animate-spin text-[#F0C75E]" : ""}`}
+                      className={`w-3 h-3 ${rosterLoading ? "animate-spin text-ui-gold-text" : ""}`}
                     />
                     <span>Refresh</span>
                   </button>
@@ -1216,14 +1246,14 @@ export function PlannerPanel({
             {/* Search & Element Filters */}
             <div className="space-y-2">
               <div className="relative flex items-center">
-                <Search className="pointer-events-none absolute left-2.5 w-3.5 h-3.5 text-slate-500" />
+                <Search className="pointer-events-none absolute left-2.5 w-3.5 h-3.5 text-ui-muted" />
                 <input
                   type="text"
                   value={rosterSearch}
                   onChange={(e) => setRosterSearch(e.target.value)}
                   placeholder="Search character, talent, specialty..."
                   aria-label="Search characters"
-                  className="w-full rounded-lg bg-[#161F30] border border-[#1E293B] pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-[#D4AF37]"
+                  className="w-full rounded-lg bg-ui-card border border-ui-subtle pl-8 pr-3 py-1.5 text-xs text-ui-primary placeholder:text-ui-muted focus:outline-none focus:border-ui-gold"
                 />
               </div>
 
@@ -1235,8 +1265,8 @@ export function PlannerPanel({
                     onClick={() => setElementFilter(el)}
                     className={`rounded-md px-2 py-0.5 text-[10px] font-semibold border transition-colors ${
                       elementFilter === el
-                        ? "bg-[#D4AF37]/20 border-[#D4AF37]/50 text-[#F0C75E]"
-                        : "bg-[#161F30] border-[#1E293B] text-slate-400 hover:text-slate-200"
+                        ? "bg-ui-gold-soft border-ui-gold-border text-ui-gold-text"
+                        : "bg-ui-card border-ui-subtle text-ui-secondary hover:text-ui-primary"
                     }`}
                   >
                     {el}
@@ -1247,13 +1277,13 @@ export function PlannerPanel({
 
             {/* Character Selection List */}
             {!roster ? (
-              <div className="rounded-lg bg-[#161F30] border border-[#1E293B] p-3 text-center text-xs text-slate-400">
+              <div className="rounded-lg bg-ui-card border border-ui-subtle p-3 text-center text-xs text-ui-secondary">
                 {rosterLoading
                   ? "Loading character roster..."
                   : "Roster unavailable."}
               </div>
             ) : filteredRoster.length === 0 ? (
-              <div className="rounded-lg bg-[#161F30] border border-dashed border-[#1E293B] p-3 text-center text-xs text-slate-400">
+              <div className="rounded-lg bg-ui-card border border-dashed border-ui-subtle p-3 text-center text-xs text-ui-secondary">
                 {pickerMode === "owned" && roster.owned_count === 0
                   ? "No owned characters synced. Switch to All / Pre-Farm to plan any character."
                   : "No matching characters found."}
@@ -1269,12 +1299,12 @@ export function PlannerPanel({
                       onClick={() => handleSelectRosterCharacter(char)}
                       className={`flex items-center justify-between gap-1.5 rounded-lg border px-2.5 py-1.5 text-left transition-colors ${
                         selected
-                          ? "bg-[#1C263B] border-[#F0C75E]"
-                          : "bg-[#161F30] border-[#1E293B] hover:border-[#2D3B55]"
+                          ? "bg-ui-hover border-ui-gold"
+                          : "bg-ui-card border-ui-subtle hover:border-ui-strong"
                       }`}
                     >
                       <div className="min-w-0">
-                        <div className="truncate text-xs font-semibold text-slate-100">
+                        <div className="truncate text-xs font-semibold text-ui-primary">
                           {char.name}
                         </div>
                         <div className="mt-0.5 flex items-center gap-1">
@@ -1285,14 +1315,14 @@ export function PlannerPanel({
                           >
                             {char.element}
                           </span>
-                          <span className="text-[10px] text-slate-400">
+                          <span className="text-[10px] text-ui-secondary">
                             {char.rarity}★
                           </span>
                         </div>
                       </div>
                       <span
                         className={`shrink-0 text-[10px] font-semibold tabular-nums ${
-                          char.owned ? "text-[#F0C75E]" : "text-slate-500"
+                          char.owned ? "text-ui-gold-text" : "text-ui-muted"
                         }`}
                       >
                         {char.owned ? `Lv ${char.current_level}` : "Pre-Farm"}
@@ -1305,10 +1335,10 @@ export function PlannerPanel({
 
             {/* Selected Character Level / Ascension / Talents + Live Preview */}
             {selectedCharacter && buildDraft && (
-              <div className="rounded-lg bg-[#0B101B]/90 border border-[#1E293B] p-2.5 space-y-2.5">
+              <div className="rounded-lg bg-ui-inset/90 border border-ui-subtle p-2.5 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-slate-100">
+                    <span className="text-xs font-bold text-ui-primary">
                       {selectedCharacter.name}
                     </span>
                     <span
@@ -1319,12 +1349,12 @@ export function PlannerPanel({
                       {selectedCharacter.element}
                     </span>
                     {buildDraft.is_prefarm && (
-                      <span className="rounded bg-[#4CC2F1]/15 border border-[#4CC2F1]/35 px-1.5 py-0.5 text-[10px] font-semibold text-[#4CC2F1]">
+                      <span className="rounded bg-[#4CC2F1]/15 border border-[#4CC2F1]/35 px-1.5 py-0.5 text-[10px] font-semibold text-[#0284C7] dark:text-[#4CC2F1]">
                         Pre-Farm
                       </span>
                     )}
                   </div>
-                  <span className="text-[10px] text-slate-400">
+                  <span className="text-[10px] text-ui-secondary">
                     {selectedCharacter.talent_series} ·{" "}
                     {selectedCharacter.specialty_name}
                   </span>
@@ -1333,7 +1363,7 @@ export function PlannerPanel({
                 {/* Level Controls + Ascension 80/80+ Toggle */}
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[10px] text-slate-400 mb-0.5">
+                    <label className="block text-[10px] text-ui-secondary mb-0.5">
                       Current Level (1–90)
                     </label>
                     <div className="flex items-center gap-1.5">
@@ -1358,7 +1388,7 @@ export function PlannerPanel({
                             target_level: Math.max(prev.target_level, nextCur),
                           }));
                         }}
-                        className="w-full rounded-lg bg-[#161F30] border border-[#1E293B] px-2 py-1 text-xs text-slate-100 tabular-nums focus:outline-none focus:border-[#D4AF37]"
+                        className="w-full rounded-lg bg-ui-card border border-ui-subtle px-2 py-1 text-xs text-ui-primary tabular-nums focus:outline-none focus:border-ui-gold"
                       />
                       {isAscensionBoundary(buildDraft.current_level) && (
                         <button
@@ -1373,8 +1403,8 @@ export function PlannerPanel({
                           title="Toggle whether character has already ascended past this level cap"
                           className={`shrink-0 rounded-lg border px-2 py-1 text-[10px] font-bold tabular-nums transition-colors ${
                             buildDraft.current_ascended
-                              ? "bg-emerald-500/20 border-emerald-400/60 text-emerald-300"
-                              : "bg-[#D4AF37]/15 border-[#D4AF37]/50 text-[#F0C75E]"
+                              ? "bg-emerald-500/20 border-emerald-400/60 text-emerald-700 dark:text-emerald-300"
+                              : "bg-ui-gold-soft border-ui-gold-border text-ui-gold-text"
                           }`}
                         >
                           {buildDraft.current_level === 80
@@ -1390,7 +1420,7 @@ export function PlannerPanel({
                   </div>
 
                   <div>
-                    <label className="block text-[10px] text-slate-400 mb-0.5">
+                    <label className="block text-[10px] text-ui-secondary mb-0.5">
                       Target Level (1–90)
                     </label>
                     <input
@@ -1410,7 +1440,7 @@ export function PlannerPanel({
                           target_level: nextTarget,
                         }));
                       }}
-                      className="w-full rounded-lg bg-[#161F30] border border-[#1E293B] px-2 py-1 text-xs text-slate-100 tabular-nums focus:outline-none focus:border-[#D4AF37]"
+                      className="w-full rounded-lg bg-ui-card border border-ui-subtle px-2 py-1 text-xs text-ui-primary tabular-nums focus:outline-none focus:border-ui-gold"
                     />
                   </div>
                 </div>
@@ -1438,9 +1468,9 @@ export function PlannerPanel({
                   ).map((talent) => (
                     <div
                       key={talent.label}
-                      className="rounded-lg bg-[#161F30] border border-[#1E293B] p-1.5"
+                      className="rounded-lg bg-ui-card border border-ui-subtle p-1.5"
                     >
-                      <div className="text-[10px] font-semibold text-slate-400 mb-1">
+                      <div className="text-[10px] font-semibold text-ui-secondary mb-1">
                         {talent.label}
                       </div>
                       <div className="flex items-center gap-1">
@@ -1458,9 +1488,9 @@ export function PlannerPanel({
                               [talent.tgtKey]: Math.max(prev[talent.tgtKey], val),
                             }));
                           }}
-                          className="w-full rounded bg-[#0B101B] border border-[#1E293B] px-1.5 py-0.5 text-[11px] text-slate-100 tabular-nums text-center focus:outline-none focus:border-[#D4AF37]"
+                          className="w-full rounded bg-ui-inset border border-ui-subtle px-1.5 py-0.5 text-[11px] text-ui-primary tabular-nums text-center focus:outline-none focus:border-ui-gold"
                         />
-                        <span className="text-[10px] text-slate-500">→</span>
+                        <span className="text-[10px] text-ui-muted">→</span>
                         <input
                           type="number"
                           min={buildDraft[talent.curKey]}
@@ -1478,7 +1508,7 @@ export function PlannerPanel({
                               [talent.tgtKey]: val,
                             }));
                           }}
-                          className="w-full rounded bg-[#0B101B] border border-[#1E293B] px-1.5 py-0.5 text-[11px] text-slate-100 tabular-nums text-center focus:outline-none focus:border-[#D4AF37]"
+                          className="w-full rounded bg-ui-inset border border-ui-subtle px-1.5 py-0.5 text-[11px] text-ui-primary tabular-nums text-center focus:outline-none focus:border-ui-gold"
                         />
                       </div>
                     </div>
@@ -1487,27 +1517,27 @@ export function PlannerPanel({
 
                 {/* Live Calculation Preview */}
                 {previewLoading && !preview ? (
-                  <div className="h-12 rounded-lg bg-[#161F30] animate-pulse" />
+                  <div className="h-12 rounded-lg bg-ui-card animate-pulse" />
                 ) : preview ? (
-                  <div className="rounded-lg bg-[#161F30] border border-[#1E293B] p-2 space-y-1.5">
+                  <div className="rounded-lg bg-ui-card border border-ui-subtle p-2 space-y-1.5">
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-300">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-ui-secondary">
                         Required Materials Preview
                       </span>
                       <div className="flex items-center gap-1.5">
                         {preview.open_today && (
-                          <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
+                          <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300">
                             Open Today
                           </span>
                         )}
-                        <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[#D4AF37]/15 border border-[#D4AF37]/35 text-[#F0C75E] tabular-nums">
+                        <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-ui-gold-soft border border-ui-gold-border text-ui-gold-text tabular-nums">
                           ~{preview.estimated_resin.toLocaleString()} Resin
                         </span>
                       </div>
                     </div>
 
                     {preview.core_materials.length === 0 ? (
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-[11px] text-ui-secondary">
                         No core ascension/talent materials needed for this range.
                       </p>
                     ) : (
@@ -1515,10 +1545,10 @@ export function PlannerPanel({
                         {preview.core_materials.map((mat) => (
                           <span
                             key={mat.key}
-                            className="rounded bg-[#0B101B] border border-[#1E293B] px-1.5 py-0.5 text-[10px] text-slate-200 tabular-nums"
+                            className="rounded bg-ui-inset border border-ui-subtle px-1.5 py-0.5 text-[10px] text-ui-primary tabular-nums"
                           >
                             {mat.name}:{" "}
-                            <strong className="text-[#F0C75E]">
+                            <strong className="text-ui-gold-text">
                               {mat.required}
                             </strong>
                           </span>
@@ -1526,7 +1556,7 @@ export function PlannerPanel({
                       </div>
                     )}
 
-                    <div className="text-[10px] text-slate-400 tabular-nums">
+                    <div className="text-[10px] text-ui-secondary tabular-nums">
                       +{preview.extra_materials.length} extras (Gems, Mob Drops,{" "}
                       {preview.total_mora.toLocaleString()} Mora,{" "}
                       {preview.total_exp.toLocaleString()} EXP)
@@ -1535,13 +1565,13 @@ export function PlannerPanel({
                 ) : null}
 
                 {previewError && (
-                  <p className="text-[11px] text-rose-300">{previewError}</p>
+                  <p className="text-[11px] text-rose-700 dark:text-rose-300">{previewError}</p>
                 )}
 
                 <button
                   type="submit"
                   disabled={savingBuild}
-                  className="w-full rounded-lg bg-[#D4AF37] hover:bg-[#F0C75E] disabled:opacity-50 py-1.5 text-xs font-bold text-[#0B101B] transition-colors"
+                  className="w-full rounded-lg bg-ui-gold hover:bg-ui-gold-hover disabled:opacity-50 py-1.5 text-xs font-bold text-ui-gold-ink transition-colors"
                 >
                   {savingBuild ? "Saving Build..." : "Save Build"}
                 </button>
@@ -1554,18 +1584,18 @@ export function PlannerPanel({
         {showWeaponBuilder && showWeaponsSection && (
           <form
             onSubmit={handleSaveWeaponBuild}
-            className="mb-3 rounded-xl bg-[#111827] border border-[#2D3B55] p-3 space-y-3"
+            className="mb-3 rounded-xl bg-ui-inset border border-ui-strong p-3 space-y-3"
           >
             {/* My Weapons (Equipped) vs All / Pre-Farm Toggle + Refresh */}
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="inline-flex rounded-lg bg-[#0B101B] border border-[#1E293B] p-0.5">
+              <div className="inline-flex rounded-lg bg-ui-inset border border-ui-subtle p-0.5">
                 <button
                   type="button"
                   onClick={() => handleWeaponPickerModeChange("owned")}
                   className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                     weaponPickerMode === "owned"
-                      ? "bg-[#D4AF37]/20 text-[#F0C75E] border border-[#D4AF37]/40"
-                      : "text-slate-400 hover:text-slate-200 border border-transparent"
+                      ? "bg-ui-gold-soft text-ui-gold-text border border-ui-gold-border"
+                      : "text-ui-secondary hover:text-ui-primary border border-transparent"
                   }`}
                 >
                   My Weapons (Equipped) ({weaponRoster?.equipped_count ?? 0})
@@ -1575,8 +1605,8 @@ export function PlannerPanel({
                   onClick={() => handleWeaponPickerModeChange("prefarm")}
                   className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                     weaponPickerMode === "prefarm"
-                      ? "bg-[#4CC2F1]/20 text-[#4CC2F1] border border-[#4CC2F1]/40"
-                      : "text-slate-400 hover:text-slate-200 border border-transparent"
+                      ? "bg-[#4CC2F1]/20 text-[#0284C7] dark:text-[#4CC2F1] border border-[#4CC2F1]/40"
+                      : "text-ui-secondary hover:text-ui-primary border border-transparent"
                   }`}
                 >
                   All / Pre-Farm (
@@ -1595,7 +1625,7 @@ export function PlannerPanel({
                       title={
                         weaponRoster.error ?? "Using offline weapon catalog"
                       }
-                      className="rounded bg-amber-500/15 border border-amber-500/35 px-1.5 py-0.5 text-[10px] font-medium text-amber-300"
+                      className="rounded bg-amber-500/15 border border-amber-500/35 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300"
                     >
                       {weaponRoster.roster_source === "catalog_fallback"
                         ? "Catalog Fallback"
@@ -1610,10 +1640,10 @@ export function PlannerPanel({
                     onClick={() => void onRefreshWeaponRoster()}
                     title="Refresh HoYoLAB Equipped Weapons"
                     aria-label="Refresh Weapon Roster"
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#161F30] hover:bg-[#1C263B] border border-[#1E293B] px-2 py-1 text-[10px] font-medium text-slate-300 disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-lg bg-ui-card hover:bg-ui-hover border border-ui-subtle px-2 py-1 text-[10px] font-medium text-ui-secondary disabled:opacity-50"
                   >
                     <RefreshCw
-                      className={`w-3 h-3 ${weaponRosterLoading ? "animate-spin text-[#F0C75E]" : ""}`}
+                      className={`w-3 h-3 ${weaponRosterLoading ? "animate-spin text-ui-gold-text" : ""}`}
                     />
                     <span>Refresh</span>
                   </button>
@@ -1624,14 +1654,14 @@ export function PlannerPanel({
             {/* Search, Weapon Type & Rarity Filters */}
             <div className="space-y-2">
               <div className="relative flex items-center">
-                <Search className="pointer-events-none absolute left-2.5 w-3.5 h-3.5 text-slate-500" />
+                <Search className="pointer-events-none absolute left-2.5 w-3.5 h-3.5 text-ui-muted" />
                 <input
                   type="text"
                   value={weaponSearch}
                   onChange={(e) => setWeaponSearch(e.target.value)}
                   placeholder="Search weapon, character, series, domain..."
                   aria-label="Search weapons"
-                  className="w-full rounded-lg bg-[#161F30] border border-[#1E293B] pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-[#4CC2F1]"
+                  className="w-full rounded-lg bg-ui-card border border-ui-subtle pl-8 pr-3 py-1.5 text-xs text-ui-primary placeholder:text-ui-muted focus:outline-none focus:border-[#4CC2F1]"
                 />
               </div>
 
@@ -1644,8 +1674,8 @@ export function PlannerPanel({
                       onClick={() => setWeaponTypeFilter(wt)}
                       className={`rounded-md px-2 py-0.5 text-[10px] font-semibold border transition-colors ${
                         weaponTypeFilter === wt
-                          ? "bg-[#4CC2F1]/20 border-[#4CC2F1]/50 text-[#4CC2F1]"
-                          : "bg-[#161F30] border-[#1E293B] text-slate-400 hover:text-slate-200"
+                          ? "bg-[#4CC2F1]/20 border-[#4CC2F1]/50 text-[#0284C7] dark:text-[#4CC2F1]"
+                          : "bg-ui-card border-ui-subtle text-ui-secondary hover:text-ui-primary"
                       }`}
                     >
                       {wt}
@@ -1661,8 +1691,8 @@ export function PlannerPanel({
                       onClick={() => setWeaponRarityFilter(r)}
                       className={`rounded-md px-2 py-0.5 text-[10px] font-semibold border transition-colors ${
                         weaponRarityFilter === r
-                          ? "bg-[#D4AF37]/20 border-[#D4AF37]/50 text-[#F0C75E]"
-                          : "bg-[#161F30] border-[#1E293B] text-slate-400 hover:text-slate-200"
+                          ? "bg-ui-gold-soft border-ui-gold-border text-ui-gold-text"
+                          : "bg-ui-card border-ui-subtle text-ui-secondary hover:text-ui-primary"
                       }`}
                     >
                       {r === "All" ? "All" : `${r}★`}
@@ -1674,13 +1704,13 @@ export function PlannerPanel({
 
             {/* Weapon Selection List */}
             {!weaponRoster ? (
-              <div className="rounded-lg bg-[#161F30] border border-[#1E293B] p-3 text-center text-xs text-slate-400">
+              <div className="rounded-lg bg-ui-card border border-ui-subtle p-3 text-center text-xs text-ui-secondary">
                 {weaponRosterLoading
                   ? "Loading weapon roster..."
                   : "Weapon roster unavailable."}
               </div>
             ) : filteredWeaponRoster.length === 0 ? (
-              <div className="rounded-lg bg-[#161F30] border border-dashed border-[#1E293B] p-3 text-center text-xs text-slate-400">
+              <div className="rounded-lg bg-ui-card border border-dashed border-ui-subtle p-3 text-center text-xs text-ui-secondary">
                 {weaponPickerMode === "owned" &&
                 weaponRoster.equipped_count === 0
                   ? "No equipped weapons synced. Switch to All / Pre-Farm to plan any 4★ or 5★ weapon."
@@ -1698,12 +1728,12 @@ export function PlannerPanel({
                       onClick={() => handleSelectRosterWeapon(weapon)}
                       className={`flex items-center justify-between gap-1.5 rounded-lg border px-2.5 py-1.5 text-left transition-colors ${
                         selected
-                          ? "bg-[#1C263B] border-[#4CC2F1]"
-                          : "bg-[#161F30] border-[#1E293B] hover:border-[#2D3B55]"
+                          ? "bg-ui-hover border-[#4CC2F1]"
+                          : "bg-ui-card border-ui-subtle hover:border-ui-strong"
                       }`}
                     >
                       <div className="min-w-0">
-                        <div className="truncate text-xs font-semibold text-slate-100">
+                        <div className="truncate text-xs font-semibold text-ui-primary">
                           {weapon.name}
                         </div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-1">
@@ -1714,7 +1744,7 @@ export function PlannerPanel({
                           >
                             {weapon.rarity}★
                           </span>
-                          <span className="text-[10px] text-slate-400">
+                          <span className="text-[10px] text-ui-secondary">
                             {weapon.weapon_type}
                           </span>
                         </div>
@@ -1723,17 +1753,17 @@ export function PlannerPanel({
                       <div className="shrink-0 text-right tabular-nums">
                         {weaponPickerMode === "owned" && weapon.owned ? (
                           <>
-                            <div className="text-[10px] font-semibold text-[#F0C75E]">
+                            <div className="text-[10px] font-semibold text-ui-gold-text">
                               Lv {weapon.current_level} · R{weapon.refinement}
                             </div>
                             {weapon.equipped_by && (
-                              <div className="text-[9px] text-slate-400 truncate max-w-[74px]">
+                              <div className="text-[9px] text-ui-secondary truncate max-w-[74px]">
                                 On {weapon.equipped_by}
                               </div>
                             )}
                           </>
                         ) : (
-                          <span className="text-[10px] font-semibold text-[#4CC2F1]">
+                          <span className="text-[10px] font-semibold text-[#0284C7] dark:text-[#4CC2F1]">
                             Pre-Farm
                           </span>
                         )}
@@ -1746,10 +1776,10 @@ export function PlannerPanel({
 
             {/* Selected Weapon Level / Boundary / Refinement + Live Preview */}
             {selectedWeapon && weaponDraft && (
-              <div className="rounded-lg bg-[#0B101B]/90 border border-[#1E293B] p-2.5 space-y-2.5">
+              <div className="rounded-lg bg-ui-inset/90 border border-ui-subtle p-2.5 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-xs font-bold text-slate-100">
+                    <span className="text-xs font-bold text-ui-primary">
                       {selectedWeapon.name}
                     </span>
                     <span
@@ -1759,22 +1789,22 @@ export function PlannerPanel({
                     >
                       {selectedWeapon.rarity}★
                     </span>
-                    <span className="rounded border border-[#1E293B] bg-[#161F30] px-1.5 py-0.5 text-[10px] font-medium text-slate-300">
+                    <span className="rounded border border-ui-subtle bg-ui-card px-1.5 py-0.5 text-[10px] font-medium text-ui-secondary">
                       {selectedWeapon.weapon_type}
                     </span>
                     {weaponDraft.is_prefarm ? (
-                      <span className="rounded bg-[#4CC2F1]/15 border border-[#4CC2F1]/35 px-1.5 py-0.5 text-[10px] font-semibold text-[#4CC2F1]">
+                      <span className="rounded bg-[#4CC2F1]/15 border border-[#4CC2F1]/35 px-1.5 py-0.5 text-[10px] font-semibold text-[#0284C7] dark:text-[#4CC2F1]">
                         Pre-Farm
                       </span>
                     ) : (
                       weaponDraft.equipped_by && (
-                        <span className="rounded bg-[#D4AF37]/15 border border-[#D4AF37]/35 px-1.5 py-0.5 text-[10px] font-semibold text-[#F0C75E]">
+                        <span className="rounded bg-ui-gold-soft border border-ui-gold-border px-1.5 py-0.5 text-[10px] font-semibold text-ui-gold-text">
                           On {weaponDraft.equipped_by}
                         </span>
                       )
                     )}
                   </div>
-                  <span className="text-[10px] text-slate-400">
+                  <span className="text-[10px] text-ui-secondary">
                     {selectedWeapon.material_series} ·{" "}
                     {selectedWeapon.domain_name}
                   </span>
@@ -1783,7 +1813,7 @@ export function PlannerPanel({
                 {/* Current Level + Boundary, Target Level + Boundary, Refinement */}
                 <div className="grid grid-cols-3 gap-2">
                   <div>
-                    <label className="block text-[10px] text-slate-400 mb-0.5">
+                    <label className="block text-[10px] text-ui-secondary mb-0.5">
                       Current Level (1–90)
                     </label>
                     <div className="flex items-center gap-1">
@@ -1803,7 +1833,7 @@ export function PlannerPanel({
                             setWeaponDraftCurrentLevel(prev, nextCur)
                           );
                         }}
-                        className="w-full rounded-lg bg-[#161F30] border border-[#1E293B] px-2 py-1 text-xs text-slate-100 tabular-nums focus:outline-none focus:border-[#4CC2F1]"
+                        className="w-full rounded-lg bg-ui-card border border-ui-subtle px-2 py-1 text-xs text-ui-primary tabular-nums focus:outline-none focus:border-[#4CC2F1]"
                       />
                       {isAscensionBoundary(weaponDraft.current_level) && (
                         <button
@@ -1817,8 +1847,8 @@ export function PlannerPanel({
                           title="Toggle whether weapon has already ascended past this level cap"
                           className={`shrink-0 rounded-lg border px-1.5 py-1 text-[10px] font-bold tabular-nums transition-colors ${
                             weaponDraft.current_ascended
-                              ? "bg-emerald-500/20 border-emerald-400/60 text-emerald-300"
-                              : "bg-[#D4AF37]/15 border-[#D4AF37]/50 text-[#F0C75E]"
+                              ? "bg-emerald-500/20 border-emerald-400/60 text-emerald-700 dark:text-emerald-300"
+                              : "bg-ui-gold-soft border-ui-gold-border text-ui-gold-text"
                           }`}
                         >
                           {weaponDraft.current_ascended
@@ -1830,7 +1860,7 @@ export function PlannerPanel({
                   </div>
 
                   <div>
-                    <label className="block text-[10px] text-slate-400 mb-0.5">
+                    <label className="block text-[10px] text-ui-secondary mb-0.5">
                       Target Level (1–90)
                     </label>
                     <div className="flex items-center gap-1">
@@ -1850,7 +1880,7 @@ export function PlannerPanel({
                             setWeaponDraftTargetLevel(prev, nextTarget)
                           );
                         }}
-                        className="w-full rounded-lg bg-[#161F30] border border-[#1E293B] px-2 py-1 text-xs text-slate-100 tabular-nums focus:outline-none focus:border-[#4CC2F1]"
+                        className="w-full rounded-lg bg-ui-card border border-ui-subtle px-2 py-1 text-xs text-ui-primary tabular-nums focus:outline-none focus:border-[#4CC2F1]"
                       />
                       {isAscensionBoundary(weaponDraft.target_level) && (
                         <button
@@ -1864,8 +1894,8 @@ export function PlannerPanel({
                           title="Toggle whether target level includes ascending past cap"
                           className={`shrink-0 rounded-lg border px-1.5 py-1 text-[10px] font-bold tabular-nums transition-colors ${
                             weaponDraft.target_ascended
-                              ? "bg-emerald-500/20 border-emerald-400/60 text-emerald-300"
-                              : "bg-[#D4AF37]/15 border-[#D4AF37]/50 text-[#F0C75E]"
+                              ? "bg-emerald-500/20 border-emerald-400/60 text-emerald-700 dark:text-emerald-300"
+                              : "bg-ui-gold-soft border-ui-gold-border text-ui-gold-text"
                           }`}
                         >
                           {weaponDraft.target_ascended
@@ -1877,7 +1907,7 @@ export function PlannerPanel({
                   </div>
 
                   <div>
-                    <label className="block text-[10px] text-slate-400 mb-0.5">
+                    <label className="block text-[10px] text-ui-secondary mb-0.5">
                       Refinement
                     </label>
                     <select
@@ -1890,7 +1920,7 @@ export function PlannerPanel({
                           refinement: nextRef,
                         }));
                       }}
-                      className="w-full rounded-lg bg-[#161F30] border border-[#1E293B] px-2 py-1 text-xs text-slate-100 tabular-nums focus:outline-none focus:border-[#4CC2F1]"
+                      className="w-full rounded-lg bg-ui-card border border-ui-subtle px-2 py-1 text-xs text-ui-primary tabular-nums focus:outline-none focus:border-[#4CC2F1]"
                     >
                       {[1, 2, 3, 4, 5].map((r) => (
                         <option key={r} value={r}>
@@ -1903,27 +1933,27 @@ export function PlannerPanel({
 
                 {/* Live Weapon Calculation Preview */}
                 {weaponPreviewLoading && !weaponPreview ? (
-                  <div className="h-12 rounded-lg bg-[#161F30] animate-pulse" />
+                  <div className="h-12 rounded-lg bg-ui-card animate-pulse" />
                 ) : weaponPreview ? (
-                  <div className="rounded-lg bg-[#161F30] border border-[#1E293B] p-2 space-y-1.5">
+                  <div className="rounded-lg bg-ui-card border border-ui-subtle p-2 space-y-1.5">
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-300">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-ui-secondary">
                         Required Materials Preview
                       </span>
                       <div className="flex items-center gap-1.5">
                         {weaponPreview.open_today && (
-                          <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
+                          <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300">
                             Open Today
                           </span>
                         )}
-                        <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[#D4AF37]/15 border border-[#D4AF37]/35 text-[#F0C75E] tabular-nums">
+                        <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-ui-gold-soft border border-ui-gold-border text-ui-gold-text tabular-nums">
                           ~{weaponPreview.estimated_resin.toLocaleString()} Resin
                         </span>
                       </div>
                     </div>
 
                     {weaponPreview.core_materials.length === 0 ? (
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-[11px] text-ui-secondary">
                         No weapon domain ascension materials needed for this
                         range.
                       </p>
@@ -1932,10 +1962,10 @@ export function PlannerPanel({
                         {weaponPreview.core_materials.map((mat) => (
                           <span
                             key={mat.key}
-                            className="rounded bg-[#0B101B] border border-[#1E293B] px-1.5 py-0.5 text-[10px] text-slate-200 tabular-nums"
+                            className="rounded bg-ui-inset border border-ui-subtle px-1.5 py-0.5 text-[10px] text-ui-primary tabular-nums"
                           >
                             {mat.name}:{" "}
-                            <strong className="text-[#F0C75E]">
+                            <strong className="text-ui-gold-text">
                               {mat.required}
                             </strong>
                           </span>
@@ -1943,7 +1973,7 @@ export function PlannerPanel({
                       </div>
                     )}
 
-                    <div className="text-[10px] text-slate-400 tabular-nums">
+                    <div className="text-[10px] text-ui-secondary tabular-nums">
                       Elite Drops, Common Drops,{" "}
                       {weaponPreview.mystic_ores_required.toLocaleString()}{" "}
                       Mystic Ore, {weaponPreview.total_mora.toLocaleString()}{" "}
@@ -1953,7 +1983,7 @@ export function PlannerPanel({
                 ) : null}
 
                 {weaponPreviewError && (
-                  <p className="text-[11px] text-rose-300">
+                  <p className="text-[11px] text-rose-700 dark:text-rose-300">
                     {weaponPreviewError}
                   </p>
                 )}
@@ -1961,7 +1991,7 @@ export function PlannerPanel({
                 <button
                   type="submit"
                   disabled={savingWeaponBuild}
-                  className="w-full rounded-lg bg-[#4CC2F1] hover:bg-[#7AD3F6] disabled:opacity-50 py-1.5 text-xs font-bold text-[#0B101B] transition-colors"
+                  className="w-full rounded-lg bg-ui-gold hover:bg-ui-gold-hover disabled:opacity-50 py-1.5 text-xs font-bold text-ui-gold-ink transition-colors duration-150"
                 >
                   {savingWeaponBuild
                     ? "Saving Weapon Build..."
@@ -1976,7 +2006,7 @@ export function PlannerPanel({
         {showForm && showCustomSection && (
           <form
             onSubmit={handleSubmitCustomGoal}
-            className="mb-3 rounded-xl bg-[#111827] border border-[#2D3B55] p-3 space-y-2.5"
+            className="mb-3 rounded-xl bg-ui-inset border border-ui-strong p-3 space-y-2.5"
           >
             {/* Goal type toggle */}
             <div className="grid grid-cols-2 gap-1.5">
@@ -1987,8 +2017,8 @@ export function PlannerPanel({
                   onClick={() => handleGoalTypeChange(type)}
                   className={`py-1.5 rounded-lg text-xs font-semibold capitalize border transition-colors ${
                     goalType === type
-                      ? "bg-[#D4AF37]/20 border-[#D4AF37]/50 text-[#F0C75E]"
-                      : "bg-[#161F30] border-[#1E293B] text-slate-400 hover:text-slate-200"
+                      ? "bg-ui-gold-soft border-ui-gold-border text-ui-gold-text"
+                      : "bg-ui-card border-ui-subtle text-ui-secondary hover:text-ui-primary"
                   }`}
                 >
                   {type}
@@ -1998,13 +2028,13 @@ export function PlannerPanel({
 
             {/* Catalog Picker */}
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+              <label className="block text-[10px] font-semibold uppercase tracking-wider text-ui-secondary mb-1">
                 Catalog Preset (or Custom)
               </label>
               <select
                 value={selectedCatalogKey}
                 onChange={(e) => handleCatalogSelect(e.target.value)}
-                className="w-full rounded-lg bg-[#161F30] border border-[#1E293B] px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-[#D4AF37]"
+                className="w-full rounded-lg bg-ui-card border border-ui-subtle px-2.5 py-1.5 text-xs text-ui-primary focus:outline-none focus:border-ui-gold"
               >
                 <option value="custom">Custom Entry...</option>
                 {goalType === "character"
@@ -2033,7 +2063,7 @@ export function PlannerPanel({
                 value={targetName}
                 onChange={(e) => setTargetName(e.target.value)}
                 maxLength={120}
-                className="w-full rounded-lg bg-[#161F30] border border-[#1E293B] px-2.5 py-1.5 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-[#D4AF37]"
+                className="w-full rounded-lg bg-ui-card border border-ui-subtle px-2.5 py-1.5 text-xs text-ui-primary placeholder:text-ui-muted focus:outline-none focus:border-ui-gold"
               />
               <div className="grid grid-cols-2 gap-2">
                 <input
@@ -2042,7 +2072,7 @@ export function PlannerPanel({
                   value={materialName}
                   onChange={(e) => setMaterialName(e.target.value)}
                   maxLength={120}
-                  className="w-full rounded-lg bg-[#161F30] border border-[#1E293B] px-2.5 py-1.5 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-[#D4AF37]"
+                  className="w-full rounded-lg bg-ui-card border border-ui-subtle px-2.5 py-1.5 text-xs text-ui-primary placeholder:text-ui-muted focus:outline-none focus:border-ui-gold"
                 />
                 <input
                   type="text"
@@ -2050,7 +2080,7 @@ export function PlannerPanel({
                   value={domainName}
                   onChange={(e) => setDomainName(e.target.value)}
                   maxLength={120}
-                  className="w-full rounded-lg bg-[#161F30] border border-[#1E293B] px-2.5 py-1.5 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-[#D4AF37]"
+                  className="w-full rounded-lg bg-ui-card border border-ui-subtle px-2.5 py-1.5 text-xs text-ui-primary placeholder:text-ui-muted focus:outline-none focus:border-ui-gold"
                 />
               </div>
             </div>
@@ -2058,7 +2088,7 @@ export function PlannerPanel({
             {/* Open Days */}
             <div>
               <div className="flex items-center justify-between mb-1">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-ui-secondary">
                   Open Days
                 </span>
                 <div className="flex gap-1">
@@ -2067,7 +2097,7 @@ export function PlannerPanel({
                       key={preset.label}
                       type="button"
                       onClick={() => setOpenDays(preset.days)}
-                      className="rounded bg-[#161F30] border border-[#1E293B] px-1.5 py-0.5 text-[10px] text-slate-400 hover:text-[#F0C75E]"
+                      className="rounded bg-ui-card border border-ui-subtle px-1.5 py-0.5 text-[10px] text-ui-secondary hover:text-ui-gold-text"
                     >
                       {preset.label}
                     </button>
@@ -2084,8 +2114,8 @@ export function PlannerPanel({
                       onClick={() => toggleDay(day)}
                       className={`py-1 rounded text-[10px] font-medium border transition-colors ${
                         active
-                          ? "bg-[#D4AF37]/20 border-[#D4AF37]/50 text-[#F0C75E]"
-                          : "bg-[#161F30] border-[#1E293B] text-slate-500"
+                          ? "bg-ui-gold-soft border-ui-gold-border text-ui-gold-text"
+                          : "bg-ui-card border-ui-subtle text-ui-muted"
                       }`}
                     >
                       {SHORT_DAY[day]}
@@ -2098,7 +2128,7 @@ export function PlannerPanel({
             {/* Target count, priority, notes */}
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-[10px] text-slate-400 mb-0.5">
+                <label className="block text-[10px] text-ui-secondary mb-0.5">
                   Target Count
                 </label>
                 <input
@@ -2109,17 +2139,17 @@ export function PlannerPanel({
                   onChange={(e) =>
                     setTargetCount(Math.max(1, Number(e.target.value) || 1))
                   }
-                  className="w-full rounded-lg bg-[#161F30] border border-[#1E293B] px-2.5 py-1 text-xs text-slate-200 tabular-nums focus:outline-none focus:border-[#D4AF37]"
+                  className="w-full rounded-lg bg-ui-card border border-ui-subtle px-2.5 py-1 text-xs text-ui-primary tabular-nums focus:outline-none focus:border-ui-gold"
                 />
               </div>
               <div>
-                <label className="block text-[10px] text-slate-400 mb-0.5">
+                <label className="block text-[10px] text-ui-secondary mb-0.5">
                   Priority (1–5)
                 </label>
                 <select
                   value={priority}
                   onChange={(e) => setPriority(Number(e.target.value))}
-                  className="w-full rounded-lg bg-[#161F30] border border-[#1E293B] px-2.5 py-1 text-xs text-slate-200 tabular-nums focus:outline-none focus:border-[#D4AF37]"
+                  className="w-full rounded-lg bg-ui-card border border-ui-subtle px-2.5 py-1 text-xs text-ui-primary tabular-nums focus:outline-none focus:border-ui-gold"
                 >
                   {[5, 4, 3, 2, 1].map((p) => (
                     <option key={p} value={p}>
@@ -2136,15 +2166,15 @@ export function PlannerPanel({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               maxLength={500}
-              className="w-full rounded-lg bg-[#161F30] border border-[#1E293B] px-2.5 py-1.5 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-[#D4AF37]"
+              className="w-full rounded-lg bg-ui-card border border-ui-subtle px-2.5 py-1.5 text-xs text-ui-primary placeholder:text-ui-muted focus:outline-none focus:border-ui-gold"
             />
 
-            {formError && <p className="text-[11px] text-rose-300">{formError}</p>}
+            {formError && <p className="text-[11px] text-rose-700 dark:text-rose-300">{formError}</p>}
 
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-lg bg-[#D4AF37] hover:bg-[#F0C75E] disabled:opacity-50 py-1.5 text-xs font-bold text-[#0B101B] transition-colors"
+              className="w-full rounded-lg bg-ui-gold hover:bg-ui-gold-hover disabled:opacity-50 py-1.5 text-xs font-bold text-ui-gold-ink transition-colors"
             >
               {submitting ? "Saving..." : "Save Farming Goal"}
             </button>
@@ -2163,7 +2193,7 @@ export function PlannerPanel({
 
           if (totalVisible === 0) {
             return (
-              <div className="rounded-lg bg-[#111827] border border-dashed border-[#1E293B] py-5 text-center text-xs text-slate-500">
+              <div className="rounded-lg bg-ui-inset border border-dashed border-ui-subtle py-5 text-center text-xs text-ui-muted">
                 {buildHubFilter === "characters"
                   ? "No character builds yet. Click \u201c+ Add Character\u201d to plan ascension & talents."
                   : buildHubFilter === "weapons"
@@ -2198,10 +2228,10 @@ export function PlannerPanel({
                       data-build-card={scopedBuildKey}
                       className={`rounded-xl border p-3 transition-colors ${
                         build.completed
-                          ? "bg-[#111827]/60 border-[#1E293B] opacity-70"
+                          ? "bg-ui-inset/60 border-ui-subtle opacity-70"
                           : openToday
-                            ? "bg-[#111827] border-[#D4AF37]/45"
-                            : "bg-[#111827] border-[#1E293B]"
+                            ? "bg-ui-inset border-ui-gold-border"
+                            : "bg-ui-inset border-ui-subtle"
                       }`}
                     >
                       {/* Card Header */}
@@ -2225,8 +2255,8 @@ export function PlannerPanel({
                             }
                             className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
                               build.completed
-                                ? "bg-emerald-500 border-emerald-400 text-[#0B101B]"
-                                : "bg-[#161F30] border-[#2D3B55] hover:border-[#D4AF37]"
+                                ? "bg-emerald-500 border-emerald-400 text-ui-gold-ink"
+                                : "bg-ui-card border-ui-strong hover:border-[#D4AF37]"
                             }`}
                           >
                             {build.completed && (
@@ -2239,8 +2269,8 @@ export function PlannerPanel({
                               <span
                                 className={`text-xs font-bold ${
                                   build.completed
-                                    ? "line-through text-slate-400"
-                                    : "text-slate-100"
+                                    ? "line-through text-ui-secondary"
+                                    : "text-ui-primary"
                                 }`}
                               >
                                 {build.character_name}
@@ -2253,21 +2283,21 @@ export function PlannerPanel({
                                 {build.element}
                               </span>
                               {build.is_prefarm && (
-                                <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[#4CC2F1]/15 border border-[#4CC2F1]/35 text-[#4CC2F1]">
+                                <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[#4CC2F1]/15 border border-[#4CC2F1]/35 text-[#0284C7] dark:text-[#4CC2F1]">
                                   Pre-Farm
                                 </span>
                               )}
                               {openToday && (
-                                <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
+                                <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300">
                                   Open Today
                                 </span>
                               )}
-                              <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[#D4AF37]/15 border border-[#D4AF37]/35 text-[#F0C75E] tabular-nums">
+                              <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-ui-gold-soft border border-ui-gold-border text-ui-gold-text tabular-nums">
                                 ~{build.estimated_resin.toLocaleString()} Resin
                               </span>
                             </div>
 
-                            <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-400 tabular-nums">
+                            <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-ui-secondary tabular-nums">
                               <span>{levelLabel}</span>
                               <span className="text-slate-600">·</span>
                               <span>Talents {talentLabel}</span>
@@ -2289,7 +2319,7 @@ export function PlannerPanel({
                               )
                             }
                             aria-label={`Delete ${build.character_name} build`}
-                            className="shrink-0 rounded p-1 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                            className="shrink-0 rounded p-1 text-ui-muted hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -2310,7 +2340,7 @@ export function PlannerPanel({
 
                       {/* Collapsible Extras Drawer */}
                       {build.extra_materials.length > 0 && (
-                        <div className="mt-2.5 pt-2 border-t border-[#1E293B]">
+                        <div className="mt-2.5 pt-2 border-t border-ui-subtle">
                           <button
                             type="button"
                             aria-expanded={extrasExpanded}
@@ -2320,17 +2350,17 @@ export function PlannerPanel({
                                 [scopedBuildKey]: !prev[scopedBuildKey],
                               }))
                             }
-                            className="flex w-full items-center justify-between rounded-lg bg-[#161F30]/70 hover:bg-[#161F30] px-2.5 py-1.5 text-[11px] font-semibold text-slate-300 transition-colors"
+                            className="flex w-full items-center justify-between rounded-lg bg-ui-card/70 hover:bg-ui-card px-2.5 py-1.5 text-[11px] font-semibold text-ui-secondary transition-colors"
                           >
                             <span className="flex items-center gap-1.5">
                               {extrasExpanded ? (
-                                <ChevronDown className="w-3.5 h-3.5 text-[#D4AF37]" />
+                                <ChevronDown className="w-3.5 h-3.5 text-ui-gold-text" />
                               ) : (
-                                <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                                <ChevronRight className="w-3.5 h-3.5 text-ui-secondary" />
                               )}
                               <span>Gems, Mob Drops, Mora &amp; EXP</span>
                             </span>
-                            <span className="text-[10px] text-slate-400 tabular-nums">
+                            <span className="text-[10px] text-ui-secondary tabular-nums">
                               {build.extra_materials.length} items
                             </span>
                           </button>
@@ -2376,10 +2406,10 @@ export function PlannerPanel({
                       data-build-card={scopedBuildKey}
                       className={`rounded-xl border p-3 transition-colors ${
                         build.completed
-                          ? "bg-[#111827]/60 border-[#1E293B] opacity-70"
+                          ? "bg-ui-inset/60 border-ui-subtle opacity-70"
                           : openToday
-                            ? "bg-[#111827] border-[#D4AF37]/45"
-                            : "bg-[#111827] border-[#1E293B]"
+                            ? "bg-ui-inset border-ui-gold-border"
+                            : "bg-ui-inset border-ui-subtle"
                       }`}
                     >
                       {/* Card Header */}
@@ -2403,8 +2433,8 @@ export function PlannerPanel({
                             }
                             className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
                               build.completed
-                                ? "bg-emerald-500 border-emerald-400 text-[#0B101B]"
-                                : "bg-[#161F30] border-[#2D3B55] hover:border-[#D4AF37]"
+                                ? "bg-emerald-500 border-emerald-400 text-ui-gold-ink"
+                                : "bg-ui-card border-ui-strong hover:border-[#D4AF37]"
                             }`}
                           >
                             {build.completed && (
@@ -2417,8 +2447,8 @@ export function PlannerPanel({
                               <span
                                 className={`text-xs font-bold ${
                                   build.completed
-                                    ? "line-through text-slate-400"
-                                    : "text-slate-100"
+                                    ? "line-through text-ui-secondary"
+                                    : "text-ui-primary"
                                 }`}
                               >
                                 {build.weapon_name}
@@ -2430,34 +2460,34 @@ export function PlannerPanel({
                               >
                                 {build.rarity}★
                               </span>
-                              <span className="rounded border border-[#1E293B] bg-[#161F30] px-1.5 py-0.5 text-[10px] font-medium text-slate-300">
+                              <span className="rounded border border-ui-subtle bg-ui-card px-1.5 py-0.5 text-[10px] font-medium text-ui-secondary">
                                 {build.weapon_type}
                               </span>
-                              <span className="rounded border border-[#1E293B] bg-[#161F30] px-1.5 py-0.5 text-[10px] font-semibold text-slate-200 tabular-nums">
+                              <span className="rounded border border-ui-subtle bg-ui-card px-1.5 py-0.5 text-[10px] font-semibold text-ui-primary tabular-nums">
                                 R{build.refinement}
                               </span>
                               {build.is_prefarm ? (
-                                <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[#4CC2F1]/15 border border-[#4CC2F1]/35 text-[#4CC2F1]">
+                                <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[#4CC2F1]/15 border border-[#4CC2F1]/35 text-[#0284C7] dark:text-[#4CC2F1]">
                                   Pre-Farm
                                 </span>
                               ) : (
                                 build.equipped_by && (
-                                  <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[#D4AF37]/15 border border-[#D4AF37]/35 text-[#F0C75E]">
+                                  <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-ui-gold-soft border border-ui-gold-border text-ui-gold-text">
                                     On {build.equipped_by}
                                   </span>
                                 )
                               )}
                               {openToday && (
-                                <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
+                                <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300">
                                   Open Today
                                 </span>
                               )}
-                              <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[#D4AF37]/15 border border-[#D4AF37]/35 text-[#F0C75E] tabular-nums">
+                              <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-ui-gold-soft border border-ui-gold-border text-ui-gold-text tabular-nums">
                                 ~{build.estimated_resin.toLocaleString()} Resin
                               </span>
                             </div>
 
-                            <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-400 tabular-nums">
+                            <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-ui-secondary tabular-nums">
                               <span>{levelLabel}</span>
                               <span className="text-slate-600">·</span>
                               <span className="truncate">
@@ -2481,7 +2511,7 @@ export function PlannerPanel({
                               )
                             }
                             aria-label={`Delete ${build.weapon_name} build`}
-                            className="shrink-0 rounded p-1 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                            className="shrink-0 rounded p-1 text-ui-muted hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -2503,7 +2533,7 @@ export function PlannerPanel({
 
                       {/* Collapsible Extras Drawer (Elite Drops, Common Drops, Ore & Mora) */}
                       {build.extra_materials.length > 0 && (
-                        <div className="mt-2.5 pt-2 border-t border-[#1E293B]">
+                        <div className="mt-2.5 pt-2 border-t border-ui-subtle">
                           <button
                             type="button"
                             aria-expanded={extrasExpanded}
@@ -2513,19 +2543,19 @@ export function PlannerPanel({
                                 [scopedBuildKey]: !prev[scopedBuildKey],
                               }))
                             }
-                            className="flex w-full items-center justify-between rounded-lg bg-[#161F30]/70 hover:bg-[#161F30] px-2.5 py-1.5 text-[11px] font-semibold text-slate-300 transition-colors"
+                            className="flex w-full items-center justify-between rounded-lg bg-ui-card/70 hover:bg-ui-card px-2.5 py-1.5 text-[11px] font-semibold text-ui-secondary transition-colors"
                           >
                             <span className="flex items-center gap-1.5">
                               {extrasExpanded ? (
-                                <ChevronDown className="w-3.5 h-3.5 text-[#D4AF37]" />
+                                <ChevronDown className="w-3.5 h-3.5 text-ui-gold-text" />
                               ) : (
-                                <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                                <ChevronRight className="w-3.5 h-3.5 text-ui-secondary" />
                               )}
                               <span>
                                 Elite Drops, Common Drops, Ore &amp; Mora
                               </span>
                             </span>
-                            <span className="text-[10px] text-slate-400 tabular-nums">
+                            <span className="text-[10px] text-ui-secondary tabular-nums">
                               {build.extra_materials.length} items
                             </span>
                           </button>
@@ -2570,10 +2600,10 @@ export function PlannerPanel({
                       key={`goal:${goal.id}`}
                       className={`rounded-lg border p-3 transition-colors ${
                         goal.completed
-                          ? "bg-[#111827]/60 border-[#1E293B] opacity-70"
+                          ? "bg-ui-inset/60 border-ui-subtle opacity-70"
                           : openToday
-                            ? "bg-[#111827] border-[#D4AF37]/45"
-                            : "bg-[#111827] border-[#1E293B]"
+                            ? "bg-ui-inset border-ui-gold-border"
+                            : "bg-ui-inset border-ui-subtle"
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -2595,8 +2625,8 @@ export function PlannerPanel({
                             }
                             className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
                               goal.completed
-                                ? "bg-emerald-500 border-emerald-400 text-[#0B101B]"
-                                : "bg-[#161F30] border-[#2D3B55] hover:border-[#D4AF37]"
+                                ? "bg-emerald-500 border-emerald-400 text-ui-gold-ink"
+                                : "bg-ui-card border-ui-strong hover:border-[#D4AF37]"
                             }`}
                           >
                             {goal.completed && (
@@ -2609,35 +2639,35 @@ export function PlannerPanel({
                               <span
                                 className={`text-xs font-semibold ${
                                   goal.completed
-                                    ? "line-through text-slate-400"
-                                    : "text-slate-100"
+                                    ? "line-through text-ui-secondary"
+                                    : "text-ui-primary"
                                 }`}
                               >
                                 {goal.target_name}
                               </span>
-                              <span className="rounded px-1.5 py-0.5 text-[10px] font-medium uppercase bg-[#161F30] border border-[#1E293B] text-slate-400">
+                              <span className="rounded px-1.5 py-0.5 text-[10px] font-medium uppercase bg-ui-card border border-ui-subtle text-ui-secondary">
                                 {goal.goal_type}
                               </span>
-                              <span className="rounded px-1.5 py-0.5 text-[10px] font-medium bg-[#161F30] border border-[#1E293B] text-slate-400 tabular-nums">
+                              <span className="rounded px-1.5 py-0.5 text-[10px] font-medium bg-ui-card border border-ui-subtle text-ui-secondary tabular-nums">
                                 P{goal.priority}
                               </span>
                               {openToday && (
-                                <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
+                                <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300">
                                   Open Today
                                 </span>
                               )}
                             </div>
-                            <div className="mt-0.5 text-[11px] text-slate-400">
+                            <div className="mt-0.5 text-[11px] text-ui-secondary">
                               {goal.material_name} · {goal.domain_name}
                             </div>
-                            <div className="mt-0.5 text-[10px] text-slate-500">
+                            <div className="mt-0.5 text-[10px] text-ui-muted">
                               Days:{" "}
                               {goal.open_days
                                 .map((d) => SHORT_DAY[d])
                                 .join(", ")}
                             </div>
                             {goal.notes && (
-                              <p className="mt-1 text-[11px] italic text-slate-400">
+                              <p className="mt-1 text-[11px] italic text-ui-secondary">
                                 {goal.notes}
                               </p>
                             )}
@@ -2653,7 +2683,7 @@ export function PlannerPanel({
                             )
                           }
                           aria-label={`Delete ${goal.target_name} goal`}
-                          className="shrink-0 rounded p-1 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                          className="shrink-0 rounded p-1 text-ui-muted hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -2661,10 +2691,10 @@ export function PlannerPanel({
 
                       {/* Progress & +/- controls */}
                       <div className="mt-2.5 flex items-center gap-2">
-                        <div className="flex-1 h-1.5 overflow-hidden rounded-full bg-[#0B101B]">
+                        <div className="flex-1 h-1.5 overflow-hidden rounded-full bg-ui-inset">
                           <div
                             className={`h-full rounded-full transition-all ${
-                              goal.completed ? "bg-emerald-400" : "bg-[#D4AF37]"
+                              goal.completed ? "bg-emerald-400" : "bg-ui-gold"
                             }`}
                             style={{ width: `${pct}%` }}
                           />
@@ -2684,11 +2714,11 @@ export function PlannerPanel({
                               )
                             }
                             aria-label="Decrement goal count"
-                            className="flex h-5 w-5 items-center justify-center rounded bg-[#161F30] border border-[#1E293B] text-slate-300 hover:border-[#D4AF37] disabled:opacity-40"
+                            className="flex h-5 w-5 items-center justify-center rounded bg-ui-card border border-ui-subtle text-ui-secondary hover:border-[#D4AF37] disabled:opacity-40"
                           >
                             <Minus className="w-3 h-3" />
                           </button>
-                          <span className="min-w-[44px] text-center text-[11px] font-semibold text-slate-200">
+                          <span className="min-w-[44px] text-center text-[11px] font-semibold text-ui-primary">
                             {goal.current_count}/{goal.target_count}
                           </span>
                           <button
@@ -2702,7 +2732,7 @@ export function PlannerPanel({
                               )
                             }
                             aria-label="Increment goal count"
-                            className="flex h-5 w-5 items-center justify-center rounded bg-[#161F30] border border-[#1E293B] text-slate-300 hover:border-[#D4AF37] disabled:opacity-40"
+                            className="flex h-5 w-5 items-center justify-center rounded bg-ui-card border border-ui-subtle text-ui-secondary hover:border-[#D4AF37] disabled:opacity-40"
                           >
                             <Plus className="w-3 h-3" />
                           </button>

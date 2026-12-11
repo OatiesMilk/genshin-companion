@@ -1,9 +1,30 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: "class",
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
   theme: {
     extend: {
       colors: {
+        ui: {
+          canvas: "var(--bg-canvas)",
+          surface: "var(--bg-surface)",
+          card: "var(--bg-card)",
+          inset: "var(--bg-inset)",
+          hover: "var(--bg-hover)",
+          glass: "var(--bg-glass)",
+          "glass-strong": "var(--bg-glass-strong)",
+          subtle: "var(--border-subtle)",
+          strong: "var(--border-strong)",
+          primary: "var(--text-primary)",
+          secondary: "var(--text-secondary)",
+          muted: "var(--text-muted)",
+          gold: "var(--accent-gold)",
+          "gold-hover": "var(--accent-gold-hover)",
+          "gold-text": "var(--accent-gold-text)",
+          "gold-soft": "var(--accent-gold-soft)",
+          "gold-border": "var(--accent-gold-border)",
+          "gold-ink": "var(--accent-gold-ink)",
+        },
         teyvat: {
           base: "#0B101B",
           surface: "#111827",
@@ -41,6 +62,11 @@ export default {
           "Consolas",
           "monospace",
         ],
+      },
+      boxShadow: {
+        card: "var(--shadow-card)",
+        glass: "var(--shadow-glass)",
+        popover: "var(--shadow-popover)",
       },
     },
   },

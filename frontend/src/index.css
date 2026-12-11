@@ -2,6 +2,123 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ==========================================================================
+   Genshin Companion — Restrained Neutral + Slate Blue Theme Tokens
+   Dark Mode: Pure Graphite / Zinc
+   Light Mode: Crisp White / Neutral Gray
+   Single Accent: Calm Slate Blue
+   ========================================================================== */
+
+:root,
+html.dark {
+  color-scheme: dark;
+
+  --bg-canvas: #09090b;
+  --bg-surface: #111113;
+  --bg-card: #18181b;
+  --bg-inset: #222226;
+  --bg-hover: #2a2a2f;
+  --bg-glass: rgba(17, 17, 19, 0.88);
+  --bg-glass-strong: rgba(20, 20, 23, 0.96);
+
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+
+  --text-primary: #fafafa;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+
+  /* Single restrained Slate Blue accent (mapped to existing ui-gold* utilities) */
+  --accent-gold: #3b82f6;
+  --accent-gold-hover: #2563eb;
+  --accent-gold-text: #60a5fa;
+  --accent-gold-soft: rgba(59, 130, 246, 0.14);
+  --accent-gold-border: rgba(59, 130, 246, 0.36);
+  --accent-gold-ink: #ffffff;
+
+  /* Muted semantic surfaces (used sparingly for real status states only) */
+  --status-ok-bg: rgba(16, 185, 129, 0.12);
+  --status-ok-border: rgba(16, 185, 129, 0.28);
+  --status-ok-text: #6ee7b7;
+
+  --status-warn-bg: rgba(245, 158, 11, 0.12);
+  --status-warn-border: rgba(245, 158, 11, 0.28);
+  --status-warn-text: #fcd34d;
+
+  --status-err-bg: rgba(244, 63, 94, 0.14);
+  --status-err-border: rgba(244, 63, 94, 0.32);
+  --status-err-text: #fda4af;
+
+  --status-info-bg: rgba(59, 130, 246, 0.14);
+  --status-info-border: rgba(59, 130, 246, 0.34);
+  --status-info-text: #93c5fd;
+
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-glass: 0 8px 24px rgba(0, 0, 0, 0.48);
+  --shadow-popover: 0 16px 36px rgba(0, 0, 0, 0.6);
+
+  --scroll-track: transparent;
+  --scroll-thumb: rgba(255, 255, 255, 0.16);
+  --scroll-thumb-hover: rgba(255, 255, 255, 0.3);
+
+  --popup-bg: rgba(20, 20, 23, 0.97);
+  --popup-border: rgba(255, 255, 255, 0.14);
+}
+
+html.light {
+  color-scheme: light;
+
+  --bg-canvas: #f4f4f5;
+  --bg-surface: #fafafa;
+  --bg-card: #ffffff;
+  --bg-inset: #f4f4f5;
+  --bg-hover: #e4e4e7;
+  --bg-glass: rgba(255, 255, 255, 0.94);
+  --bg-glass-strong: rgba(255, 255, 255, 0.98);
+
+  --border-subtle: rgba(0, 0, 0, 0.08);
+  --border-strong: rgba(0, 0, 0, 0.16);
+
+  --text-primary: #18181b;
+  --text-secondary: #52525b;
+  --text-muted: #71717a;
+
+  /* Single restrained Slate Blue accent */
+  --accent-gold: #2563eb;
+  --accent-gold-hover: #1d4ed8;
+  --accent-gold-text: #2563eb;
+  --accent-gold-soft: rgba(37, 99, 235, 0.1);
+  --accent-gold-border: rgba(37, 99, 235, 0.3);
+  --accent-gold-ink: #ffffff;
+
+  --status-ok-bg: rgba(5, 150, 105, 0.1);
+  --status-ok-border: rgba(5, 150, 105, 0.25);
+  --status-ok-text: #047857;
+
+  --status-warn-bg: rgba(217, 119, 6, 0.1);
+  --status-warn-border: rgba(217, 119, 6, 0.25);
+  --status-warn-text: #b45309;
+
+  --status-err-bg: rgba(225, 29, 72, 0.1);
+  --status-err-border: rgba(225, 29, 72, 0.25);
+  --status-err-text: #be123c;
+
+  --status-info-bg: rgba(37, 99, 235, 0.1);
+  --status-info-border: rgba(37, 99, 235, 0.28);
+  --status-info-text: #1d4ed8;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-glass: 0 6px 20px rgba(0, 0, 0, 0.14);
+  --shadow-popover: 0 14px 32px rgba(0, 0, 0, 0.16);
+
+  --scroll-track: transparent;
+  --scroll-thumb: rgba(0, 0, 0, 0.14);
+  --scroll-thumb-hover: rgba(0, 0, 0, 0.28);
+
+  --popup-bg: rgba(255, 255, 255, 0.98);
+  --popup-border: rgba(0, 0, 0, 0.14);
+}
+
 @layer base {
   html,
   body,
@@ -10,32 +127,90 @@
     width: 100%;
     margin: 0;
     padding: 0;
-    background-color: #0b101b;
-    color: #e2e8f0;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    caret-color: var(--accent-gold);
+  }
+
+  ::selection {
+    background-color: var(--accent-gold-soft);
+    color: var(--accent-gold-text);
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  a:focus-visible {
+    outline: 2px solid var(--accent-gold);
+    outline-offset: 1px;
   }
 }
 
+/* Semantic badges */
+.ui-badge-ok {
+  background-color: var(--status-ok-bg);
+  border-color: var(--status-ok-border);
+  color: var(--status-ok-text);
+}
+
+.ui-badge-warn {
+  background-color: var(--status-warn-bg);
+  border-color: var(--status-warn-border);
+  color: var(--status-warn-text);
+}
+
+.ui-badge-err {
+  background-color: var(--status-err-bg);
+  border-color: var(--status-err-border);
+  color: var(--status-err-text);
+}
+
+.ui-badge-info {
+  background-color: var(--status-info-bg);
+  border-color: var(--status-info-border);
+  color: var(--status-info-text);
+}
+
+/* Crisp frosted glass map HUD surface */
+.ui-glass-bar {
+  background-color: var(--bg-glass);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.ui-glass-panel {
+  background-color: var(--bg-glass-strong);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-popover);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+/* Custom themed scrollbars */
 .teyvat-scroll::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 .teyvat-scroll::-webkit-scrollbar-track {
-  background: #0b101b;
+  background: var(--scroll-track);
 }
 
 .teyvat-scroll::-webkit-scrollbar-thumb {
-  background: #1e293b;
+  background: var(--scroll-thumb);
   border-radius: 9999px;
 }
 
 .teyvat-scroll::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: var(--scroll-thumb-hover);
 }
 
-/* Dark Teyvat Leaflet overrides (self-hosted CSS) */
+/* Theme-aware Leaflet overrides (seamless #10171f void matches teyvat.png & HD tiles) */
 .leaflet-container {
-  background: #0b101b;
+  background: #10171f;
   font-family: inherit;
   outline: none;
 }
@@ -45,12 +220,13 @@
 }
 
 .teyvat-leaflet-popup .leaflet-popup-content-wrapper {
-  background: rgba(17, 24, 39, 0.96);
-  color: #e2e8f0;
-  border: 1px solid rgba(212, 175, 55, 0.35);
+  background: var(--popup-bg);
+  color: var(--text-primary);
+  border: 1px solid var(--popup-border);
   border-radius: 0.75rem;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.65);
+  box-shadow: var(--shadow-popover);
   padding: 0;
+  backdrop-filter: blur(12px);
 }
 
 .teyvat-leaflet-popup .leaflet-popup-content {
@@ -59,18 +235,18 @@
 }
 
 .teyvat-leaflet-popup .leaflet-popup-tip {
-  background: rgba(17, 24, 39, 0.96);
-  border: 1px solid rgba(212, 175, 55, 0.35);
+  background: var(--popup-bg);
+  border: 1px solid var(--popup-border);
 }
 
 .teyvat-leaflet-popup a.leaflet-popup-close-button {
-  color: #94a3b8;
+  color: var(--text-secondary);
   padding: 6px 8px 0 0;
   font-size: 16px;
 }
 
 .teyvat-leaflet-popup a.leaflet-popup-close-button:hover {
-  color: #f0c75e;
+  color: var(--text-primary);
 }
 
 .teyvat-pin-icon,
@@ -78,4 +254,19 @@
 .teyvat-player-icon {
   background: transparent;
   border: none;
+}
+
+input[type="range"].ui-slider {
+  accent-color: var(--accent-gold);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

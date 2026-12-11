@@ -111,6 +111,7 @@ _CITY_HUBS: tuple[tuple[str, float, float, int], ...] = (
     ("Stadium of the Sacred Flame", -1795.0, -1180.0, 240),
     ("Nasha Town", -1645.0, 500.0, 240),
     ("Zapolyarny Palace", -240.0, 2395.0, 260),
+    ("Snezhnograd", -566.0, 2508.0, 240),
 )
 
 
@@ -160,6 +161,23 @@ def _ensure_bgr(frame: np.ndarray) -> np.ndarray:
     raise ValueError(f"Unsupported frame shape for minimap CV: {frame.shape}")
 
 
+def _minimap_crop_box(width: int, height: int) -> tuple[int, int, int, int]:
+    """Return calibrated (x0, y0, x1, y1) minimap square box for a 16:9 game frame."""
+    # Genshin's 16:9 Unity HUD shifts the minimap center slightly closer to top-left at <=900p
+    if height <= 920:
+        cx = 0.0805 * width
+        cy = 0.1095 * height
+    else:
+        cx = 0.0860 * width
+        cy = 0.1145 * height
+    half = 0.090 * height
+    x0 = max(0, int(round(cx - half)))
+    y0 = max(0, int(round(cy - half)))
+    x1 = min(width, int(round(cx + half)))
+    y1 = min(height, int(round(cy + half)))
+    return x0, y0, x1, y1
+
+
 def crop_minimap_from_frame(frame_bgr: np.ndarray) -> np.ndarray:
     """Extract and normalize the relative 16:9 top-left minimap circle to 256x256 BGR."""
     if frame_bgr is None or frame_bgr.size == 0:
@@ -174,13 +192,7 @@ def crop_minimap_from_frame(frame_bgr: np.ndarray) -> np.ndarray:
     if 0.85 <= aspect <= 1.15:
         crop = bgr
     else:
-        cx = 0.090 * width
-        cy = 0.124 * height
-        half = 0.090 * height
-        x0 = max(0, int(round(cx - half)))
-        y0 = max(0, int(round(cy - half)))
-        x1 = min(width, int(round(cx + half)))
-        y1 = min(height, int(round(cy + half)))
+        x0, y0, x1, y1 = _minimap_crop_box(width, height)
         if x1 <= x0 or y1 <= y0:
             raise ValueError("Minimap crop region is empty.")
         crop = bgr[y0:y1, x0:x1]
@@ -583,13 +595,7 @@ class ReferenceMap:
         """Render a synthetic 16:9 game frame with minimap at relative 16:9 coordinates."""
         width, height = resolution
         frame = np.full((height, width, 3), (26, 22, 18), dtype=np.uint8)
-        cx = 0.090 * width
-        cy = 0.124 * height
-        half = 0.090 * height
-        x0 = max(0, int(round(cx - half)))
-        y0 = max(0, int(round(cy - half)))
-        x1 = min(width, int(round(cx + half)))
-        y1 = min(height, int(round(cy + half)))
+        x0, y0, x1, y1 = _minimap_crop_box(width, height)
         patch_w = max(32, x1 - x0)
         patch_h = max(32, y1 - y0)
         patch_size = min(patch_w, patch_h)

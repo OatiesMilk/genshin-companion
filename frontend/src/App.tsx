@@ -4,6 +4,7 @@ import { Sidebar, type SidebarTab } from "./components/Sidebar";
 import { useArtifacts } from "./hooks/useArtifacts";
 import { useExplorationMap } from "./hooks/useExplorationMap";
 import { useIntervalTick } from "./hooks/useIntervalTick";
+import { useTheme } from "./hooks/useTheme";
 import { useWebSocket } from "./hooks/useWebSocket";
 import { api } from "./lib/api";
 import {
@@ -38,9 +39,10 @@ import type {
 
 export function App() {
   const nowMs = useIntervalTick(1000);
+  const { theme, toggleTheme } = useTheme();
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [activeTab, setActiveTab] = useState<SidebarTab>("resin");
+  const [activeTab, setActiveTab] = useState<SidebarTab>("daily");
 
   const [notes, setNotes] = useState<NotesResponse | null>(null);
   const [notesLoading, setNotesLoading] = useState(true);
@@ -493,7 +495,7 @@ export function App() {
   };
 
   return (
-    <main className="h-screen w-screen overflow-hidden flex bg-[#0B101B] text-slate-200">
+    <main className="h-screen w-screen overflow-hidden flex bg-ui-canvas text-ui-primary transition-colors duration-200">
       <ExplorationMap
         sidebarCollapsed={sidebarCollapsed}
         wsState={connectionState}
@@ -547,6 +549,8 @@ export function App() {
         onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
         activeTab={activeTab}
         onTabChange={setActiveTab}
+        theme={theme}
+        onToggleTheme={toggleTheme}
         wsState={connectionState}
         notes={notes}
         notesLoading={notesLoading}
