@@ -149,7 +149,11 @@ class Settings(BaseSettings):
 
     @property
     def cors_origins_list(self) -> list[str]:
-        return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+        origins = [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+        for same_origin in ("http://localhost:8000", "http://127.0.0.1:8000"):
+            if same_origin not in origins:
+                origins.append(same_origin)
+        return origins
 
     def get_hoyolab_cookies(self) -> dict[str, str]:
         """Return configured non-empty HoYoLAB cookies without logging/exposing them."""
