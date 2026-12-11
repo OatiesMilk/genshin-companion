@@ -19,6 +19,7 @@ import {
   Play,
   Plus,
   RefreshCw,
+  Route,
   Search,
   ShieldCheck,
   Skull,
@@ -47,6 +48,11 @@ import {
 } from "../lib/mapCoords";
 import { getOverlayRemainingSummary } from "../lib/m4Helpers";
 import { formatDurationDHMS, getRemainingSecondsToIso } from "../lib/resin";
+import {
+  buildGreedyMaterialRoute,
+  buildOrderedPinRoute,
+  findNearestUncollectedNode,
+} from "../lib/routePlanner";
 import {
   findNearbyUndergroundFloors,
   findVisibleUndergroundFloors,
@@ -445,6 +451,7 @@ export function ExplorationMap({
     Map<number, { imageUrl: string; overlay: L.ImageOverlay }>
   >(new Map());
   const pinsLayerRef = useRef<L.LayerGroup | null>(null);
+  const routeLayerRef = useRef<L.LayerGroup | null>(null);
   const draftPinMarkerRef = useRef<L.Marker | null>(null);
   const materialLayerRef = useRef<L.LayerGroup | null>(null);
   const explorationLayerRef = useRef<L.LayerGroup | null>(null);
@@ -480,6 +487,7 @@ export function ExplorationMap({
     [number, number, number, number] | null
   >(null);
   const [showMyPins, setShowMyPins] = useState(true);
+  const [showRouteLine, setShowRouteLine] = useState(true);
   const [layersDrawerOpen, setLayersDrawerOpen] = useState(false);
   const [submapMenuOpen, setSubmapMenuOpen] = useState(false);
   const submapMenuRef = useRef<HTMLDivElement | null>(null);
@@ -624,6 +632,7 @@ export function ExplorationMap({
     const undergroundLayer = L.layerGroup().addTo(map);
     const explorationCanvas = L.canvas({ padding: 0.5 });
     const explorationLayer = L.layerGroup().addTo(map);
+    const routeLayer = L.layerGroup().addTo(map);
     const pinsLayer = L.layerGroup().addTo(map);
     const materialLayer = L.layerGroup().addTo(map);
 
@@ -680,6 +689,7 @@ export function ExplorationMap({
 
     mapRef.current = map;
     undergroundLayerRef.current = undergroundLayer;
+    routeLayerRef.current = routeLayer;
     pinsLayerRef.current = pinsLayer;
     materialLayerRef.current = materialLayer;
     explorationLayerRef.current = explorationLayer;
@@ -699,6 +709,7 @@ export function ExplorationMap({
         draftPinMarkerRef.current.remove();
         draftPinMarkerRef.current = null;
       }
+      routeLayerRef.current = null;
       pinsLayerRef.current = null;
       materialLayerRef.current = null;
       explorationLayerRef.current = null;
@@ -1230,6 +1241,64 @@ export function ExplorationMap({
   )
     ? playerPosition
     : null;
+
+  const nearestMaterialNode = useMemo(() => {
+    if (activeMapKey !== "teyvat" || !activeMaterialOverlay) return null;
+    return findNearestUncollectedNode(
+      activeMaterialOverlay.nodes,
+      visiblePlayerPosition
+    );
+  }, [activeMapKey, activeMaterialOverlay, visiblePlayerPosition]);
+
+  const orderedPinRoute = useMemo(() => {
+    if (activeMapKey !== "teyvat" || !showMyPins) return [];
+    return buildOrderedPinRoute(filteredPins);
+  }, [activeMapKey, showMyPins, filteredPins]);
+
+  // Render dashed farming route polyline for active material overlay or numbered custom pins
+  useEffect(() => {
+    const routeLayer = routeLayerRef.current;
+    if (!routeLayer) return;
+    routeLayer.clearLayers();
+
+    if (activeMapKey !== "teyvat" || !showRouteLine) return;
+
+    let points: L.LatLngExpression[] = [];
+    if (activeMaterialOverlay && activeMaterialOverlay.nodes.length > 0) {
+      const greedy = buildGreedyMaterialRoute(
+        activeMaterialOverlay.nodes,
+        visiblePlayerPosition
+      );
+      if (greedy.length >= 1) {
+        if (visiblePlayerPosition) {
+          points.push(
+            worldToLatLng(visiblePlayerPosition.x, visiblePlayerPosition.y)
+          );
+        }
+        for (const wp of greedy) {
+          points.push(worldToLatLng(wp.x, wp.y));
+        }
+      }
+    } else if (orderedPinRoute.length >= 2) {
+      points = orderedPinRoute.map((wp) => worldToLatLng(wp.x, wp.y));
+    }
+
+    if (points.length >= 2) {
+      L.polyline(points, {
+        color: "#3B82F6",
+        weight: 2.5,
+        opacity: 0.82,
+        dashArray: "6 7",
+        interactive: false,
+      }).addTo(routeLayer);
+    }
+  }, [
+    activeMapKey,
+    showRouteLine,
+    activeMaterialOverlay,
+    orderedPinRoute,
+    visiblePlayerPosition,
+  ]);
 
   // Update live rotating player arrow marker & auto-follow pan (gated on region === activeMapKey)
   useEffect(() => {
@@ -2101,7 +2170,11 @@ export function ExplorationMap({
                               </span>
                             ) : (
                               <span className="text-[10px] text-ui-muted">
-                                {summary.total_count}
+                                {(loaded
+                                  ? loaded.collected_count
+                                  : summary.collected_count) > 0
+                                  ? `${loaded ? loaded.collected_count : summary.collected_count}/${summary.total_count}`
+                                  : summary.total_count}
                               </span>
                             )}
                             {!isSingleSubtype && (
@@ -2113,6 +2186,28 @@ export function ExplorationMap({
                             )}
                           </span>
                         </button>
+
+                        {(loaded
+                          ? loaded.collected_count
+                          : summary.collected_count) > 0 && (
+                          <div className="h-[2px] w-full bg-ui-subtle">
+                            <div
+                              className="h-full bg-ui-gold transition-all duration-300"
+                              style={{
+                                width: `${Math.min(
+                                  100,
+                                  Math.round(
+                                    ((loaded
+                                      ? loaded.collected_count
+                                      : summary.collected_count) /
+                                      Math.max(1, summary.total_count)) *
+                                      100
+                                  )
+                                )}%`,
+                              }}
+                            />
+                          </div>
+                        )}
 
                         {!isSingleSubtype && isOpen && (
                           <div className="border-t border-ui-subtle p-1.5 space-y-1 bg-ui-card/60">
@@ -2145,11 +2240,15 @@ export function ExplorationMap({
                             <div className="max-h-44 overflow-y-auto teyvat-scroll space-y-0.5">
                               {visibleSubtypes.map((sub) => {
                                 const checked = selected.includes(sub.value);
-                                const subCount = loaded
+                                const subNodes = loaded
                                   ? loaded.nodes.filter(
                                       (n) => n.subtype === sub.value
-                                    ).length
+                                    )
                                   : null;
+                                const subCount = subNodes ? subNodes.length : null;
+                                const subCollected = subNodes
+                                  ? subNodes.filter((n) => n.collected).length
+                                  : 0;
                                 return (
                                   <button
                                     key={sub.value}
@@ -2182,7 +2281,9 @@ export function ExplorationMap({
                                     </span>
                                     {subCount !== null && (
                                       <span className="text-[10px] text-ui-muted tabular-nums">
-                                        {subCount}
+                                        {subCollected > 0
+                                          ? `${subCollected}/${subCount}`
+                                          : subCount}
                                       </span>
                                     )}
                                   </button>
@@ -2200,21 +2301,38 @@ export function ExplorationMap({
               {/* Personal / Custom Pins (Teyvat-only) */}
               {activeMapKey === "teyvat" && (
                 <div className="space-y-1.5 pt-2 border-t border-ui-subtle">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-1.5">
                     <span className="text-[10px] font-semibold uppercase tracking-wider text-ui-muted">
                       My Pins
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => setShowMyPins((prev) => !prev)}
-                      className={`rounded-md border px-2 py-0.5 text-[10px] font-bold transition-colors ${
-                        showMyPins
-                          ? "ui-badge-ok"
-                          : "bg-ui-inset border-ui-subtle text-ui-muted"
-                      }`}
-                    >
-                      {showMyPins ? "Visible" : "Hidden"}
-                    </button>
+                    <div className="flex items-center gap-1">
+                      {orderedPinRoute.length >= 2 && (
+                        <button
+                          type="button"
+                          aria-pressed={showRouteLine}
+                          onClick={() => setShowRouteLine((prev) => !prev)}
+                          className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+                            showRouteLine
+                              ? "bg-ui-gold-soft border-ui-gold-border text-ui-gold-text"
+                              : "bg-ui-inset border-ui-subtle text-ui-muted"
+                          }`}
+                        >
+                          <Route className="w-2.5 h-2.5" />
+                          <span>Route</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setShowMyPins((prev) => !prev)}
+                        className={`rounded-md border px-2 py-0.5 text-[10px] font-bold transition-colors ${
+                          showMyPins
+                            ? "ui-badge-ok"
+                            : "bg-ui-inset border-ui-subtle text-ui-muted"
+                        }`}
+                      >
+                        {showMyPins ? "Visible" : "Hidden"}
+                      </button>
+                    </div>
                   </div>
 
                   {showMyPins && (
@@ -2267,27 +2385,75 @@ export function ExplorationMap({
               <>
                 <div className="flex items-center gap-2">
                   {activeMaterialOverlay.category === "world_boss" ? (
-                    <Skull className="w-4 h-4 text-[#EF7938] shrink-0" />
+                    <Skull className="w-4 h-4 text-ui-secondary shrink-0" />
                   ) : (
-                    <Flower2 className="w-4 h-4 text-[#A5C83B] shrink-0" />
+                    <Flower2 className="w-4 h-4 text-ui-secondary shrink-0" />
                   )}
-                  <span className="font-semibold text-ui-gold-text tabular-nums">
+                  <span className="font-semibold text-ui-primary tabular-nums">
                     {getOverlayRemainingSummary(activeMaterialOverlay)}
                   </span>
                 </div>
-                {onClearMaterialOverlay && (
+                <div className="flex items-center gap-1.5">
+                  {nearestMaterialNode && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = nearestMaterialNode.node;
+                        if (autoFollow) onAutoFollowChange(false);
+                        mapRef.current?.setView(
+                          worldToLatLng(target.x, target.y),
+                          Math.max(mapRef.current.getZoom(), 4),
+                          { animate: true }
+                        );
+                        setSelectedPinId(null);
+                        setSelectedExplorationRef(null);
+                        setSelectedMaterialNodeId(target.node_id);
+                        if (mapRef.current && popupRef.current) {
+                          popupRef.current.setLatLng(
+                            worldToLatLng(target.x, target.y)
+                          );
+                          popupRef.current.openOn(mapRef.current);
+                        }
+                      }}
+                      title="Focus nearest uncollected node"
+                      className="inline-flex items-center gap-1 rounded-lg bg-ui-gold hover:bg-ui-gold-hover px-2 py-0.5 text-[11px] font-semibold text-ui-gold-ink transition-colors duration-150 tabular-nums"
+                    >
+                      <Navigation className="w-3 h-3" />
+                      <span>
+                        {visiblePlayerPosition
+                          ? `Next: ${nearestMaterialNode.distance}u ${nearestMaterialNode.direction}`
+                          : "Next Node"}
+                      </span>
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() => {
-                      mapRef.current?.closePopup();
-                      setSelectedMaterialNodeId(null);
-                      onClearMaterialOverlay();
-                    }}
-                    className="rounded-lg bg-ui-card hover:bg-ui-hover border border-ui-strong px-2 py-0.5 text-[11px] font-semibold text-ui-primary hover:text-ui-gold-text transition-colors"
+                    aria-pressed={showRouteLine}
+                    onClick={() => setShowRouteLine((prev) => !prev)}
+                    title="Toggle dashed farming route line"
+                    className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-semibold transition-colors duration-150 ${
+                      showRouteLine
+                        ? "bg-ui-gold-soft border-ui-gold-border text-ui-gold-text"
+                        : "bg-ui-card border-ui-strong text-ui-secondary hover:text-ui-primary"
+                    }`}
                   >
-                    Clear
+                    <Route className="w-3 h-3" />
+                    <span>Route</span>
                   </button>
-                )}
+                  {onClearMaterialOverlay && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        mapRef.current?.closePopup();
+                        setSelectedMaterialNodeId(null);
+                        onClearMaterialOverlay();
+                      }}
+                      className="rounded-lg bg-ui-card hover:bg-ui-hover border border-ui-strong px-2 py-0.5 text-[11px] font-semibold text-ui-primary transition-colors duration-150"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
               </>
             ) : null}
           </div>
