@@ -115,32 +115,47 @@ def open_app_window() -> None:
 
 
 def _build_tray_icon_image() -> Image.Image:
-    """Draw a crisp 64x64 Dark Teyvat gold-compass tray icon."""
-    size = 64
-    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    """Load the crisp anti-aliased Genshin Companion app icon (with 4x supersampled fallback)."""
+    for candidate in (
+        REPO_ROOT / "frontend" / "public" / "icon-192.png",
+        BACKEND_DIR / "data" / "user" / "app_icon.ico",
+    ):
+        if candidate.is_file():
+            try:
+                return Image.open(candidate).convert("RGBA").resize(
+                    (64, 64), Image.Resampling.LANCZOS
+                )
+            except Exception:
+                pass
+
+    # Supersampled fallback matching the Graphite + Slate Blue compass star icon
+    s = 256
+    img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
-    # Deep navy circle + gold ring
-    draw.ellipse(
-        (4, 4, size - 4, size - 4),
-        fill=(11, 16, 27, 255),
-        outline=(212, 175, 55, 255),
-        width=4,
+    draw.rounded_rectangle(
+        (12, 12, s - 12, s - 12),
+        radius=56,
+        fill=(17, 17, 19, 255),
+        outline=(48, 48, 54, 255),
+        width=8,
     )
-    # 4-point Teyvat star / compass diamond
-    cx, cy = size // 2, size // 2
+    cx, cy = s // 2, s // 2
     star = [
-        (cx, 13),
-        (cx + 6, cy - 6),
-        (size - 13, cy),
-        (cx + 6, cy + 6),
-        (cx, size - 13),
-        (cx - 6, cy + 6),
-        (13, cy),
-        (cx - 6, cy - 6),
+        (cx, 44),
+        (cx + 20, cy - 20),
+        (s - 44, cy),
+        (cx + 20, cy + 20),
+        (cx, s - 44),
+        (cx - 20, cy + 20),
+        (44, cy),
+        (cx - 20, cy - 20),
     ]
-    draw.polygon(star, fill=(240, 199, 94, 255))
-    draw.ellipse((cx - 4, cy - 4, cx + 4, cy + 4), fill=(76, 194, 241, 255))
-    return img
+    draw.polygon(star, fill=(250, 250, 250, 255))
+    draw.polygon(
+        [(cx, cy - 25), (cx + 25, cy), (cx, cy + 25), (cx - 25, cy)],
+        fill=(59, 130, 246, 255),
+    )
+    return img.resize((64, 64), Image.Resampling.LANCZOS)
 
 
 def main() -> int:
