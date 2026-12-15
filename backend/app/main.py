@@ -5,8 +5,11 @@ import os
 from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.config import Settings, get_settings
@@ -112,6 +115,27 @@ def create_app(
         description="Passive, read-only dual-monitor companion backend (Milestones 1, 2 & 3).",
         lifespan=lifespan,
     )
+
+    @application.exception_handler(RequestValidationError)
+    async def _sanitized_validation_exception_handler(
+        request: Request,
+        exc: RequestValidationError,
+    ) -> JSONResponse:
+        # Never echo raw request payloads/secrets in 422 validation errors on /api/settings
+        if request.url.path == "/api/settings":
+            sanitized_errors = []
+            for err in exc.errors():
+                clean_err = {
+                    "type": err.get("type"),
+                    "loc": err.get("loc"),
+                    "msg": err.get("msg"),
+                }
+                sanitized_errors.append(clean_err)
+            return JSONResponse(
+                status_code=422,
+                content={"detail": sanitized_errors},
+            )
+        return await request_validation_exception_handler(request, exc)
 
     application.add_middleware(
         CORSMiddleware,

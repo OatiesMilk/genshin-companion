@@ -60,9 +60,13 @@ async def import_user_backup(
     tables: dict[str, list[dict[str, Any]]],
 ) -> dict[str, int]:
     """Atomically replace all 8 user tables from a validated backup payload."""
-    if schema_version != BACKUP_SCHEMA_VERSION:
+    if (
+        isinstance(schema_version, bool)
+        or not isinstance(schema_version, int)
+        or schema_version != BACKUP_SCHEMA_VERSION
+    ):
         raise BackupValidationError(
-            f"Unsupported backup schema_version={schema_version}; expected {BACKUP_SCHEMA_VERSION}."
+            f"Unsupported backup schema_version={schema_version!r}; expected integer {BACKUP_SCHEMA_VERSION}."
         )
 
     unknown_tables = set(tables.keys()) - set(USER_BACKUP_TABLES)
@@ -114,7 +118,7 @@ async def import_user_backup(
                     validated_inserts.append((table, cols, [tuple(row[c] for c in cols)]))
             restored_counts[table] = len(raw_rows)
 
-        # Atomic transaction: rollback completely on any SQLite constraint error
+        # Atomic transaction: always roll back on ANY error or cancellation before releasing lock
         try:
             await conn.execute("BEGIN IMMEDIATE;")
             for table in USER_BACKUP_TABLES:
@@ -132,5 +136,9 @@ async def import_user_backup(
         except Exception as exc:
             await conn.rollback()
             raise BackupValidationError(f"Backup restore failed validation: {exc}") from exc
+        except BaseException:
+            # Ensure CancelledError / KeyboardInterrupt rolls back before releasing lock
+            await conn.rollback()
+            raise
 
     return restored_counts

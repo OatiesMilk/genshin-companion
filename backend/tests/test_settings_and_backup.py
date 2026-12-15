@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from app.config import Settings
+from app.db import Database
 from app.main import create_app
+from app.services import backup as backup_service
 
 
 def _make_client(tmp_path: Path, **setting_overrides) -> tuple[TestClient, Path]:
@@ -196,3 +200,137 @@ def test_backup_export_and_atomic_import_round_trips_all_8_tables(tmp_path: Path
         # Existing pin must still be intact after failed import attempts
         pins_still_intact = client.get("/api/map/pins").json()
         assert any(p["title"] == "Backup Test Pin" for p in pins_still_intact)
+
+
+def test_settings_validation_422_never_echoes_raw_cookies(
+    tmp_path: Path, caplog
+) -> None:
+    """P1 regression: malformed PUT /api/settings payloads must never echo cookie values in 422."""
+    client, _ = _make_client(tmp_path)
+    leaked_ltuid = 998877665
+    leaked_ltoken = "v2_never_echo_this_secret_token_abc"
+
+    with caplog.at_level(logging.DEBUG), client:
+        # Case 1: numeric ltuid_v2 (type error)
+        r1 = client.put("/api/settings", json={"ltuid_v2": leaked_ltuid})
+        assert r1.status_code == 422
+        assert str(leaked_ltuid) not in r1.text
+
+        # Case 2: array containing ltoken_v2
+        r2 = client.put("/api/settings", json={"ltoken_v2": [leaked_ltoken]})
+        assert r2.status_code == 422
+        assert leaked_ltoken not in r2.text
+
+        # Case 3: whole-body array wrapping the settings object
+        r3 = client.put(
+            "/api/settings",
+            json=[{"ltuid_v2": str(leaked_ltuid), "ltoken_v2": leaked_ltoken}],
+        )
+        assert r3.status_code == 422
+        assert str(leaked_ltuid) not in r3.text
+        assert leaked_ltoken not in r3.text
+
+        assert str(leaked_ltuid) not in caplog.text
+        assert leaked_ltoken not in caplog.text
+
+
+def test_backup_import_rejects_boolean_schema_version_without_erasing_data(
+    tmp_path: Path,
+) -> None:
+    """P1 regression: schema_version: true must return 422 and leave all 8 tables untouched."""
+    client, _ = _make_client(tmp_path)
+    expected_tables = list(backup_service.USER_BACKUP_TABLES)
+
+    with client:
+        before_pins = client.get("/api/map/pins").json()
+        assert len(before_pins) > 0
+
+        res = client.post(
+            "/api/backup/import",
+            json={
+                "schema_version": True,
+                "tables": {t: [] for t in expected_tables},
+            },
+        )
+        assert res.status_code == 422
+
+        # Also verify non-JSON / text/plain raw bytes body returns 422 (not 500)
+        res_plain = client.post(
+            "/api/backup/import",
+            content='{"schema_version": true, "tables": {}}',
+            headers={"Content-Type": "text/plain"},
+        )
+        assert res_plain.status_code == 422
+
+        res_no_ct = client.post(
+            "/api/backup/import",
+            content=b'{"schema_version": true, "tables": {}}',
+        )
+        assert res_no_ct.status_code == 422
+
+        after_pins = client.get("/api/map/pins").json()
+        assert len(after_pins) == len(before_pins)
+
+
+def test_backup_import_cancellation_rolls_back_open_transaction(tmp_path: Path) -> None:
+    """P1 regression: asyncio.CancelledError mid-restore must roll back before releasing lock."""
+
+    async def _run() -> None:
+        db = Database(str(tmp_path / "cancel_test.db"))
+        await db.connect()
+        try:
+            conn = db.connection
+            await conn.execute(
+                """
+                INSERT INTO map_pins (
+                    title, category, region, x, y, notes,
+                    collected, is_custom, route_order, created_at, updated_at
+                )
+                VALUES ('Original Pin', 'custom', 'Mondstadt', 10.0, 20.0, '',
+                        0, 1, NULL, '2026-12-15T00:00:00Z', '2026-12-15T00:00:00Z');
+                """
+            )
+            await conn.commit()
+
+            # Wrap conn.execute to inject CancelledError right after the first DELETE
+            real_execute = conn.execute
+            delete_seen = False
+
+            def _cancelling_execute(sql: str, *args, **kwargs):
+                nonlocal delete_seen
+                if sql.strip().upper().startswith("DELETE FROM MAP_PINS") and not delete_seen:
+                    delete_seen = True
+
+                    async def _delete_then_cancel():
+                        await real_execute(sql, *args, **kwargs)
+                        raise asyncio.CancelledError("Simulated mid-restore cancellation")
+
+                    return _delete_then_cancel()
+                return real_execute(sql, *args, **kwargs)
+
+            conn.execute = _cancelling_execute  # type: ignore[method-assign]
+            try:
+                with pytest.raises(asyncio.CancelledError):
+                    await backup_service.import_user_backup(
+                        conn,
+                        schema_version=1,
+                        tables={t: [] for t in backup_service.USER_BACKUP_TABLES},
+                    )
+            finally:
+                conn.execute = real_execute  # type: ignore[method-assign]
+
+            # A subsequent write + commit on the same connection must NOT persist the cancelled DELETE
+            await conn.execute(
+                "INSERT OR REPLACE INTO app_meta (key, value) VALUES ('after_cancel', '1');"
+            )
+            await conn.commit()
+
+            async with conn.execute(
+                "SELECT COUNT(*) FROM map_pins WHERE title = 'Original Pin';"
+            ) as cursor:
+                row = await cursor.fetchone()
+            assert row is not None and row[0] == 1
+        finally:
+            await db.close()
+
+    asyncio.run(_run())

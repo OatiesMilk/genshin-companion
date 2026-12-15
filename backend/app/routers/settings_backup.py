@@ -10,7 +10,7 @@ from typing import Any
 
 import aiosqlite
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from pydantic import BaseModel, Field, SecretStr, field_validator
+from pydantic import BaseModel, Field, SecretStr, StrictInt, field_validator
 
 from app.config import PROJECT_ROOT, Settings
 from app.db import get_db
@@ -86,7 +86,7 @@ class AppSettingsUpdate(BaseModel):
 
 
 class BackupPayload(BaseModel):
-    schema_version: int = Field(..., ge=1)
+    schema_version: StrictInt = Field(..., ge=1)
     exported_at: str | None = None
     tables: dict[str, list[dict[str, Any]]]
 
