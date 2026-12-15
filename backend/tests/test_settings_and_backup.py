@@ -580,3 +580,539 @@ def test_inflight_hoyolab_fetch_discarded_and_never_leaks_secret_on_disconnect(
     with caplog.at_level(logging.DEBUG):
         asyncio.run(_run_cases())
     assert old_secret not in caplog.text
+
+
+def test_firefox_multi_profile_discovery_reads_active_profile_and_wal(
+    tmp_path: Path,
+) -> None:
+    """Multi-profile Firefox discovery picks the active profile and reads WAL-backed cookies."""
+    import os
+    import sqlite3
+    import time
+    from types import SimpleNamespace
+
+    from app.routers import settings_backup as sb_router
+
+    ff_root = tmp_path / "Firefox"
+    old_prof = ff_root / "Profiles" / "older.default-release"
+    active_prof = ff_root / "Profiles" / "active.default-release-1"
+    old_prof.mkdir(parents=True)
+    active_prof.mkdir(parents=True)
+
+    (ff_root / "profiles.ini").write_text(
+        "[Profile0]\n"
+        "Name=default-release\n"
+        "IsRelative=1\n"
+        "Path=Profiles/older.default-release\n"
+        "\n"
+        "[Profile1]\n"
+        "Name=default-release-1\n"
+        "IsRelative=1\n"
+        "Path=Profiles/active.default-release-1\n",
+        encoding="utf-8",
+    )
+
+    old_db = old_prof / "cookies.sqlite"
+    con_old = sqlite3.connect(str(old_db))
+    con_old.execute(
+        "CREATE TABLE moz_cookies (id INTEGER PRIMARY KEY, originAttributes TEXT DEFAULT '', "
+        "name TEXT, value TEXT, host TEXT, expiry INTEGER, lastAccessed INTEGER)"
+    )
+    con_old.commit()
+    con_old.close()
+    os.utime(old_db, (1_700_000_000, 1_700_000_000))
+
+    active_db = active_prof / "cookies.sqlite"
+    con_init = sqlite3.connect(str(active_db))
+    con_init.execute("PRAGMA journal_mode=WAL;")
+    con_init.execute(
+        "CREATE TABLE moz_cookies (id INTEGER PRIMARY KEY, originAttributes TEXT DEFAULT '', "
+        "name TEXT, value TEXT, host TEXT, expiry INTEGER, lastAccessed INTEGER)"
+    )
+    con_init.commit()
+    con_init.close()
+
+    future_ms = int((time.time() + 86400 * 30) * 1000)
+    past_sec = int(time.time() - 3600)
+
+    # Keep a read lock open so the new writes remain in -wal without checkpointing
+    con_reader = sqlite3.connect(str(active_db))
+    con_writer = sqlite3.connect(str(active_db))
+    try:
+        con_reader.execute("SELECT COUNT(*) FROM moz_cookies").fetchone()
+        con_writer.executemany(
+            "INSERT INTO moz_cookies (originAttributes, name, value, host, expiry, lastAccessed) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            [
+                ("", "ltuid_v2", "expired_uid_should_ignore", ".hoyolab.com", past_sec, 100),
+                ("", "ltuid_v2", "555000111", ".hoyolab.com", future_ms, 200),
+                ("", "ltoken_v2", "v2_wal_active_token", ".hoyolab.com", future_ms, 200),
+                ("", "ltmid_v2", "mid_wal_active", ".hoyolab.com", future_ms, 200),
+            ],
+        )
+        con_writer.commit()
+
+        discovered = sb_router._discover_firefox_cookie_dbs([ff_root])
+        assert discovered == [active_db.resolve(), old_db.resolve()]
+
+        # Case 1: SQLite WAL copy reads the active profile directly even if firefox_based is empty
+        fake_rookiepy_empty_fb = SimpleNamespace(
+            firefox_based=lambda db_path, domains=None: [],
+            firefox=lambda domains=None: [],
+        )
+        found_wal, err_wal, read_any_wal = sb_router._read_firefox_hoyolab_cookies(
+            fake_rookiepy_empty_fb,
+            firefox_roots=[ff_root],
+        )
+        assert err_wal is None
+        assert read_any_wal is True
+        assert found_wal == {
+            "ltuid_v2": "555000111",
+            "ltoken_v2": "v2_wal_active_token",
+            "ltmid_v2": "mid_wal_active",
+        }
+
+        # Case 2: If SQLite copy yields no valid pair (e.g. older DB lacks cookies),
+        # rookiepy.firefox_based is tried in active-first order with container verification
+        empty_profile = ff_root / "Profiles" / "newer_empty.default"
+        empty_profile.mkdir()
+        empty_db = empty_profile / "cookies.sqlite"
+        con_empty = sqlite3.connect(str(empty_db))
+        con_empty.execute(
+            "CREATE TABLE moz_cookies (id INTEGER PRIMARY KEY, originAttributes TEXT DEFAULT '', "
+            "name TEXT, value TEXT, host TEXT, expiry INTEGER, lastAccessed INTEGER)"
+        )
+        con_empty.commit()
+        con_empty.close()
+        future_mtime = time.time() + 60
+        os.utime(empty_db, (future_mtime, future_mtime))
+
+        seen_paths: list[str] = []
+
+        def _fake_firefox_based(db_path: str, domains=None):
+            seen_paths.append(db_path)
+            if Path(db_path).resolve() == empty_db.resolve():
+                return [
+                    {
+                        "name": "ltuid_v2",
+                        "value": "555000111",
+                        "expires": future_ms,
+                        "originAttributes": "",
+                    },
+                    {
+                        "name": "ltoken_v2",
+                        "value": "v2_fb_active_token",
+                        "expires": future_ms,
+                        "originAttributes": "",
+                    },
+                ]
+            return []
+
+        fake_rookiepy_ok = SimpleNamespace(
+            firefox_based=_fake_firefox_based,
+            firefox=lambda domains=None: [],
+        )
+        found_fb, err_fb, read_any_fb = sb_router._read_firefox_hoyolab_cookies(
+            fake_rookiepy_ok,
+            firefox_roots=[ff_root],
+        )
+        assert err_fb is None
+        assert read_any_fb is True
+        assert found_fb == {"ltuid_v2": "555000111", "ltoken_v2": "v2_fb_active_token"}
+        assert Path(seen_paths[0]).resolve() == empty_db.resolve()
+    finally:
+        con_writer.close()
+        con_reader.close()
+
+
+def test_browser_auto_import_succeeds_with_firefox_despite_appbound_and_reports_clear_errors(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Auto-detect prefers Firefox over App-Bound Edge/Chrome and reports clear errors."""
+    import sqlite3
+    import sys
+    import time
+    from types import SimpleNamespace
+
+    from app.routers import settings_backup as sb_router
+
+    db_path = tmp_path / "cookies.sqlite"
+    con = sqlite3.connect(str(db_path))
+    con.execute(
+        "CREATE TABLE moz_cookies (id INTEGER PRIMARY KEY, originAttributes TEXT DEFAULT '', "
+        "name TEXT, value TEXT, host TEXT, expiry INTEGER, lastAccessed INTEGER)"
+    )
+    con.commit()
+    con.close()
+
+    future_sec = int(time.time() + 86400)
+
+    def _appbound_err(*args, **kwargs):
+        raise RuntimeError(
+            "Chrome cookies from version v130 can be decrypted only when running as admin "
+            "due to appbound encryption!"
+        )
+
+    def _missing_brave(*args, **kwargs):
+        raise RuntimeError("can't find cookies file")
+
+    monkeypatch.setattr(
+        sb_router, "_discover_firefox_cookie_dbs", lambda _roots=None: [db_path]
+    )
+
+    # 1. Auto succeeds via Firefox even when Edge/Chrome fail with App-Bound Encryption
+    fake_mod_with_ff = SimpleNamespace(
+        edge=_appbound_err,
+        chrome=_appbound_err,
+        brave=_missing_brave,
+        firefox=lambda domains=None: [],
+        firefox_based=lambda p, domains=None: [
+            {
+                "name": "ltuid_v2",
+                "value": "334455",
+                "expires": future_sec,
+                "originAttributes": "",
+            },
+            {
+                "name": "ltoken_v2",
+                "value": "v2_ff_ok",
+                "expires": future_sec,
+                "originAttributes": "",
+            },
+        ],
+    )
+    monkeypatch.setitem(sys.modules, "rookiepy", fake_mod_with_ff)
+    assert sb_router._read_hoyolab_browser_cookies("auto") == {
+        "ltuid_v2": "334455",
+        "ltoken_v2": "v2_ff_ok",
+    }
+
+    # 2. Selecting Chrome explicitly explains App-Bound Encryption + Manual cookie paste
+    with pytest.raises(ValueError) as exc_chrome:
+        sb_router._read_hoyolab_browser_cookies("chrome")
+    assert "App-Bound Encryption" in str(exc_chrome.value)
+    assert "Manual cookie paste" in str(exc_chrome.value)
+
+    # 3. Auto with readable Firefox (0 HoYoLAB cookies) + App-Bound Edge/Chrome
+    # reports no active cookies rather than a locked-browser error
+    fake_mod_empty_ff = SimpleNamespace(
+        edge=_appbound_err,
+        chrome=_appbound_err,
+        brave=_missing_brave,
+        firefox=lambda domains=None: [],
+        firefox_based=lambda p, domains=None: [],
+    )
+    monkeypatch.setitem(sys.modules, "rookiepy", fake_mod_empty_ff)
+    with pytest.raises(ValueError) as exc_auto_empty:
+        sb_router._read_hoyolab_browser_cookies("auto")
+    assert "No active HoYoLAB login cookies found" in str(exc_auto_empty.value)
+    assert "locked" not in str(exc_auto_empty.value).lower()
+
+
+def test_firefox_container_isolation_rejects_split_and_unverified_credentials(
+    tmp_path: Path,
+) -> None:
+    """Round 2 P1 regression: reject split-container/unverified cookies & handle reduced schema."""
+    import sqlite3
+    import time
+    from types import SimpleNamespace
+
+    from app.routers import settings_backup as sb_router
+
+    future_sec = int(time.time() + 86400)
+
+    # 1. Reduced SQLite schema (has originAttributes, lacks lastAccessed):
+    #    - Split credentials across containers must be rejected
+    ff_root = tmp_path / "Firefox"
+    prof_split = ff_root / "Profiles" / "split.default"
+    prof_split.mkdir(parents=True)
+    split_db = prof_split / "cookies.sqlite"
+    con_split = sqlite3.connect(str(split_db))
+    con_split.execute(
+        "CREATE TABLE moz_cookies (id INTEGER PRIMARY KEY, originAttributes TEXT DEFAULT '', "
+        "name TEXT, value TEXT, host TEXT, expiry INTEGER)"
+    )
+    con_split.executemany(
+        "INSERT INTO moz_cookies (originAttributes, name, value, host, expiry) "
+        "VALUES (?, ?, ?, ?, ?)",
+        [
+            ("", "ltuid_v2", "111222", ".hoyolab.com", future_sec),
+            ("^userContextId=1", "ltoken_v2", "v2_other_container", ".hoyolab.com", future_sec),
+        ],
+    )
+    con_split.commit()
+    con_split.close()
+
+    # Also test split-container & unverified cookies on firefox_based loader
+    fake_split_fb = SimpleNamespace(
+        firefox_based=lambda p, domains=None: [
+            {
+                "name": "ltuid_v2",
+                "value": "111222",
+                "expires": future_sec,
+                "originAttributes": "",
+            },
+            {
+                "name": "ltoken_v2",
+                "value": "v2_other_container",
+                "expires": future_sec,
+                "originAttributes": "^userContextId=1",
+            },
+        ],
+        firefox=lambda domains=None: [],
+    )
+    found_split, _, read_split = sb_router._read_firefox_hoyolab_cookies(
+        fake_split_fb, firefox_roots=[ff_root]
+    )
+    assert read_split is True
+    assert found_split == {}
+
+    fake_unverified_fb = SimpleNamespace(
+        firefox_based=lambda p, domains=None: [
+            {"name": "ltuid_v2", "value": "111222", "expires": future_sec},
+            {"name": "ltoken_v2", "value": "v2_no_container_key", "expires": future_sec},
+        ],
+        firefox=lambda domains=None: [],
+    )
+    found_unv, _, _ = sb_router._read_firefox_hoyolab_cookies(
+        fake_unverified_fb, firefox_roots=[ff_root]
+    )
+    assert found_unv == {}
+
+    # 2. When no DBs are discovered, rookiepy.firefox fallback enforces same rules
+    empty_root = tmp_path / "NoFirefox"
+    empty_root.mkdir()
+    fake_ff_split = SimpleNamespace(
+        firefox=lambda domains=None: [
+            {
+                "name": "ltuid_v2",
+                "value": "111222",
+                "expires": future_sec,
+                "originAttributes": "",
+            },
+            {
+                "name": "ltoken_v2",
+                "value": "v2_other_container",
+                "expires": future_sec,
+                "originAttributes": "^userContextId=1",
+            },
+        ]
+    )
+    assert sb_router._read_firefox_hoyolab_cookies(
+        fake_ff_split, firefox_roots=[empty_root]
+    )[0] == {}
+
+    fake_ff_unverified = SimpleNamespace(
+        firefox=lambda domains=None: [
+            {"name": "ltuid_v2", "value": "111222", "expires": future_sec},
+            {"name": "ltoken_v2", "value": "v2_unverified", "expires": future_sec},
+        ]
+    )
+    assert sb_router._read_firefox_hoyolab_cookies(
+        fake_ff_unverified, firefox_roots=[empty_root]
+    )[0] == {}
+
+    # 3. SQLite schema lacking originAttributes column must be rejected (never drop identity)
+    no_oa_db = tmp_path / "no_oa.sqlite"
+    con_no_oa = sqlite3.connect(str(no_oa_db))
+    con_no_oa.execute(
+        "CREATE TABLE moz_cookies (id INTEGER PRIMARY KEY, name TEXT, "
+        "value TEXT, host TEXT, expiry INTEGER)"
+    )
+    con_no_oa.executemany(
+        "INSERT INTO moz_cookies (name, value, host, expiry) VALUES (?, ?, ?, ?)",
+        [
+            ("ltuid_v2", "111222", ".hoyolab.com", future_sec),
+            ("ltoken_v2", "v2_no_oa", ".hoyolab.com", future_sec),
+        ],
+    )
+    con_no_oa.commit()
+    con_no_oa.close()
+    assert sb_router._read_firefox_sqlite_copy(no_oa_db) == []
+
+    # 4. Reduced schema (originAttributes present, lastAccessed absent) with valid same-container
+    #    credentials in ^userContextId=2 succeeds without mixing ltmid_v2 from default container ""
+    valid_reduced_db = tmp_path / "valid_reduced.sqlite"
+    con_valid = sqlite3.connect(str(valid_reduced_db))
+    con_valid.execute(
+        "CREATE TABLE moz_cookies (id INTEGER PRIMARY KEY, originAttributes TEXT DEFAULT '', "
+        "name TEXT, value TEXT, host TEXT, expiry INTEGER)"
+    )
+    con_valid.executemany(
+        "INSERT INTO moz_cookies (originAttributes, name, value, host, expiry) "
+        "VALUES (?, ?, ?, ?, ?)",
+        [
+            ("", "ltmid_v2", "mid_default_container", ".hoyolab.com", future_sec),
+            ("^userContextId=2", "ltuid_v2", "777888", ".hoyolab.com", future_sec),
+            ("^userContextId=2", "ltoken_v2", "v2_container_2_tok", ".hoyolab.com", future_sec),
+        ],
+    )
+    con_valid.commit()
+    con_valid.close()
+    extracted = sb_router._extract_firefox_container_cookies(
+        sb_router._read_firefox_sqlite_copy(valid_reduced_db)
+    )
+    assert extracted == {"ltuid_v2": "777888", "ltoken_v2": "v2_container_2_tok"}
+
+    # 5. SQL NULL in originAttributes is unknown provenance (must NOT coerce to default "")
+    def _make_oa_db(
+        filename: str, rows_data: list[tuple[str | None, str, str, int, int]]
+    ) -> Path:
+        db_p = tmp_path / filename
+        con_p = sqlite3.connect(str(db_p))
+        con_p.execute(
+            "CREATE TABLE moz_cookies (id INTEGER PRIMARY KEY, originAttributes TEXT, "
+            "name TEXT, value TEXT, host TEXT, expiry INTEGER, lastAccessed INTEGER)"
+        )
+        con_p.executemany(
+            "INSERT INTO moz_cookies (originAttributes, name, value, host, expiry, lastAccessed) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            rows_data,
+        )
+        con_p.commit()
+        con_p.close()
+        return db_p
+
+    # (NULL, '') must be rejected
+    null_and_default_db = _make_oa_db(
+        "null_and_default.sqlite",
+        [
+            (None, "ltuid_v2", "111222", ".hoyolab.com", future_sec, 100),
+            ("", "ltoken_v2", "v2_default_tok", ".hoyolab.com", future_sec, 100),
+        ],
+    )
+    assert sb_router._read_firefox_sqlite_copy(null_and_default_db) == []
+
+    # (NULL, NULL) must be rejected
+    both_null_db = _make_oa_db(
+        "both_null.sqlite",
+        [
+            (None, "ltuid_v2", "111222", ".hoyolab.com", future_sec, 100),
+            (None, "ltoken_v2", "v2_null_tok", ".hoyolab.com", future_sec, 100),
+        ],
+    )
+    assert sb_router._read_firefox_sqlite_copy(both_null_db) == []
+
+    # Valid default container ('', '') succeeds while ignoring unrelated NULL ltmid_v2 row
+    valid_default_with_null_db = _make_oa_db(
+        "valid_default_with_null.sqlite",
+        [
+            (None, "ltmid_v2", "mid_unknown_null", ".hoyolab.com", future_sec, 100),
+            ("", "ltuid_v2", "888999", ".hoyolab.com", future_sec, 100),
+            ("", "ltoken_v2", "v2_default_only_tok", ".hoyolab.com", future_sec, 100),
+        ],
+    )
+    extracted_default = sb_router._extract_firefox_container_cookies(
+        sb_router._read_firefox_sqlite_copy(valid_default_with_null_db)
+    )
+    assert extracted_default == {
+        "ltuid_v2": "888999",
+        "ltoken_v2": "v2_default_only_tok",
+    }
+
+
+def test_firefox_discovery_resilience_to_missing_wal_and_non_utf8_ini(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Round 2 P1 regression: bad INI encoding or disappearing WAL/DB files do not abort import."""
+    import os
+    import sqlite3
+    import sys
+    import time
+    from types import SimpleNamespace
+
+    from app.routers import settings_backup as sb_router
+
+    future_sec = int(time.time() + 86400)
+
+    # 1. Non-UTF-8 profiles.ini still discovers healthy profile via filesystem glob
+    ff_root = tmp_path / "FirefoxBadIni"
+    healthy_prof = ff_root / "Profiles" / "healthy.default"
+    healthy_prof.mkdir(parents=True)
+    (ff_root / "profiles.ini").write_bytes(b"\xff\xfe[Profile0]\nPath=Profiles/healthy.default\n")
+
+    healthy_db = healthy_prof / "cookies.sqlite"
+    con_h = sqlite3.connect(str(healthy_db))
+    con_h.execute(
+        "CREATE TABLE moz_cookies (id INTEGER PRIMARY KEY, originAttributes TEXT DEFAULT '', "
+        "name TEXT, value TEXT, host TEXT, expiry INTEGER, lastAccessed INTEGER)"
+    )
+    con_h.executemany(
+        "INSERT INTO moz_cookies (originAttributes, name, value, host, expiry, lastAccessed) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
+        [
+            ("", "ltuid_v2", "998877", ".hoyolab.com", future_sec, 100),
+            ("", "ltoken_v2", "v2_healthy_tok", ".hoyolab.com", future_sec, 100),
+        ],
+    )
+    con_h.commit()
+    con_h.close()
+
+    discovered = sb_router._discover_firefox_cookie_dbs([ff_root])
+    assert discovered == [healthy_db.resolve()]
+    found_bad_ini, err_bad_ini, read_bad_ini = sb_router._read_firefox_hoyolab_cookies(
+        SimpleNamespace(), firefox_roots=[ff_root]
+    )
+    assert err_bad_ini is None
+    assert read_bad_ini is True
+    assert found_bad_ini == {"ltuid_v2": "998877", "ltoken_v2": "v2_healthy_tok"}
+
+    # 2. Simulated WAL disappearing race + vanished DB candidate must not abort discovery
+    vanished_prof = ff_root / "Profiles" / "vanished.default"
+    vanished_prof.mkdir(parents=True)
+    vanished_db = vanished_prof / "cookies.sqlite"
+    vanished_db.write_bytes(b"")
+    healthy_wal = healthy_db.with_name("cookies.sqlite-wal")
+    healthy_wal.write_bytes(b"")
+
+    orig_stat = Path.stat
+    wal_target = os.path.normcase(str(healthy_wal.resolve()))
+    vanished_target = os.path.normcase(str(vanished_db.resolve()))
+
+    def _racy_stat(self: Path, *args, **kwargs):
+        resolved_self = os.path.normcase(str(self))
+        if resolved_self == wal_target:
+            raise FileNotFoundError("WAL disappeared between is_file() and stat()")
+        if resolved_self == vanished_target:
+            raise FileNotFoundError("DB disappeared before stat()")
+        return orig_stat(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "stat", _racy_stat)
+    racy_dbs = sb_router._discover_firefox_cookie_dbs([ff_root])
+    assert racy_dbs == [healthy_db.resolve()]
+    monkeypatch.undo()
+
+    # 3. Non-UTF-8 profiles.ini + empty Firefox profile in auto mode falls back cleanly to Edge
+    ff_empty_root = tmp_path / "FirefoxEmptyBadIni"
+    empty_prof = ff_empty_root / "Profiles" / "empty.default"
+    empty_prof.mkdir(parents=True)
+    (ff_empty_root / "profiles.ini").write_bytes(b"\xff\xfe[Profile0]\n")
+    empty_db = empty_prof / "cookies.sqlite"
+    con_e = sqlite3.connect(str(empty_db))
+    con_e.execute(
+        "CREATE TABLE moz_cookies (id INTEGER PRIMARY KEY, originAttributes TEXT DEFAULT '', "
+        "name TEXT, value TEXT, host TEXT, expiry INTEGER, lastAccessed INTEGER)"
+    )
+    con_e.commit()
+    con_e.close()
+
+    monkeypatch.setattr(
+        sb_router,
+        "_get_default_firefox_roots",
+        lambda: [ff_empty_root.resolve()],
+    )
+    fake_mod_edge = SimpleNamespace(
+        edge=lambda domains=None: [
+            {"name": "ltuid_v2", "value": "445566", "expires": future_sec},
+            {"name": "ltoken_v2", "value": "v2_edge_fallback", "expires": future_sec},
+        ],
+        chrome=lambda domains=None: [],
+        brave=lambda domains=None: [],
+        firefox=lambda domains=None: [],
+        firefox_based=lambda p, domains=None: [],
+    )
+    monkeypatch.setitem(sys.modules, "rookiepy", fake_mod_edge)
+    assert sb_router._read_hoyolab_browser_cookies("auto") == {
+        "ltuid_v2": "445566",
+        "ltoken_v2": "v2_edge_fallback",
+    }

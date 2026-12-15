@@ -3,8 +3,16 @@
 from __future__ import annotations
 
 import asyncio
+import configparser
+import contextlib
 import json
+import os
 import re
+import shutil
+import sqlite3
+import sys
+import tempfile
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
@@ -131,6 +139,325 @@ def parse_hoyolab_cookie_header(raw_header: str) -> dict[str, str]:
     return extracted
 
 
+def _is_cookie_expired(raw_expiry: Any, now: float) -> bool:
+    """Return True if raw_expiry represents a past timestamp (seconds or ms)."""
+    if isinstance(raw_expiry, bool) or not isinstance(raw_expiry, (int, float)):
+        return False
+    if raw_expiry <= 0:
+        return False
+    exp_sec = raw_expiry / 1000.0 if raw_expiry > 1e11 else float(raw_expiry)
+    return exp_sec < now
+
+
+def _extract_hoyolab_cookies(raw_cookies: Any) -> dict[str, str]:
+    """Extract non-expired HoYoLAB auth cookies from rookiepy/SQLite cookie dicts."""
+    now = time.time()
+    found: dict[str, str] = {}
+    for item in raw_cookies or ():
+        if not isinstance(item, dict):
+            continue
+        raw_expiry = item.get("expires")
+        if raw_expiry is None:
+            raw_expiry = item.get("expiry")
+        if _is_cookie_expired(raw_expiry, now):
+            continue
+        name = str(item.get("name", "")).strip()
+        value = str(item.get("value", "")).strip()
+        if name in _HOYOLAB_COOKIE_MAP and value and name not in found:
+            found[name] = value
+    return found
+
+
+def _extract_firefox_container_cookies(raw_cookies: Any) -> dict[str, str]:
+    """Extract HoYoLAB auth cookies from a single verified Firefox container."""
+    now = time.time()
+    containers: dict[str, dict[str, str]] = {}
+    for item in raw_cookies or ():
+        if not isinstance(item, dict):
+            continue
+        if "originAttributes" in item:
+            container_key = item["originAttributes"]
+        elif "origin_attributes" in item:
+            container_key = item["origin_attributes"]
+        else:
+            continue
+        if not isinstance(container_key, str):
+            continue
+
+        raw_expiry = item.get("expires")
+        if raw_expiry is None:
+            raw_expiry = item.get("expiry")
+        if _is_cookie_expired(raw_expiry, now):
+            continue
+
+        name = str(item.get("name", "")).strip()
+        value = str(item.get("value", "")).strip()
+        if name not in _HOYOLAB_COOKIE_MAP or not value:
+            continue
+
+        bucket = containers.setdefault(container_key, {})
+        if name not in bucket:
+            bucket[name] = value
+
+    for container_key in sorted(
+        containers.keys(), key=lambda k: 0 if k == "" else 1
+    ):
+        bucket = containers[container_key]
+        if _has_valid_cookie_pair(bucket):
+            return bucket
+    return {}
+
+
+def _has_valid_cookie_pair(found: dict[str, str]) -> bool:
+    has_v2 = bool(found.get("ltuid_v2") and found.get("ltoken_v2"))
+    has_legacy = bool(found.get("ltuid") and found.get("ltoken"))
+    return has_v2 or has_legacy
+
+
+def _get_default_firefox_roots() -> list[Path]:
+    """Return existing Firefox profile root directories for the current OS."""
+    candidates: list[Path] = []
+    if sys.platform.startswith("win"):
+        appdata = os.environ.get("APPDATA")
+        if appdata:
+            candidates.append(Path(appdata) / "Mozilla" / "Firefox")
+        localappdata = os.environ.get("LOCALAPPDATA")
+        if localappdata:
+            candidates.append(Path(localappdata) / "Mozilla" / "Firefox")
+    elif sys.platform == "darwin":
+        candidates.append(
+            Path.home() / "Library" / "Application Support" / "Firefox"
+        )
+    else:
+        candidates.append(Path.home() / ".mozilla" / "firefox")
+
+    roots: list[Path] = []
+    seen: set[Path] = set()
+    for cand in candidates:
+        try:
+            if not cand.is_dir():
+                continue
+            resolved = cand.resolve()
+        except OSError:
+            continue
+        if resolved not in seen:
+            seen.add(resolved)
+            roots.append(resolved)
+    return roots
+
+
+def _firefox_db_activity_mtime(db_path: Path) -> float | None:
+    try:
+        mtime = db_path.stat().st_mtime
+    except OSError:
+        return None
+    wal_path = db_path.with_name(db_path.name + "-wal")
+    with contextlib.suppress(OSError):
+        mtime = max(mtime, wal_path.stat().st_mtime)
+    return mtime
+
+
+def _discover_firefox_cookie_dbs(
+    firefox_roots: list[Path] | None = None,
+) -> list[Path]:
+    """Discover all Firefox cookies.sqlite files, sorted most-recently-active first."""
+    roots = _get_default_firefox_roots() if firefox_roots is None else firefox_roots
+    candidates: list[Path] = []
+
+    for root in roots:
+        try:
+            if not root.is_dir():
+                continue
+        except OSError:
+            continue
+
+        for ini_name in ("profiles.ini", "installs.ini"):
+            ini_path = root / ini_name
+            parser = configparser.RawConfigParser(strict=False)
+            parser.optionxform = str  # preserve case
+            try:
+                if not ini_path.is_file():
+                    continue
+                parser.read(ini_path, encoding="utf-8")
+            except (configparser.Error, OSError, UnicodeError):
+                continue
+            for section in parser.sections():
+                raw_path = parser.get(section, "Path", fallback=None)
+                if raw_path:
+                    is_rel = parser.get(section, "IsRelative", fallback="1").strip()
+                    profile_dir = (
+                        root / raw_path if is_rel != "0" else Path(raw_path)
+                    )
+                    candidates.append(profile_dir / "cookies.sqlite")
+                raw_default = parser.get(section, "Default", fallback=None)
+                if raw_default:
+                    default_val = raw_default.strip()
+                    if default_val not in ("0", "1"):
+                        default_path = Path(default_val)
+                        profile_dir = (
+                            default_path
+                            if default_path.is_absolute()
+                            else root / default_path
+                        )
+                        candidates.append(profile_dir / "cookies.sqlite")
+
+        for pattern in ("Profiles/*/cookies.sqlite", "*/cookies.sqlite"):
+            try:
+                candidates.extend(root.glob(pattern))
+            except OSError:
+                continue
+
+    dated_dbs: list[tuple[float, Path]] = []
+    seen: set[Path] = set()
+    for cand in candidates:
+        try:
+            if not cand.is_file():
+                continue
+            resolved = cand.resolve()
+        except OSError:
+            continue
+        if resolved in seen:
+            continue
+        seen.add(resolved)
+        mtime = _firefox_db_activity_mtime(resolved)
+        if mtime is not None:
+            dated_dbs.append((mtime, resolved))
+
+    dated_dbs.sort(key=lambda item: item[0], reverse=True)
+    return [path for _, path in dated_dbs]
+
+
+def _read_firefox_sqlite_copy(db_path: Path) -> list[dict[str, Any]]:
+    """Copy a Firefox cookies.sqlite (+ WAL/SHM) to a temp dir and read HoYoLAB cookies."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        tmp_root = Path(tmp_dir)
+        dst = tmp_root / "cookies.sqlite"
+        shutil.copy2(db_path, dst)
+        for suffix in ("-wal", "-shm"):
+            sidecar = db_path.with_name(db_path.name + suffix)
+            with contextlib.suppress(FileNotFoundError):
+                shutil.copy2(sidecar, tmp_root / f"cookies.sqlite{suffix}")
+
+        rows: list[tuple[Any, ...]] = []
+        con = sqlite3.connect(str(dst))
+        try:
+            cur = con.cursor()
+            col_names = {
+                str(col[1]).lower()
+                for col in cur.execute("PRAGMA table_info(moz_cookies)").fetchall()
+            }
+            required_cols = {"host", "name", "value", "expiry", "originattributes"}
+            if not required_cols.issubset(col_names):
+                return []
+
+            order_clause = (
+                "CASE WHEN originAttributes = '' THEN 0 ELSE 1 END ASC, "
+                "lastAccessed DESC, expiry DESC"
+                if "lastaccessed" in col_names
+                else "CASE WHEN originAttributes = '' THEN 0 ELSE 1 END ASC, expiry DESC"
+            )
+            rows = cur.execute(
+                f"""
+                SELECT host, name, value, expiry, originAttributes
+                FROM moz_cookies
+                WHERE lower(host) = 'hoyolab.com'
+                   OR lower(host) = '.hoyolab.com'
+                   OR lower(host) LIKE '%.hoyolab.com'
+                ORDER BY {order_clause}
+                """
+            ).fetchall()
+        finally:
+            con.close()
+
+    now = time.time()
+    containers: dict[str, list[dict[str, Any]]] = {}
+    for host, name, value, expiry, origin_attrs in rows:
+        if not isinstance(origin_attrs, str):
+            continue
+        container_key = origin_attrs
+        name_str = str(name or "").strip()
+        value_str = str(value or "").strip()
+        if (
+            name_str not in _HOYOLAB_COOKIE_MAP
+            or not value_str
+            or _is_cookie_expired(expiry, now)
+        ):
+            continue
+        bucket = containers.setdefault(container_key, [])
+        if not any(item["name"] == name_str for item in bucket):
+            bucket.append(
+                {
+                    "domain": str(host or ""),
+                    "name": name_str,
+                    "value": value_str,
+                    "expires": expiry,
+                    "originAttributes": container_key,
+                }
+            )
+
+    for container_key in sorted(
+        containers.keys(), key=lambda k: 0 if k == "" else 1
+    ):
+        bucket = containers[container_key]
+        extracted = _extract_firefox_container_cookies(bucket)
+        if _has_valid_cookie_pair(extracted):
+            return bucket
+    return []
+
+
+def _read_firefox_hoyolab_cookies(
+    rookiepy_mod: Any,
+    *,
+    firefox_roots: list[Path] | None = None,
+) -> tuple[dict[str, str], str | None, bool]:
+    """Read HoYoLAB cookies across all Firefox profiles.
+
+    Returns (found_cookies, last_error, read_any_profile).
+    """
+    last_error: str | None = None
+    try:
+        cookie_dbs = _discover_firefox_cookie_dbs(firefox_roots)
+    except (OSError, UnicodeError, configparser.Error) as exc:
+        cookie_dbs = []
+        last_error = str(exc)
+
+    firefox_based_fn = getattr(rookiepy_mod, "firefox_based", None)
+    firefox_fn = getattr(rookiepy_mod, "firefox", None)
+    read_any_profile = False
+
+    for db_path in cookie_dbs:
+        try:
+            raw_sqlite_cookies = _read_firefox_sqlite_copy(db_path)
+            read_any_profile = True
+            found = _extract_firefox_container_cookies(raw_sqlite_cookies)
+            if _has_valid_cookie_pair(found):
+                return found, None, True
+        except Exception as exc:
+            last_error = str(exc)
+
+        if callable(firefox_based_fn):
+            try:
+                raw_cookies = firefox_based_fn(str(db_path), domains=_HOYOLAB_DOMAINS)
+                read_any_profile = True
+                found = _extract_firefox_container_cookies(raw_cookies)
+                if _has_valid_cookie_pair(found):
+                    return found, None, True
+            except Exception as exc:
+                last_error = str(exc)
+
+    if not cookie_dbs and callable(firefox_fn):
+        try:
+            raw_cookies = firefox_fn(domains=_HOYOLAB_DOMAINS)
+            read_any_profile = True
+            found = _extract_firefox_container_cookies(raw_cookies)
+            if _has_valid_cookie_pair(found):
+                return found, None, True
+        except Exception as exc:
+            last_error = str(exc)
+
+    return {}, last_error, read_any_profile
+
+
 def _read_hoyolab_browser_cookies(browser: BrowserChoice) -> dict[str, str]:
     """Passively read hoyolab.com auth cookies from the user's local browser profile."""
     try:
@@ -140,7 +467,6 @@ def _read_hoyolab_browser_cookies(browser: BrowserChoice) -> dict[str, str]:
             "Browser cookie import requires 'rookiepy' in backend/.venv."
         ) from exc
 
-    loaders: list[tuple[str, Any]] = []
     browser_funcs = {
         "edge": getattr(rookiepy, "edge", None),
         "chrome": getattr(rookiepy, "chrome", None),
@@ -149,43 +475,65 @@ def _read_hoyolab_browser_cookies(browser: BrowserChoice) -> dict[str, str]:
     }
 
     if browser == "auto":
-        order = ("edge", "chrome", "brave", "firefox")
+        # Check Firefox before Chromium browsers (Edge/Chrome v130+ use App-Bound Encryption).
+        order: tuple[BrowserChoice, ...] = ("firefox", "edge", "chrome", "brave")
     else:
         order = (browser,)
 
-    for name in order:
-        fn = browser_funcs.get(name)
-        if callable(fn):
-            loaders.append((name, fn))
+    had_readable_browser = False
+    had_appbound_error = False
+    had_other_error = False
 
-    last_error: str | None = None
-    for _, loader in loaders:
-        try:
-            raw_cookies = loader(domains=_HOYOLAB_DOMAINS)
-        except Exception as exc:
-            last_error = str(exc)
+    for name in order:
+        if name == "firefox":
+            found, ff_error, read_any = _read_firefox_hoyolab_cookies(rookiepy)
+            if read_any:
+                had_readable_browser = True
+            if _has_valid_cookie_pair(found):
+                return found
+            if ff_error:
+                had_other_error = True
             continue
-        found: dict[str, str] = {}
-        for item in raw_cookies or ():
-            if not isinstance(item, dict):
-                continue
-            name = str(item.get("name", "")).strip()
-            value = str(item.get("value", "")).strip()
-            if name in _HOYOLAB_COOKIE_MAP and value:
-                found[name] = value
-        has_v2 = bool(found.get("ltuid_v2") and found.get("ltoken_v2"))
-        has_legacy = bool(found.get("ltuid") and found.get("ltoken"))
-        if has_v2 or has_legacy:
+
+        fn = browser_funcs.get(name)
+        if not callable(fn):
+            continue
+        try:
+            raw_cookies = fn(domains=_HOYOLAB_DOMAINS)
+            had_readable_browser = True
+        except Exception as exc:
+            err_lower = str(exc).lower()
+            if "appbound" in err_lower or "v130" in err_lower:
+                had_appbound_error = True
+            elif browser != "auto" or (
+                "can't find" not in err_lower
+                and "cannot find" not in err_lower
+                and "no such file" not in err_lower
+            ):
+                had_other_error = True
+            continue
+
+        found = _extract_hoyolab_cookies(raw_cookies)
+        if _has_valid_cookie_pair(found):
             return found
 
-    if last_error:
+    if had_appbound_error and (
+        browser in ("edge", "chrome", "brave") or not had_readable_browser
+    ):
+        raise ValueError(
+            "Chrome/Edge v130+ uses Windows App-Bound Encryption, which blocks standard "
+            "cookie import. Try selecting Firefox if you are logged in there, or use "
+            "'Manual cookie paste' below."
+        )
+    if had_other_error and not had_readable_browser:
         raise ValueError(
             "Could not read HoYoLAB cookies from your browser (it may be locked or not logged in). "
-            "Make sure you are signed into hoyolab.com, or use 'Paste Cookie String' below."
+            "Make sure you are signed into hoyolab.com, or use 'Manual cookie paste' below."
         )
     raise ValueError(
         "No active HoYoLAB login cookies found in the selected browser. "
-        "Sign into hoyolab.com in your browser first, then click Import again."
+        "Sign into hoyolab.com in your browser first, then click Import again "
+        "(or use 'Manual cookie paste' below)."
     )
 
 

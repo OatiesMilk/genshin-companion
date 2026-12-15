@@ -77,9 +77,10 @@ Every builder agent MUST run and pass these checks locally before handing off a 
 
 - Follow `PLAN.md` one milestone at a time (**M1 → M2 → M3**). Do not start M2/M3 scope during M1.
 - Keep parallel workers on **disjoint folders** (`backend/` vs `frontend/` vs `backend/app/data/`) bound to the shared API contract in `PLAN.md`.
-- **Cross-Model Review (Blocker-Only):**
-  - Reviewers inspect only `git diff`, `PLAN.md`, and directly touched files.
-  - Only **P0/P1 blockers** (correctness bugs, ToS/safety violations, leaked secrets, broken types/tests, missing wiring) trigger a fix round.
-  - Non-blocking style/naming nits do NOT trigger another loop. Max 2 review rounds per milestone.
-  - **Shared Handoff Channel (gitignored):** Builders write compact handoffs to `.agent-handoff/HANDOFF.md`; reviewers write full verdicts to `.agent-handoff/REVIEW.md`.
+- **Cross-Model Review (Acceptance Criteria + Real-World Blockers):**
+  - Reviewers inspect only `git diff`, `.agent-handoff/HANDOFF.md`, `PLAN.md`, and directly touched files.
+  - **Primary gate = Acceptance Criteria (Real-World P0/P1 only):** Only concrete **P0/P1 blockers** reproducible against real app/browser/API inputs (crashes/500s, ToS/safety violations, leaked secrets, data corruption, broken types/tests, missing wiring) trigger a fix round.
+  - **Non-Blocking (`APPROVE` with notes):** Style/naming nits, optional refactors, and synthetic-only/impossible-schema edge cases that real upstream inputs cannot produce must NOT trigger another loop.
+  - **Soft Escalation Cap (2 rounds + 1 optional verification stamp):** Allow up to 2 automatic review-fix rounds (plus 1 focused verification check if Round 2 left only a small, uncontested fix). If a blocker is still open or disputed after that, **pause and escalate to the user** to decide (ship, narrow criteria, or run one more round) rather than looping indefinitely.
+  - **Shared Handoff Channel (gitignored):** Builders write compact handoffs (with explicit Acceptance Criteria) to `.agent-handoff/HANDOFF.md`; reviewers write full verdicts to `.agent-handoff/REVIEW.md`.
 - **No intermediate commits** until a milestone passes deterministic checks and review approval.
