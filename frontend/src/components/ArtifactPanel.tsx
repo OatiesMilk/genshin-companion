@@ -1,16 +1,26 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   AlertTriangle,
   Download,
+  GitCompare,
   History,
   Keyboard,
+  Pin,
+  PinOff,
   ScanLine,
   Sparkles,
   Trash2,
   Trophy,
+  X,
 } from "lucide-react";
+import {
+  compareArtifacts,
+  getPlannerBuildCharacterNames,
+  isCharacterInActiveBuilds,
+} from "../lib/artifactCompare";
 import type {
   ArtifactSourceMode,
+  CharacterBuildResponse,
   RollTier,
   ScannedArtifact,
 } from "../types/api";
@@ -18,6 +28,7 @@ import type {
 interface ArtifactPanelProps {
   artifacts: ScannedArtifact[];
   selectedArtifact: ScannedArtifact | null;
+  activeBuilds?: CharacterBuildResponse[];
   loading: boolean;
   scanning: boolean;
   exporting: boolean;
@@ -87,6 +98,7 @@ function formatScannedTime(iso: string): string {
 export function ArtifactPanel({
   artifacts,
   selectedArtifact,
+  activeBuilds = [],
   loading,
   scanning,
   exporting,
@@ -100,11 +112,46 @@ export function ArtifactPanel({
 }: ArtifactPanelProps) {
   const [deletingIds, setDeletingIds] = useState<Record<number, boolean>>({});
   const [clearing, setClearing] = useState(false);
+  const [pinnedBaselineId, setPinnedBaselineId] = useState<number | null>(null);
+
+  const activeBuildNames = useMemo(
+    () => getPlannerBuildCharacterNames(activeBuilds),
+    [activeBuilds]
+  );
+
+  const pinnedBaseline = useMemo(
+    () =>
+      pinnedBaselineId !== null
+        ? artifacts.find((a) => a.id === pinnedBaselineId) ?? null
+        : null,
+    [artifacts, pinnedBaselineId]
+  );
+
+  const comparison = useMemo(() => {
+    if (!pinnedBaseline || !selectedArtifact) return null;
+    if (pinnedBaseline.id === selectedArtifact.id) return null;
+    return compareArtifacts(pinnedBaseline, selectedArtifact);
+  }, [pinnedBaseline, selectedArtifact]);
+
+  const formatSigned = (val: number, suffix = "") => {
+    const sign = val > 0 ? "+" : "";
+    return `${sign}${val.toFixed(1)}${suffix}`;
+  };
+
+  const deltaTone = (val: number) =>
+    val > 0
+      ? "text-emerald-600 dark:text-emerald-400"
+      : val < 0
+        ? "text-rose-600 dark:text-rose-400"
+        : "text-ui-muted";
 
   const handleDelete = async (artifactId: number) => {
     setDeletingIds((prev) => ({ ...prev, [artifactId]: true }));
     try {
       await onDeleteArtifact(artifactId);
+      if (pinnedBaselineId === artifactId) {
+        setPinnedBaselineId(null);
+      }
     } finally {
       setDeletingIds((prev) => ({ ...prev, [artifactId]: false }));
     }
@@ -115,6 +162,7 @@ export function ArtifactPanel({
     setClearing(true);
     try {
       await onClearHistory();
+      setPinnedBaselineId(null);
     } finally {
       setClearing(false);
     }
@@ -171,6 +219,109 @@ export function ArtifactPanel({
         </div>
       )}
 
+      {/* Side-by-Side Comparison Panel (when a baseline is pinned) */}
+      {pinnedBaseline && selectedArtifact && (
+        <section className="rounded-xl bg-ui-card border border-ui-gold-border shadow-card overflow-hidden">
+          <div className="flex items-center justify-between gap-2 px-3.5 py-2 border-b border-ui-subtle bg-ui-gold-soft/60">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <GitCompare className="w-3.5 h-3.5 text-ui-gold-text shrink-0" />
+              <span className="truncate text-[11px] font-semibold text-ui-primary">
+                {comparison
+                  ? `vs. ${pinnedBaseline.set} (+${pinnedBaseline.level})`
+                  : `Pinned Baseline: ${pinnedBaseline.set} (+${pinnedBaseline.level})`}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPinnedBaselineId(null)}
+              className="inline-flex items-center gap-1 rounded-md bg-ui-card hover:bg-ui-hover border border-ui-subtle px-2 py-0.5 text-[10px] font-semibold text-ui-secondary hover:text-ui-primary transition-colors duration-150 shrink-0"
+            >
+              <X className="w-3 h-3" />
+              <span>Clear Compare</span>
+            </button>
+          </div>
+
+          {!comparison ? (
+            <div className="px-3.5 py-2 text-[11px] text-ui-secondary">
+              Select another scan from history or press{" "}
+              <span className="font-mono font-semibold text-ui-primary">
+                {hotkeyLabel}
+              </span>{" "}
+              to compare side-by-side.
+            </div>
+          ) : (
+            <div className="divide-y divide-ui-subtle">
+              {!comparison.sameSlot && (
+                <div className="px-3.5 py-1.5 text-[10px] text-amber-600 dark:text-amber-300 bg-amber-500/10">
+                  Comparing different slots ({pinnedBaseline.slot_label} vs.{" "}
+                  {selectedArtifact.slot_label})
+                </div>
+              )}
+
+              <div className="grid grid-cols-3 divide-x divide-ui-subtle tabular-nums text-center">
+                <div className="px-2 py-2">
+                  <div className="text-[10px] text-ui-muted">CV Delta</div>
+                  <div
+                    className={`text-xs font-bold ${deltaTone(comparison.cvDelta)}`}
+                  >
+                    {formatSigned(comparison.cvDelta)}
+                  </div>
+                </div>
+                <div className="px-2 py-2">
+                  <div className="text-[10px] text-ui-muted">RV% Delta</div>
+                  <div
+                    className={`text-xs font-bold ${deltaTone(comparison.rvDelta)}`}
+                  >
+                    {formatSigned(comparison.rvDelta, "%")}
+                  </div>
+                </div>
+                <div className="px-2 py-2">
+                  <div className="text-[10px] text-ui-muted">Proj. Avg CV</div>
+                  <div
+                    className={`text-xs font-bold ${deltaTone(comparison.projectedAvgCvDelta)}`}
+                  >
+                    {formatSigned(comparison.projectedAvgCvDelta)}
+                  </div>
+                </div>
+              </div>
+
+              <div className="divide-y divide-ui-subtle">
+                {comparison.substatRows.map((row) => (
+                  <div
+                    key={row.key}
+                    className="flex items-center justify-between gap-2 px-3.5 py-1.5 text-[11px] tabular-nums"
+                  >
+                    <span className="truncate text-ui-secondary">
+                      {row.label}
+                    </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-ui-muted">
+                        {row.baselineValue !== null
+                          ? formatStatValue(row.baselineValue, row.isPercent)
+                          : "—"}
+                      </span>
+                      <span className="text-ui-muted">→</span>
+                      <span className="font-semibold text-ui-primary">
+                        {row.candidateValue !== null
+                          ? formatStatValue(row.candidateValue, row.isPercent)
+                          : "—"}
+                      </span>
+                      {row.delta !== null && (
+                        <span
+                          className={`w-12 text-right font-bold ${deltaTone(row.delta)}`}
+                        >
+                          {formatSigned(row.delta, row.isPercent ? "%" : "")}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
       {/* Main Scanned Artifact Card */}
       {loading && artifacts.length === 0 ? (
         <div className="rounded-xl bg-ui-card border border-ui-subtle p-4 animate-pulse space-y-3 shadow-card">
@@ -224,6 +375,31 @@ export function ArtifactPanel({
               <h3 className="mt-1.5 text-sm font-bold text-ui-primary leading-snug">
                 {selectedArtifact.set}
               </h3>
+              <button
+                type="button"
+                onClick={() =>
+                  setPinnedBaselineId((prev) =>
+                    prev === selectedArtifact.id ? null : selectedArtifact.id
+                  )
+                }
+                className={`mt-1.5 inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-semibold transition-colors duration-150 ${
+                  pinnedBaseline?.id === selectedArtifact.id
+                    ? "bg-ui-gold-soft border-ui-gold-border text-ui-gold-text"
+                    : "bg-ui-inset hover:bg-ui-hover border-ui-subtle text-ui-secondary hover:text-ui-primary"
+                }`}
+              >
+                {pinnedBaseline?.id === selectedArtifact.id ? (
+                  <>
+                    <PinOff className="w-3 h-3" />
+                    <span>Pinned Baseline</span>
+                  </>
+                ) : (
+                  <>
+                    <Pin className="w-3 h-3" />
+                    <span>Pin to Compare</span>
+                  </>
+                )}
+              </button>
             </div>
 
             <div className="flex flex-col items-end gap-1 shrink-0 tabular-nums">
@@ -353,33 +529,57 @@ export function ArtifactPanel({
               </div>
             ) : (
               <div className="divide-y divide-ui-subtle">
-                {selectedArtifact.top_characters.map((match, idx) => {
-                  const elementStyle =
-                    ELEMENT_BADGE_STYLES[match.element] ??
-                    "bg-ui-inset border-ui-subtle text-ui-secondary";
-                  return (
-                    <div
-                      key={`${match.name}-${idx}`}
-                      className="px-3.5 py-2 space-y-1.5"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="text-[10px] font-bold text-ui-muted tabular-nums">
-                            #{idx + 1}
-                          </span>
-                          <span className="truncate text-xs font-semibold text-ui-primary">
-                            {match.name}
-                          </span>
-                          <span
-                            className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${elementStyle}`}
-                          >
-                            {match.element}
+                {[...selectedArtifact.top_characters]
+                  .sort((a, b) => {
+                    const aBuilding = isCharacterInActiveBuilds(
+                      a.name,
+                      activeBuildNames
+                    );
+                    const bBuilding = isCharacterInActiveBuilds(
+                      b.name,
+                      activeBuildNames
+                    );
+                    if (aBuilding !== bBuilding && Math.abs(a.score - b.score) <= 5) {
+                      return aBuilding ? -1 : 1;
+                    }
+                    return b.score - a.score;
+                  })
+                  .map((match, idx) => {
+                    const elementStyle =
+                      ELEMENT_BADGE_STYLES[match.element] ??
+                      "bg-ui-inset border-ui-subtle text-ui-secondary";
+                    const isBuilding = isCharacterInActiveBuilds(
+                      match.name,
+                      activeBuildNames
+                    );
+                    return (
+                      <div
+                        key={`${match.name}-${idx}`}
+                        className="px-3.5 py-2 space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="text-[10px] font-bold text-ui-muted tabular-nums">
+                              #{idx + 1}
+                            </span>
+                            <span className="truncate text-xs font-semibold text-ui-primary">
+                              {match.name}
+                            </span>
+                            {isBuilding && (
+                              <span className="rounded bg-ui-gold-soft border border-ui-gold-border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-ui-gold-text shrink-0">
+                                Building
+                              </span>
+                            )}
+                            <span
+                              className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${elementStyle}`}
+                            >
+                              {match.element}
+                            </span>
+                          </div>
+                          <span className="shrink-0 text-xs font-bold text-ui-gold-text tabular-nums">
+                            {match.score.toFixed(1)}
                           </span>
                         </div>
-                        <span className="shrink-0 text-xs font-bold text-ui-gold-text tabular-nums">
-                          {match.score.toFixed(1)}
-                        </span>
-                      </div>
 
                       {match.reasons.length > 0 && (
                         <div className="flex flex-wrap gap-1">

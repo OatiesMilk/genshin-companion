@@ -419,6 +419,7 @@ export function Sidebar({
           <ArtifactPanel
             artifacts={artifacts}
             selectedArtifact={selectedArtifact}
+            activeBuilds={builds}
             loading={artifactsLoading}
             scanning={artifactScanning}
             exporting={artifactExporting}
