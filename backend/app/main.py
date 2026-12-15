@@ -121,8 +121,8 @@ def create_app(
         request: Request,
         exc: RequestValidationError,
     ) -> JSONResponse:
-        # Never echo raw request payloads/secrets in 422 validation errors on /api/settings
-        if request.url.path == "/api/settings":
+        # Never echo raw request payloads/secrets in 422 validation errors on /api/settings*
+        if request.url.path.startswith("/api/settings"):
             sanitized_errors = []
             for err in exc.errors():
                 clean_err = {

@@ -8,6 +8,7 @@ import type {
   AscensionCalculateResponse,
   BackupExportPayload,
   BackupImportResponse,
+  BrowserCookieImportRequest,
   BuildMaterialProgressUpdate,
   CharacterBuildCreate,
   CharacterBuildResponse,
@@ -519,6 +520,15 @@ export const api = {
   updateSettings(payload: AppSettingsUpdate): Promise<AppSettingsResponse> {
     return request<AppSettingsResponse>("/api/settings", {
       method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  importBrowserCookies(
+    payload: BrowserCookieImportRequest
+  ): Promise<AppSettingsResponse> {
+    return request<AppSettingsResponse>("/api/settings/import-browser-cookies", {
+      method: "POST",
       body: JSON.stringify(payload),
     });
   },

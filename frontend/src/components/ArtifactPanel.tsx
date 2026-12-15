@@ -18,6 +18,7 @@ import {
   getPlannerBuildCharacterNames,
   isCharacterInActiveBuilds,
 } from "../lib/artifactCompare";
+import { ElementIcon } from "./icons/TeyvatIcons";
 import type {
   ArtifactSourceMode,
   CharacterBuildResponse,
@@ -571,9 +572,10 @@ export function ArtifactPanel({
                               </span>
                             )}
                             <span
-                              className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${elementStyle}`}
+                              className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold ${elementStyle}`}
                             >
-                              {match.element}
+                              <ElementIcon element={match.element} className="w-3 h-3" />
+                              <span>{match.element}</span>
                             </span>
                           </div>
                           <span className="shrink-0 text-xs font-bold text-ui-gold-text tabular-nums">

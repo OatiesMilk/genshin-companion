@@ -1,12 +1,11 @@
 import { useState } from "react";
+import { CheckCircle, Compass } from "@phosphor-icons/react";
 import {
-  CheckCircle2,
-  Coins,
-  Compass,
-  Droplets,
-  ScrollText,
-  Sparkles,
-} from "lucide-react";
+  CommissionIcon,
+  ResinIcon,
+  TeapotIcon,
+  TransformerIcon,
+} from "./icons/TeyvatIcons";
 import type { NotesResponse } from "../types/api";
 import {
   formatDurationDHMS,
@@ -111,8 +110,8 @@ export function ResinPanel({
       <section className="rounded-xl bg-ui-card border border-ui-subtle p-4 shadow-card">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-ui-inset border border-ui-subtle text-ui-primary">
-              <Droplets className="w-5 h-5" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-ui-inset border border-ui-subtle text-ui-gold-text">
+              <ResinIcon className="w-5 h-5" />
             </div>
             <div>
               <h2 className="text-[11px] font-semibold uppercase tracking-wider text-ui-secondary">
@@ -188,7 +187,7 @@ export function ResinPanel({
             <span className="text-[10px] font-semibold uppercase tracking-wider">
               Commissions
             </span>
-            <ScrollText className="w-3.5 h-3.5 text-ui-muted" />
+            <CommissionIcon className="w-3.5 h-3.5 text-ui-muted" />
           </div>
           <div className="text-base font-bold text-ui-primary tabular-nums">
             {notes.completed_commissions} / {notes.max_commissions}
@@ -196,7 +195,7 @@ export function ResinPanel({
           <div className="mt-1">
             {notes.claimed_commission_reward ? (
               <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-500 dark:text-emerald-400">
-                <CheckCircle2 className="w-3 h-3" />
+                <CheckCircle className="w-3.5 h-3.5" weight="fill" />
                 Claimed
               </span>
             ) : notes.completed_commissions >= notes.max_commissions ? (
@@ -215,7 +214,7 @@ export function ResinPanel({
             <span className="text-[10px] font-semibold uppercase tracking-wider">
               Teapot
             </span>
-            <Coins className="w-3.5 h-3.5 text-ui-muted" />
+            <TeapotIcon className="w-3.5 h-3.5 text-ui-muted" />
           </div>
           <div className="text-base font-bold text-ui-primary tabular-nums">
             {notes.realm_currency}
@@ -237,7 +236,7 @@ export function ResinPanel({
             <span className="text-[10px] font-semibold uppercase tracking-wider">
               Transformer
             </span>
-            <Sparkles className="w-3.5 h-3.5 text-ui-muted" />
+            <TransformerIcon className="w-3.5 h-3.5 text-ui-muted" />
           </div>
           {transformerReady ? (
             <>
@@ -263,7 +262,7 @@ export function ResinPanel({
       <section className="rounded-xl bg-ui-card border border-ui-subtle shadow-card overflow-hidden">
         <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-ui-subtle">
           <div className="flex items-center gap-2">
-            <Compass className="w-4 h-4 text-ui-muted" />
+            <Compass className="w-4 h-4 text-ui-muted" weight="duotone" />
             <h3 className="text-xs font-semibold uppercase tracking-wider text-ui-primary">
               Expeditions
             </h3>

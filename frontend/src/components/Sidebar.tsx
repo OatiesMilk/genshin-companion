@@ -1,18 +1,16 @@
 import { useState } from "react";
 import {
-  ChevronLeft,
-  ChevronRight,
+  ArrowsClockwise,
+  CaretLeft,
+  CaretRight,
   Clock,
-  Droplets,
+  GearSix,
   Moon,
-  RefreshCw,
-  Settings,
-  Sparkles,
+  Sparkle,
   Sun,
   Target,
-  Wifi,
-  WifiOff,
-} from "lucide-react";
+} from "@phosphor-icons/react";
+import { ResinIcon } from "./icons/TeyvatIcons";
 import type { ThemeMode } from "../hooks/useTheme";
 import type { WsConnectionState } from "../hooks/useWebSocket";
 import { formatMS, interpolateResin } from "../lib/resin";
@@ -129,10 +127,14 @@ interface SidebarProps {
   nowMs: number;
 }
 
-const TABS: { id: SidebarTab; label: string; icon: typeof Droplets }[] = [
-  { id: "daily", label: "Daily", icon: Droplets },
+const TABS: {
+  id: SidebarTab;
+  label: string;
+  icon: typeof ResinIcon | typeof Target;
+}[] = [
+  { id: "daily", label: "Daily", icon: ResinIcon },
   { id: "planner", label: "Planner", icon: Target },
-  { id: "artifacts", label: "Artifacts", icon: Sparkles },
+  { id: "artifacts", label: "Artifacts", icon: Sparkle },
   { id: "timers", label: "Timers", icon: Clock },
 ];
 
@@ -209,7 +211,7 @@ export function Sidebar({
         aria-label="Expand sidebar panel"
         className="ui-glass-bar fixed top-4 right-4 z-30 inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-ui-gold-text hover:bg-ui-hover transition-colors duration-150"
       >
-        <ChevronLeft className="w-4 h-4" />
+        <CaretLeft className="w-4 h-4" weight="bold" />
         <span>Expand Panel</span>
       </button>
     );
@@ -251,11 +253,6 @@ export function Sidebar({
                       : "bg-zinc-400"
                 }`}
               />
-              {wsState === "live" ? (
-                <Wifi className="w-3 h-3 hidden" />
-              ) : (
-                <WifiOff className="w-3 h-3 hidden" />
-              )}
               <span>
                 {wsState === "live"
                   ? "Live"
@@ -282,9 +279,9 @@ export function Sidebar({
               className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-ui-inset hover:bg-ui-hover border border-ui-subtle text-ui-secondary hover:text-ui-gold-text transition-colors duration-150"
             >
               {theme === "dark" ? (
-                <Sun className="w-3.5 h-3.5" />
+                <Sun className="w-4 h-4" weight="duotone" />
               ) : (
-                <Moon className="w-3.5 h-3.5" />
+                <Moon className="w-4 h-4" weight="duotone" />
               )}
             </button>
 
@@ -297,8 +294,8 @@ export function Sidebar({
               aria-label="Refresh Real-Time Notes"
               className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-ui-inset hover:bg-ui-hover border border-ui-subtle text-ui-secondary hover:text-ui-primary disabled:opacity-50 transition-colors duration-150"
             >
-              <RefreshCw
-                className={`w-3.5 h-3.5 ${
+              <ArrowsClockwise
+                className={`w-4 h-4 ${
                   refreshingNotes ? "animate-spin text-ui-gold-text" : ""
                 }`}
               />
@@ -312,7 +309,7 @@ export function Sidebar({
               aria-label="Open Settings and Backup"
               className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-ui-inset hover:bg-ui-hover border border-ui-subtle text-ui-secondary hover:text-ui-primary transition-colors duration-150"
             >
-              <Settings className="w-3.5 h-3.5" />
+              <GearSix className="w-4 h-4" weight="duotone" />
             </button>
 
             {/* Collapse Toggle */}
@@ -323,7 +320,7 @@ export function Sidebar({
               aria-label="Collapse Sidebar"
               className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-ui-inset hover:bg-ui-hover border border-ui-subtle text-ui-secondary hover:text-ui-gold-text transition-colors duration-150"
             >
-              <ChevronRight className="w-4 h-4" />
+              <CaretRight className="w-4 h-4" weight="bold" />
             </button>
           </div>
         </div>
@@ -363,7 +360,7 @@ export function Sidebar({
             title="Jump to Daily Resin & Expeditions"
             className="mt-2 flex w-full items-center gap-2.5 rounded-lg bg-ui-card hover:bg-ui-hover border border-ui-subtle px-2.5 py-1.5 text-left transition-colors duration-150"
           >
-            <Droplets className="w-3.5 h-3.5 shrink-0 text-ui-secondary" />
+            <ResinIcon className="w-4 h-4 shrink-0 text-ui-gold-text" />
             <span className="text-xs font-bold text-ui-primary tabular-nums shrink-0">
               {miniResin.effectiveResin}
               <span className="font-medium text-ui-muted">

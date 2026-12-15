@@ -102,14 +102,16 @@ class WebSocketHub:
             except asyncio.CancelledError:
                 raise
             except HoyolabError as exc:
+                active_settings = getattr(hoyolab_service, "settings", settings)
                 logger.warning(
                     "Periodic WS notes broadcast failed: %s",
-                    settings.sanitize_text(str(exc)),
+                    active_settings.sanitize_text(str(exc)),
                 )
             except Exception as exc:
+                active_settings = getattr(hoyolab_service, "settings", settings)
                 logger.warning(
                     "Unexpected error in WS notes loop: %s",
-                    settings.sanitize_text(f"{type(exc).__name__}: {exc}"),
+                    active_settings.sanitize_text(f"{type(exc).__name__}: {exc}"),
                 )
 
 

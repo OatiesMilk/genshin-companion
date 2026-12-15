@@ -66,7 +66,7 @@ def test_settings_get_never_leaks_raw_cookies_and_put_preserves_env(
         assert secret_ltoken not in raw_text
         assert secret_ltmid not in raw_text
 
-        # Update settings + write new cookies
+        # Update settings + write new cookies (with persist_cookies=True)
         new_token = "v2_brand_new_secret_token_999"
         put_res = client.put(
             "/api/settings",
@@ -75,6 +75,7 @@ def test_settings_get_never_leaks_raw_cookies_and_put_preserves_env(
                 "artifact_hotkey": "F10",
                 "monitor_index": 2,
                 "ltoken_v2": new_token,
+                "persist_cookies": True,
             },
         )
         assert put_res.status_code == 200
@@ -83,6 +84,7 @@ def test_settings_get_never_leaks_raw_cookies_and_put_preserves_env(
         assert updated["artifact_hotkey"] == "F10"
         assert updated["monitor_index"] == 2
         assert updated["has_hoyolab_cookies"] is True
+        assert updated["cookie_storage"] == "env"
         assert new_token not in put_res.text
 
         # Unrelated keys and comments in .env must be preserved
@@ -334,3 +336,247 @@ def test_backup_import_cancellation_rolls_back_open_transaction(tmp_path: Path) 
             await db.close()
 
     asyncio.run(_run())
+
+
+def test_browser_cookie_import_session_only_default_and_cookie_header_parse(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Session-only default keeps cookies in RAM (never writes to .env) and never echoes secrets."""
+    from app.routers import settings_backup as sb_router
+
+    client, env_path = _make_client(tmp_path)
+    fake_uid = "112233445"
+    fake_tok = "v2_browser_imported_secret_tok"
+    fake_mid = "mid_browser_imported_777"
+
+    monkeypatch.setattr(
+        sb_router,
+        "_read_hoyolab_browser_cookies",
+        lambda browser: {
+            "ltuid_v2": fake_uid,
+            "ltoken_v2": fake_tok,
+            "ltmid_v2": fake_mid,
+        },
+    )
+
+    with client:
+        # Default persist_cookies=False -> RAM session only!
+        res = client.post(
+            "/api/settings/import-browser-cookies",
+            json={"browser": "edge"},
+        )
+        assert res.status_code == 200
+        body = res.json()
+        assert body["has_hoyolab_cookies"] is True
+        assert body["cookie_storage"] == "session"
+        assert fake_uid not in res.text
+        assert fake_tok not in res.text
+        assert fake_mid not in res.text
+
+        # .env MUST NOT contain the session-only cookies
+        env_contents = env_path.read_text(encoding="utf-8")
+        assert fake_tok not in env_contents
+        assert fake_uid not in env_contents
+
+        # Single-box cookie_header paste (session-only)
+        pasted_tok = "v2_pasted_header_secret_xyz"
+        res2 = client.put(
+            "/api/settings",
+            json={
+                "cookie_header": f"foo=bar; ltuid_v2={fake_uid}; ltoken_v2={pasted_tok}; ltmid_v2={fake_mid}",
+                "persist_cookies": False,
+            },
+        )
+        assert res2.status_code == 200
+        assert res2.json()["cookie_storage"] == "session"
+        assert pasted_tok not in res2.text
+        assert pasted_tok not in env_path.read_text(encoding="utf-8")
+
+        # Disconnect clears session
+        res3 = client.put("/api/settings", json={"clear_hoyolab_cookies": True})
+        assert res3.status_code == 200
+        assert res3.json()["has_hoyolab_cookies"] is False
+        assert res3.json()["cookie_storage"] == "none"
+
+
+def test_credential_updates_propagate_to_live_hoyolab_service_and_dedupe_env(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """P1 regressions: live hoyolab_service sees session import/Disconnect & duplicate .env keys are all removed."""
+    from app.routers import settings_backup as sb_router
+
+    client, env_path = _make_client(tmp_path)
+    # Write duplicate cookie entries into .env to test deduplication on Disconnect
+    env_path.write_text(
+        "# Keep comment\n"
+        "UNRELATED_KEY=stay\n"
+        "HOYOLAB_LTUID_V2=111111\n"
+        "HOYOLAB_LTOKEN_V2=first_dup_token\n"
+        "HOYOLAB_LTUID_V2=222222\n"
+        "HOYOLAB_LTOKEN_V2=second_dup_token\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(
+        sb_router,
+        "_read_hoyolab_browser_cookies",
+        lambda browser: {
+            "ltuid_v2": "555666",
+            "ltoken_v2": "v2_live_session_token_abc",
+        },
+    )
+
+    with client:
+        # 1. Session import propagates immediately to app.state.hoyolab_service
+        imp = client.post(
+            "/api/settings/import-browser-cookies",
+            json={"browser": "edge", "persist_cookies": False},
+        )
+        assert imp.status_code == 200
+        svc = client.app.state.hoyolab_service
+        assert svc.settings.has_valid_cookie_pair() is True
+        assert svc.settings.get_hoyolab_cookies()["ltoken_v2"] == "v2_live_session_token_abc"
+
+        # 2. Disconnect drops credentials from BOTH live hoyolab_service AND every duplicate line in .env
+        disc = client.put("/api/settings", json={"clear_hoyolab_cookies": True})
+        assert disc.status_code == 200
+        assert disc.json()["has_hoyolab_cookies"] is False
+        assert svc.settings.has_valid_cookie_pair() is False
+
+        env_after = env_path.read_text(encoding="utf-8")
+        assert "UNRELATED_KEY=stay" in env_after
+        assert "# Keep comment" in env_after
+        assert "HOYOLAB_LTUID_V2" not in env_after
+        assert "HOYOLAB_LTOKEN_V2" not in env_after
+        assert "first_dup_token" not in env_after
+        assert "second_dup_token" not in env_after
+
+
+def test_delayed_browser_import_cannot_undo_disconnect(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """P1 regression: an in-flight browser import finishing after Disconnect must not restore credentials."""
+    import threading
+    from app.routers import settings_backup as sb_router
+
+    client, env_path = _make_client(tmp_path)
+    started = threading.Event()
+    release = threading.Event()
+
+    def _delayed_reader(browser: str) -> dict[str, str]:
+        started.set()
+        release.wait(timeout=5.0)
+        return {
+            "ltuid_v2": "777888",
+            "ltoken_v2": "v2_stale_in_flight_token",
+        }
+
+    monkeypatch.setattr(sb_router, "_read_hoyolab_browser_cookies", _delayed_reader)
+
+    with client:
+        result_holder: dict[str, int] = {}
+
+        def _run_import() -> None:
+            r = client.post(
+                "/api/settings/import-browser-cookies",
+                json={"browser": "edge", "persist_cookies": True},
+            )
+            result_holder["status"] = r.status_code
+
+        t = threading.Thread(target=_run_import)
+        t.start()
+        assert started.wait(timeout=3.0)
+
+        # Disconnect while browser import is still running
+        disc = client.put("/api/settings", json={"clear_hoyolab_cookies": True})
+        assert disc.status_code == 200
+        assert disc.json()["has_hoyolab_cookies"] is False
+
+        # Release delayed import and verify it does NOT restore RAM or .env credentials
+        release.set()
+        t.join(timeout=5.0)
+        assert result_holder.get("status") == 200
+
+        state_res = client.get("/api/settings")
+        assert state_res.json()["has_hoyolab_cookies"] is False
+        assert state_res.json()["cookie_storage"] == "none"
+        assert client.app.state.hoyolab_service.settings.has_valid_cookie_pair() is False
+        assert "v2_stale_in_flight_token" not in env_path.read_text(encoding="utf-8")
+
+
+def test_inflight_hoyolab_fetch_discarded_and_never_leaks_secret_on_disconnect(
+    tmp_path: Path, caplog
+) -> None:
+    """P1 regression: in-flight notes/roster fetches across Disconnect must not cache results or log old secrets."""
+    from types import SimpleNamespace
+    from app.services.hoyolab import HoyolabConfigError, HoyolabService
+
+    old_secret = "v2_super_secret_old_session_token_xyz"
+    initial_settings = Settings(
+        MOCK_MODE=False,
+        DATABASE_PATH=str(tmp_path / "inflight.db"),
+        HOYOLAB_LTUID_V2=SecretStr("123456"),
+        HOYOLAB_LTOKEN_V2=SecretStr(old_secret),
+        GENSHIN_UID=800000001,
+    )
+    cleared_settings = initial_settings.model_copy(
+        update={
+            "HOYOLAB_LTUID_V2": None,
+            "HOYOLAB_LTOKEN_V2": None,
+        }
+    )
+
+    async def _run_cases() -> None:
+        # Case A: delayed success across Disconnect must be discarded and not cached
+        started_ok = asyncio.Event()
+        release_ok = asyncio.Event()
+
+        class _FakeClientOk:
+            async def get_genshin_notes(self, uid: int, autoauth: bool = False):
+                started_ok.set()
+                await release_ok.wait()
+                return SimpleNamespace(
+                    current_resin=155,
+                    max_resin=200,
+                    remaining_resin_recovery_time=3600,
+                    completed_commissions=4,
+                    max_commissions=4,
+                    claimed_commission_reward=True,
+                    current_realm_currency=1000,
+                    max_realm_currency=2400,
+                    remaining_transformer_recovery_time=None,
+                    expeditions=[],
+                )
+
+        svc_ok = HoyolabService(initial_settings, client_factory=lambda c: _FakeClientOk())
+        task_ok = asyncio.create_task(svc_ok.get_notes(refresh=True))
+        await started_ok.wait()
+        svc_ok.update_settings(cleared_settings, clear_caches=True)
+        release_ok.set()
+
+        with pytest.raises(HoyolabConfigError):
+            await task_ok
+        assert svc_ok._cached_notes is None
+
+        # Case B: delayed failure embedding old_secret across Disconnect must NOT log old_secret
+        started_err = asyncio.Event()
+        release_err = asyncio.Event()
+
+        class _FakeClientErr:
+            async def get_genshin_notes(self, uid: int, autoauth: bool = False):
+                started_err.set()
+                await release_err.wait()
+                raise RuntimeError(f"Upstream rejected token {old_secret}")
+
+        svc_err = HoyolabService(initial_settings, client_factory=lambda c: _FakeClientErr())
+        task_err = asyncio.create_task(svc_err.get_notes(refresh=True))
+        await started_err.wait()
+        svc_err.update_settings(cleared_settings, clear_caches=True)
+        release_err.set()
+
+        with pytest.raises(HoyolabConfigError):
+            await task_err
+        assert svc_err._cached_notes is None
+
+    with caplog.at_level(logging.DEBUG):
+        asyncio.run(_run_cases())
+    assert old_secret not in caplog.text

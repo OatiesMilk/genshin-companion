@@ -309,10 +309,32 @@ class HoyolabService:
         self._roster_snapshot: _RosterSnapshot | None = None
         self._roster_cached_at: datetime | None = None
         self._roster_last_attempt_at: datetime | None = None
+        self._credentials_generation: int = 0
 
         now = self._clock()
         self._mock_anchor_time: datetime = now
         self._mock_anchor: NotesResponse = _default_mock_anchor(now)
+
+    @property
+    def settings(self) -> Settings:
+        return self._settings
+
+    def update_settings(
+        self,
+        new_settings: Settings,
+        *,
+        clear_caches: bool = False,
+    ) -> None:
+        self._settings = new_settings
+        self._resolved_uid = new_settings.GENSHIN_UID
+        if clear_caches:
+            self._credentials_generation += 1
+            self._cached_notes = None
+            self._cached_at = None
+            self._last_attempt_at = None
+            self._roster_snapshot = None
+            self._roster_cached_at = None
+            self._roster_last_attempt_at = None
 
     @staticmethod
     def _default_client_factory(cookies: dict[str, str]) -> Any:
@@ -373,29 +395,46 @@ class HoyolabService:
                     "HoYoLAB cookies are not configured. Set MOCK_MODE=true or configure .env."
                 )
 
+            fetch_gen = self._credentials_generation
+            fetch_settings = self._settings
             self._last_attempt_at = now
             try:
-                notes = await self._fetch_from_hoyolab(now)
+                notes = await self._fetch_from_hoyolab(now, fetch_settings, fetch_gen)
             except Exception as exc:
-                sanitized = self._settings.sanitize_text(f"{type(exc).__name__}: {exc}")
+                if self._credentials_generation != fetch_gen:
+                    raise HoyolabConfigError(
+                        "HoYoLAB session changed while request was in flight."
+                    ) from None
+                sanitized = fetch_settings.sanitize_text(f"{type(exc).__name__}: {exc}")
                 logger.warning("HoYoLAB notes fetch failed: %s", sanitized)
                 if self._cached_notes is not None:
                     return self._cached_notes.model_copy(update={"stale": True}), False
                 raise HoyolabUpstreamError("Unable to fetch HoYoLAB Real-Time Notes.") from exc
 
+            if self._credentials_generation != fetch_gen:
+                raise HoyolabConfigError(
+                    "HoYoLAB session changed while request was in flight."
+                )
+
             self._cached_notes = notes
             self._cached_at = now
             return notes, True
 
-    async def _fetch_from_hoyolab(self, now: datetime) -> NotesResponse:
-        cookies = self._settings.get_hoyolab_cookies()
+    async def _fetch_from_hoyolab(
+        self,
+        now: datetime,
+        fetch_settings: Settings,
+        fetch_gen: int,
+    ) -> NotesResponse:
+        cookies = fetch_settings.get_hoyolab_cookies()
         client = self._client_factory(cookies)
 
         uid = self._resolved_uid
         if uid is None:
             accounts = await client.get_game_accounts()
             uid = self._select_genshin_uid(accounts)
-            self._resolved_uid = uid
+            if self._credentials_generation == fetch_gen:
+                self._resolved_uid = uid
 
         raw_notes = await client.get_genshin_notes(uid, autoauth=False)
         return self._map_genshin_notes(raw_notes, now)
@@ -682,13 +721,26 @@ class HoyolabService:
                     error=missing_msg,
                 )
 
+            fetch_gen = self._credentials_generation
+            fetch_settings = self._settings
             self._roster_last_attempt_at = now
             try:
-                owned_levels, equipped_weapons = await self._fetch_roster_from_hoyolab()
+                owned_levels, equipped_weapons = await self._fetch_roster_from_hoyolab(
+                    fetch_settings, fetch_gen
+                )
             except Exception as exc:
-                sanitized = self._settings.sanitize_text(f"{type(exc).__name__}: {exc}")
+                if self._credentials_generation != fetch_gen:
+                    return _RosterSnapshot(
+                        owned_levels={},
+                        equipped_weapons=[],
+                        fetched_at=now,
+                        roster_source="catalog_fallback",
+                        stale=True,
+                        error="HoYoLAB session changed while request was in flight.",
+                    )
+                sanitized = fetch_settings.sanitize_text(f"{type(exc).__name__}: {exc}")
                 logger.warning("HoYoLAB roster fetch failed: %s", sanitized)
-                err_msg = self._settings.sanitize_text(
+                err_msg = fetch_settings.sanitize_text(
                     f"Unable to fetch HoYoLAB character roster: {sanitized}"
                 )
                 if self._roster_snapshot is not None:
@@ -707,6 +759,16 @@ class HoyolabService:
                     error=err_msg,
                 )
 
+            if self._credentials_generation != fetch_gen:
+                return _RosterSnapshot(
+                    owned_levels={},
+                    equipped_weapons=[],
+                    fetched_at=now,
+                    roster_source="catalog_fallback",
+                    stale=True,
+                    error="HoYoLAB session changed while request was in flight.",
+                )
+
             snapshot = _RosterSnapshot(
                 owned_levels=owned_levels,
                 equipped_weapons=equipped_weapons,
@@ -721,15 +783,18 @@ class HoyolabService:
 
     async def _fetch_roster_from_hoyolab(
         self,
+        fetch_settings: Settings,
+        fetch_gen: int,
     ) -> tuple[dict[str, int], list[EquippedWeaponRecord]]:
-        cookies = self._settings.get_hoyolab_cookies()
+        cookies = fetch_settings.get_hoyolab_cookies()
         client = self._client_factory(cookies)
 
         uid = self._resolved_uid
         if uid is None:
             accounts = await client.get_game_accounts()
             uid = self._select_genshin_uid(accounts)
-            self._resolved_uid = uid
+            if self._credentials_generation == fetch_gen:
+                self._resolved_uid = uid
 
         raw_chars = await client.get_genshin_characters(uid)
         owned_levels: dict[str, int] = {}

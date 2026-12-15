@@ -765,6 +765,9 @@ export interface ExplorationNodeToggleResponse {
   total_count: number;
 }
 
+export type CookieStorageMode = "none" | "session" | "env";
+export type BrowserChoice = "auto" | "edge" | "chrome" | "brave" | "firefox";
+
 export interface AppSettingsResponse {
   mock_mode: boolean;
   server_region: string;
@@ -772,6 +775,7 @@ export interface AppSettingsResponse {
   monitor_index: number;
   genshin_uid: number | null;
   has_hoyolab_cookies: boolean;
+  cookie_storage: CookieStorageMode;
 }
 
 export interface AppSettingsUpdate {
@@ -784,7 +788,14 @@ export interface AppSettingsUpdate {
   ltuid_v2?: string;
   ltoken_v2?: string;
   ltmid_v2?: string;
+  cookie_header?: string;
+  persist_cookies?: boolean;
   clear_hoyolab_cookies?: boolean;
+}
+
+export interface BrowserCookieImportRequest {
+  browser: BrowserChoice;
+  persist_cookies?: boolean;
 }
 
 export interface BackupExportPayload {

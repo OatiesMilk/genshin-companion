@@ -718,11 +718,12 @@ describe("M5 Unified Build Planner UI rendering", () => {
     expect(html).toContain("Build Planner");
     expect(html).not.toContain("Quick Weapon &amp; Custom Goals");
     expect(html).not.toContain("Quick Weapon & Custom Goals");
-    expect(html).toContain("+ Add Character");
-    expect(html).toContain("+ Add Weapon");
-    expect(html).toContain("+ Custom Goal");
+    expect(html).toContain(">Add<");
+    expect(html).toContain("Build Planner Filter");
+    expect(html).toContain("Weapons");
+    expect(html).toContain("Custom");
     expect(html).toContain("All");
-    expect(html).toContain("Characters");
+    expect(html).toContain("Chars");
     expect(html).toContain("Weapons");
     expect(html).toContain("Custom");
   });

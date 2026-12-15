@@ -244,7 +244,9 @@ export function PlannerPanel({
   onDeleteWeaponBuild,
 }: PlannerPanelProps) {
   const [domainFilter, setDomainFilter] = useState<DomainFilter>("all");
-  const [domainsExpanded, setDomainsExpanded] = useState(true);
+  const [domainsExpanded, setDomainsExpanded] = useState(false);
+  const [addMenuOpen, setAddMenuOpen] = useState(false);
+  const addMenuRef = useRef<HTMLDivElement | null>(null);
   const [buildHubFilter, setBuildHubFilter] = useState<BuildHubFilter>("all");
 
   // Smart Character Build Builder state
@@ -801,6 +803,24 @@ export function PlannerPanel({
     }
   };
 
+  useEffect(() => {
+    if (!addMenuOpen) return;
+    const onPointerDown = (ev: MouseEvent) => {
+      if (addMenuRef.current && !addMenuRef.current.contains(ev.target as Node)) {
+        setAddMenuOpen(false);
+      }
+    };
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") setAddMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [addMenuOpen]);
+
   const isGoalOpenToday = (goal: FarmingGoalResponse): boolean => {
     if (!today) return false;
     if (today.is_sunday_all_open) return true;
@@ -865,18 +885,17 @@ export function PlannerPanel({
     return (
       <div
         key={item.key}
-        className={`rounded-lg border px-2.5 py-1.5 text-[11px] space-y-1.5 ${
-          done
-            ? "bg-emerald-500/10 border-emerald-500/30"
-            : "bg-ui-inset/70 border-ui-subtle"
-        }`}
+        className="py-2 first:pt-1 last:pb-1 text-[11px] space-y-1.5 border-b border-ui-subtle last:border-b-0"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
+              {done && (
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" />
+              )}
               <span
                 className={`truncate font-medium ${
-                  done ? "text-emerald-700 dark:text-emerald-200" : "text-ui-primary"
+                  done ? "text-ui-secondary line-through" : "text-ui-primary"
                 }`}
               >
                 {item.name}
@@ -890,14 +909,14 @@ export function PlannerPanel({
                 type="button"
                 onClick={() => void onShowMaterialOnMap(item.map_material_key!)}
                 title={`Show ${item.name} spawn nodes on map`}
-                className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold transition-colors ${
+                className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold transition-colors duration-150 ${
                   isActiveOverlay
-                    ? "bg-ui-gold-soft border-ui-gold text-ui-gold-text"
-                    : "bg-ui-card hover:bg-ui-hover border-ui-strong text-[#0284C7] dark:text-[#4CC2F1] hover:border-[#4CC2F1]/50"
+                    ? "bg-ui-gold text-ui-gold-ink border-transparent"
+                    : "bg-ui-inset hover:bg-ui-hover border-ui-subtle text-ui-secondary hover:text-ui-primary"
                 }`}
               >
                 <MapPin className="w-2.5 h-2.5" />
-                <span>Show on Map</span>
+                <span>Map</span>
               </button>
             )}
 
@@ -1155,17 +1174,17 @@ export function PlannerPanel({
       </section>
 
       {/* Unified Build Planner Hub (M4 Characters + M5 Weapons + M1 Custom Goals) */}
-      <div className="rounded-xl bg-ui-card border border-ui-subtle p-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+      <div className="rounded-xl bg-ui-card border border-ui-subtle p-3.5 shadow-card">
+        <div className="flex items-center justify-between gap-2 mb-2.5">
           <div className="flex items-center gap-2 min-w-0">
-            <Layers className="w-4 h-4 text-ui-gold-text shrink-0" />
+            <Layers className="w-4 h-4 text-ui-muted shrink-0" />
             <h3 className="text-xs font-semibold uppercase tracking-wider text-ui-primary truncate">
               Build Planner
             </h3>
             <span className="rounded-full bg-ui-inset border border-ui-subtle px-2 py-0.5 text-[10px] text-ui-secondary tabular-nums shrink-0">
-              {totalActiveCount} active
+              {totalActiveCount}
             </span>
-            {activeBuildCount > 0 && (
+            {activeBuildCount >= 2 && (
               <span
                 className="rounded-full bg-ui-gold-soft border border-ui-gold-border px-2 py-0.5 text-[10px] font-semibold text-ui-gold-text tabular-nums shrink-0"
                 title="Estimated remaining Resin across all active character & weapon builds"
@@ -1175,60 +1194,97 @@ export function PlannerPanel({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={handleToggleCharacterBuilder}
-              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors shrink-0 ${
-                showBuildBuilder
-                  ? "bg-ui-gold-soft border-ui-gold text-ui-gold-text"
-                  : "bg-ui-gold-soft hover:bg-ui-gold-soft border-ui-gold-border text-ui-gold-text"
-              }`}
-            >
-              <UserPlus className="w-3 h-3" />
-              <span>{showBuildBuilder ? "Close Char" : "+ Add Character"}</span>
-            </button>
+          {/* Unified + Add Menu (replaces 3 separate buttons) */}
+          <div ref={addMenuRef} className="relative shrink-0">
+            {showBuildBuilder || showWeaponBuilder || showForm ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowBuildBuilder(false);
+                  setShowWeaponBuilder(false);
+                  setShowForm(false);
+                  setAddMenuOpen(false);
+                }}
+                className="inline-flex items-center gap-1 rounded-lg bg-ui-inset hover:bg-ui-hover border border-ui-subtle px-2.5 py-1 text-[11px] font-semibold text-ui-secondary hover:text-ui-primary transition-colors duration-150"
+              >
+                <span>Close Form</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                aria-expanded={addMenuOpen}
+                onClick={() => setAddMenuOpen((prev) => !prev)}
+                className="inline-flex items-center gap-1 rounded-lg bg-ui-gold hover:bg-ui-gold-hover px-2.5 py-1 text-[11px] font-semibold text-ui-gold-ink transition-colors duration-150"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add</span>
+                <ChevronDown
+                  className={`w-3 h-3 transition-transform duration-150 ${
+                    addMenuOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+            )}
 
-            <button
-              type="button"
-              onClick={handleToggleWeaponBuilder}
-              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors shrink-0 ${
-                showWeaponBuilder
-                  ? "bg-[#4CC2F1]/25 border-[#4CC2F1] text-[#0284C7] dark:text-[#4CC2F1]"
-                  : "bg-[#4CC2F1]/15 hover:bg-[#4CC2F1]/25 border-[#4CC2F1]/40 text-[#0284C7] dark:text-[#4CC2F1]"
-              }`}
-            >
-              <Sword className="w-3 h-3" />
-              <span>{showWeaponBuilder ? "Close Weapon" : "+ Add Weapon"}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleToggleCustomForm}
-              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors shrink-0 ${
-                showForm
-                  ? "bg-emerald-500/20 border-emerald-400/60 text-emerald-700 dark:text-emerald-300"
-                  : "bg-ui-inset hover:bg-ui-hover border-ui-strong text-ui-secondary"
-              }`}
-            >
-              <Target className="w-3 h-3" />
-              <span>{showForm ? "Close Goal" : "+ Custom Goal"}</span>
-            </button>
+            {addMenuOpen && (
+              <div
+                role="menu"
+                aria-label="Add to Build Planner"
+                className="ui-glass-panel absolute right-0 top-full mt-1.5 z-30 w-44 rounded-xl p-1 space-y-0.5"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setAddMenuOpen(false);
+                    handleToggleCharacterBuilder();
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-ui-primary hover:bg-ui-hover transition-colors"
+                >
+                  <UserPlus className="w-3.5 h-3.5 text-ui-secondary" />
+                  <span>Character Build</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setAddMenuOpen(false);
+                    handleToggleWeaponBuilder();
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-ui-primary hover:bg-ui-hover transition-colors"
+                >
+                  <Sword className="w-3.5 h-3.5 text-ui-secondary" />
+                  <span>Weapon Build</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setAddMenuOpen(false);
+                    handleToggleCustomForm();
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-ui-primary hover:bg-ui-hover transition-colors"
+                >
+                  <Target className="w-3.5 h-3.5 text-ui-secondary" />
+                  <span>Custom Goal</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Unified Hub Filter Pills */}
+        {/* Unified Hub Segmented Filter Bar */}
         <div
           role="tablist"
           aria-label="Build Planner Filter"
-          className="flex flex-wrap items-center gap-1.5 mb-3"
+          className="grid grid-cols-4 gap-1 rounded-lg bg-ui-inset border border-ui-subtle p-1 mb-3"
         >
           {(
             [
               { id: "all", label: "All", count: totalActiveCount },
               {
                 id: "characters",
-                label: "Characters",
+                label: "Chars",
                 count: builds.filter((b) => !b.completed).length,
               },
               {
@@ -1251,10 +1307,10 @@ export function PlannerPanel({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setBuildHubFilter(pill.id)}
-                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold border transition-colors ${
+                className={`inline-flex items-center justify-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold transition-colors duration-150 ${
                   active
-                    ? "bg-ui-gold-soft text-ui-gold-text border-ui-gold-border"
-                    : "bg-ui-inset text-ui-secondary border-ui-subtle hover:text-ui-primary"
+                    ? "bg-ui-card text-ui-primary border border-ui-subtle shadow-card"
+                    : "text-ui-secondary hover:text-ui-primary border border-transparent"
                 }`}
               >
                 <span>{pill.label}</span>
