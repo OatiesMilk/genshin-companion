@@ -15,6 +15,10 @@ import {
   interpolateRemainingSeconds,
   interpolateResin,
 } from "../lib/resin";
+import {
+  formatMinutesToHM,
+  getResinSpendingBreakdown,
+} from "../lib/resinPlanner";
 
 interface ResinPanelProps {
   notes: NotesResponse | null;
@@ -57,6 +61,11 @@ export function ResinPanel({
   }
 
   const resin = interpolateResin(notes, nowMs);
+  const breakdown = getResinSpendingBreakdown(
+    resin.effectiveResin,
+    resin.maxResin,
+    resin.secondsToNextResin
+  );
   const resinPct = Math.min(
     100,
     Math.round((resin.effectiveResin / Math.max(1, resin.maxResin)) * 100)
@@ -150,6 +159,24 @@ export function ResinPanel({
             }`}
             style={{ width: `${resinPct}%` }}
           />
+        </div>
+
+        <div
+          className="mt-3 pt-2.5 border-t border-ui-subtle flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] tabular-nums"
+          title={`${breakdown.condensed} Condensed Resin · ${breakdown.domains} Domains · ${breakdown.worldBosses} World Bosses · ${breakdown.weeklyBosses} Weekly Bosses`}
+        >
+          <span className="text-ui-secondary">
+            {breakdown.condensed} Condensed · {breakdown.domains} Domains ·{" "}
+            {breakdown.worldBosses} Bosses
+          </span>
+          {!breakdown.isCapped &&
+            breakdown.secondsToNext40 !== null &&
+            breakdown.next40Target !== null && (
+              <span className="font-medium text-ui-gold-text">
+                Next {breakdown.next40Target} in{" "}
+                {formatMinutesToHM(breakdown.secondsToNext40)}
+              </span>
+            )}
         </div>
       </section>
 

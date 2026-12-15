@@ -52,6 +52,12 @@ import {
   type WeaponRarityFilter,
   type WeaponTypeFilter,
 } from "../lib/m5Helpers";
+import {
+  estimateCharacterBuildResin,
+  estimateWeaponBuildResin,
+  formatResinEta,
+  type ResinEstimateBreakdown,
+} from "../lib/resinPlanner";
 import type {
   AscensionCalculateRequest,
   AscensionCalculateResponse,
@@ -181,6 +187,31 @@ function getWeaponRarityBadgeClass(rarity: 4 | 5): string {
 function clampInt(val: number, min: number, max: number): number {
   if (!Number.isFinite(val)) return min;
   return Math.min(max, Math.max(min, Math.floor(val)));
+}
+
+function getBuildOwnedOverrides(
+  kind: BuildKind,
+  buildId: number,
+  coreMaterials: readonly MaterialRequirementItem[],
+  extraMaterials: readonly MaterialRequirementItem[],
+  sliderDrafts: Readonly<Record<string, number>>
+): Record<string, number> | undefined {
+  let overrides: Record<string, number> | undefined;
+  for (const item of coreMaterials) {
+    const key = getScopedMaterialKey(kind, buildId, item.key);
+    if (key in sliderDrafts) {
+      overrides ??= {};
+      overrides[item.key] = sliderDrafts[key];
+    }
+  }
+  for (const item of extraMaterials) {
+    const key = getScopedMaterialKey(kind, buildId, item.key);
+    if (key in sliderDrafts) {
+      overrides ??= {};
+      overrides[item.key] = sliderDrafts[key];
+    }
+  }
+  return overrides;
 }
 
 export function PlannerPanel({
@@ -445,6 +476,55 @@ export function PlannerPanel({
     builds.filter((b) => !b.completed).length +
     weaponBuilds.filter((b) => !b.completed).length +
     goals.filter((g) => !g.completed).length;
+
+  const activeBuildCount =
+    builds.filter((b) => !b.completed).length +
+    weaponBuilds.filter((b) => !b.completed).length;
+
+  const characterEstimatesById = useMemo(() => {
+    const map = new Map<number, ResinEstimateBreakdown>();
+    for (const build of builds) {
+      const overrides = getBuildOwnedOverrides(
+        "char",
+        build.id,
+        build.core_materials,
+        build.extra_materials,
+        sliderDrafts
+      );
+      map.set(build.id, estimateCharacterBuildResin(build, overrides));
+    }
+    return map;
+  }, [builds, sliderDrafts]);
+
+  const weaponEstimatesById = useMemo(() => {
+    const map = new Map<number, ResinEstimateBreakdown>();
+    for (const build of weaponBuilds) {
+      const overrides = getBuildOwnedOverrides(
+        "weapon",
+        build.id,
+        build.core_materials,
+        build.extra_materials,
+        sliderDrafts
+      );
+      map.set(build.id, estimateWeaponBuildResin(build, overrides));
+    }
+    return map;
+  }, [weaponBuilds, sliderDrafts]);
+
+  const totalActiveBuildResin = useMemo(() => {
+    let total = 0;
+    for (const build of builds) {
+      if (!build.completed) {
+        total += characterEstimatesById.get(build.id)?.totalResin ?? 0;
+      }
+    }
+    for (const build of weaponBuilds) {
+      if (!build.completed) {
+        total += weaponEstimatesById.get(build.id)?.totalResin ?? 0;
+      }
+    }
+    return total;
+  }, [builds, weaponBuilds, characterEstimatesById, weaponEstimatesById]);
 
   const showCharactersSection =
     buildHubFilter === "all" || buildHubFilter === "characters";
@@ -1085,6 +1165,14 @@ export function PlannerPanel({
             <span className="rounded-full bg-ui-inset border border-ui-subtle px-2 py-0.5 text-[10px] text-ui-secondary tabular-nums shrink-0">
               {totalActiveCount} active
             </span>
+            {activeBuildCount > 0 && (
+              <span
+                className="rounded-full bg-ui-gold-soft border border-ui-gold-border px-2 py-0.5 text-[10px] font-semibold text-ui-gold-text tabular-nums shrink-0"
+                title="Estimated remaining Resin across all active character & weapon builds"
+              >
+                {formatResinEta(totalActiveBuildResin)}
+              </span>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
@@ -2216,6 +2304,9 @@ export function PlannerPanel({
                   const extrasExpanded = Boolean(
                     expandedExtraDrawers[scopedBuildKey]
                   );
+                  const estimate =
+                    characterEstimatesById.get(build.id) ??
+                    estimateCharacterBuildResin(build);
                   const levelLabel = `Lv ${formatLevelWithAscension(
                     build.current_level,
                     build.current_ascended
@@ -2293,7 +2384,7 @@ export function PlannerPanel({
                                 </span>
                               )}
                               <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-ui-gold-soft border border-ui-gold-border text-ui-gold-text tabular-nums">
-                                ~{build.estimated_resin.toLocaleString()} Resin
+                                {formatResinEta(estimate.totalResin)}
                               </span>
                             </div>
 
@@ -2392,6 +2483,9 @@ export function PlannerPanel({
                   const extrasExpanded = Boolean(
                     expandedExtraDrawers[scopedBuildKey]
                   );
+                  const estimate =
+                    weaponEstimatesById.get(build.id) ??
+                    estimateWeaponBuildResin(build);
                   const levelLabel = `Lv ${formatLevelWithAscension(
                     build.current_level,
                     build.current_ascended
@@ -2483,7 +2577,7 @@ export function PlannerPanel({
                                 </span>
                               )}
                               <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-ui-gold-soft border border-ui-gold-border text-ui-gold-text tabular-nums">
-                                ~{build.estimated_resin.toLocaleString()} Resin
+                                {formatResinEta(estimate.totalResin)}
                               </span>
                             </div>
 
@@ -2577,6 +2671,13 @@ export function PlannerPanel({
                             </div>
                           )}
                         </div>
+                      )}
+
+                      {estimate.mysticOreRemaining > 0 && (
+                        <p className="mt-1.5 px-1 text-[10px] text-ui-muted tabular-nums">
+                          Mystic Ore forged daily, excluded from Resin (
+                          {estimate.mysticOreRemaining.toLocaleString()} left)
+                        </p>
                       )}
                     </div>
                   );

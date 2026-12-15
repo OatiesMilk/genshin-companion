@@ -756,7 +756,7 @@ describe("M5 Unified Build Planner UI rendering", () => {
     expect(html).toContain("R1");
     expect(html).toContain("On Furina");
     expect(html).toContain("Open Today");
-    expect(html).toContain("~560 Resin");
+    expect(html).toContain("~1,080 Resin · ~6.0d");
 
     // Domain T2-T5 rows with required < 15 (5, 14, 14, 6) STILL render sliders, Max button, +/- and click-to-type
     expect(html).toContain(
