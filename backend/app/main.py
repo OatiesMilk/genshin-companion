@@ -22,6 +22,7 @@ from app.routers import (
     ws_router,
 )
 from app.routers.artifacts import run_hotkey_scan
+from app.routers.settings_backup import router as settings_backup_router
 from app.services.hotkey import HotkeyListener
 from app.services.hoyolab import HoyolabService
 from app.services.map_pins import ensure_default_map_pins_seeded
@@ -126,6 +127,7 @@ def create_app(
     application.include_router(timers_router)
     application.include_router(artifacts_router)
     application.include_router(map_router)
+    application.include_router(settings_backup_router)
     application.include_router(ws_router)
 
     # Serve built React frontend directly when frontend/dist exists (single-process App Mode)

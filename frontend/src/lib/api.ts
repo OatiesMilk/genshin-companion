@@ -1,9 +1,13 @@
 import type {
+  AppSettingsResponse,
+  AppSettingsUpdate,
   ArtifactConfigInfo,
   ArtifactHistoryResponse,
   ArtifactScanRequest,
   AscensionCalculateRequest,
   AscensionCalculateResponse,
+  BackupExportPayload,
+  BackupImportResponse,
   BuildMaterialProgressUpdate,
   CharacterBuildCreate,
   CharacterBuildResponse,
@@ -506,5 +510,27 @@ export const api = {
       `/api/map/submaps/${encodeURIComponent(mapKey)}/layers/${encodeURIComponent(layerKey)}/nodes/${encodeURIComponent(nodeId)}/uncollect`,
       { method: "POST" }
     );
+  },
+
+  getSettings(): Promise<AppSettingsResponse> {
+    return request<AppSettingsResponse>("/api/settings");
+  },
+
+  updateSettings(payload: AppSettingsUpdate): Promise<AppSettingsResponse> {
+    return request<AppSettingsResponse>("/api/settings", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  exportBackup(): Promise<BackupExportPayload> {
+    return request<BackupExportPayload>("/api/backup/export");
+  },
+
+  importBackup(payload: BackupExportPayload): Promise<BackupImportResponse> {
+    return request<BackupImportResponse>("/api/backup/import", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
   },
 };

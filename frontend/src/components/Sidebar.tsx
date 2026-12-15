@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -5,6 +6,7 @@ import {
   Droplets,
   Moon,
   RefreshCw,
+  Settings,
   Sparkles,
   Sun,
   Target,
@@ -43,6 +45,7 @@ import type {
 import { ArtifactPanel } from "./ArtifactPanel";
 import { PlannerPanel } from "./PlannerPanel";
 import { ResinPanel } from "./ResinPanel";
+import { SettingsModal } from "./SettingsModal";
 import { TimersPanel } from "./TimersPanel";
 
 export type SidebarTab = "daily" | "planner" | "artifacts" | "timers";
@@ -191,6 +194,7 @@ export function Sidebar({
   onExportArtifactsGood,
   nowMs,
 }: SidebarProps) {
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const miniResin = notes ? interpolateResin(notes, nowMs) : null;
   const miniResinPct = miniResin
     ? Math.min(100, (miniResin.effectiveResin / Math.max(1, miniResin.maxResin)) * 100)
@@ -298,6 +302,17 @@ export function Sidebar({
                   refreshingNotes ? "animate-spin text-ui-gold-text" : ""
                 }`}
               />
+            </button>
+
+            {/* Settings & Backup Trigger */}
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              title="Settings & Backup"
+              aria-label="Open Settings and Backup"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-ui-inset hover:bg-ui-hover border border-ui-subtle text-ui-secondary hover:text-ui-primary transition-colors duration-150"
+            >
+              <Settings className="w-3.5 h-3.5" />
             </button>
 
             {/* Collapse Toggle */}
@@ -445,6 +460,12 @@ export function Sidebar({
           />
         )}
       </div>
+
+      <SettingsModal
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        onSettingsSaved={onRefreshNotes}
+      />
     </aside>
   );
 }

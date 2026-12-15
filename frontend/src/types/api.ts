@@ -765,6 +765,40 @@ export interface ExplorationNodeToggleResponse {
   total_count: number;
 }
 
+export interface AppSettingsResponse {
+  mock_mode: boolean;
+  server_region: string;
+  artifact_hotkey: string;
+  monitor_index: number;
+  genshin_uid: number | null;
+  has_hoyolab_cookies: boolean;
+}
+
+export interface AppSettingsUpdate {
+  mock_mode?: boolean;
+  server_region?: string;
+  artifact_hotkey?: string;
+  monitor_index?: number;
+  genshin_uid?: number | null;
+  clear_genshin_uid?: boolean;
+  ltuid_v2?: string;
+  ltoken_v2?: string;
+  ltmid_v2?: string;
+  clear_hoyolab_cookies?: boolean;
+}
+
+export interface BackupExportPayload {
+  schema_version: number;
+  exported_at?: string;
+  tables: Record<string, Record<string, unknown>[]>;
+}
+
+export interface BackupImportResponse {
+  status: string;
+  restored_counts: Record<string, number>;
+  total_rows: number;
+}
+
 export type WsEnvelope =
   | {
       type: "notes_update";
