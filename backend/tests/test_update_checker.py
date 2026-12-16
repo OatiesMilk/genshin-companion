@@ -768,7 +768,7 @@ def test_in_app_update_blocks_untrusted_origins_and_simple_form_posts(
     tmp_path: Path,
     monkeypatch,
 ) -> None:
-    from app.routers import health as health_router
+    from app import security as app_security
 
     payload_bytes = b"MZ-csrf-test-setup" * 16
     expected_sha256 = hashlib.sha256(payload_bytes).hexdigest()
@@ -849,7 +849,7 @@ def test_in_app_update_blocks_untrusted_origins_and_simple_form_posts(
         assert shutdown_calls == 0
 
         # 2. When frozen, even Vite dev port 5173 is rejected while exact dashboard origin passes
-        monkeypatch.setattr(health_router, "is_frozen", lambda: True)
+        monkeypatch.setattr(app_security, "is_frozen", lambda: True)
         r_dev_port = client.post(
             "/api/app/update-download",
             headers={"Origin": "http://localhost:5173", **UPDATER_HEADERS},

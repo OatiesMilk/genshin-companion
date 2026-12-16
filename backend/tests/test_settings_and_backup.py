@@ -1140,3 +1140,200 @@ def test_firefox_discovery_resilience_to_missing_wal_and_non_utf8_ini(
         "ltuid_v2": "445566",
         "ltoken_v2": "v2_edge_fallback",
     }
+
+
+def test_remember_opt_out_after_import_removes_disk_credentials_and_keeps_ram_session(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """P1 #1 regression: opting out of Remember on this PC after import removes
+    persisted disk tokens while keeping the imported session active in RAM, and
+    unrelated preference saves leave credential storage untouched.
+    """
+    from app.routers import settings_backup as sb_router
+
+    client, env_path = _make_client(tmp_path)
+    tok = "v2_imported_welcome_token_999"
+    monkeypatch.setattr(
+        sb_router,
+        "_read_hoyolab_browser_cookies",
+        lambda browser: {
+            "ltuid_v2": "777888999",
+            "ltoken_v2": tok,
+        },
+    )
+
+    with client:
+        # 1. User imports with Remember on this PC enabled -> saved to .env
+        imp = client.post(
+            "/api/settings/import-browser-cookies",
+            json={"browser": "firefox", "persist_cookies": True},
+        )
+        assert imp.status_code == 200
+        assert imp.json()["cookie_storage"] == "env"
+        assert tok in env_path.read_text(encoding="utf-8")
+
+        # 2. Unrelated preference save (omitting persist_cookies) keeps .env storage intact
+        pref_only = client.put("/api/settings", json={"monitor_index": 2})
+        assert pref_only.status_code == 200
+        assert pref_only.json()["cookie_storage"] == "env"
+        assert tok in env_path.read_text(encoding="utf-8")
+
+        # 3. User goes Back, turns Remember off, and finishes Step 2 -> session RAM-only
+        opt_out = client.put(
+            "/api/settings",
+            json={"monitor_index": 3, "persist_cookies": False},
+        )
+        assert opt_out.status_code == 200
+        body = opt_out.json()
+        assert body["has_hoyolab_cookies"] is True
+        assert body["cookie_storage"] == "session"
+        assert body["monitor_index"] == 3
+
+        env_after_opt_out = env_path.read_text(encoding="utf-8")
+        assert tok not in env_after_opt_out
+        assert "HOYOLAB_LTUID_V2" not in env_after_opt_out
+        assert "HOYOLAB_LTOKEN_V2" not in env_after_opt_out
+
+        # Live HoYoLAB service still holds the imported token in RAM
+        svc = client.app.state.hoyolab_service
+        assert svc.settings.has_valid_cookie_pair() is True
+        assert svc.settings.get_hoyolab_cookies()["ltoken_v2"] == tok
+
+        # 4. Unrelated save while in session mode does not resurrect .env tokens
+        pref_session = client.put("/api/settings", json={"artifact_hotkey": "F8"})
+        assert pref_session.status_code == 200
+        assert pref_session.json()["cookie_storage"] == "session"
+        assert tok not in env_path.read_text(encoding="utf-8")
+
+        # 5. Re-enabling Remember without re-pasting restores .env persistence
+        opt_in = client.put("/api/settings", json={"persist_cookies": True})
+        assert opt_in.status_code == 200
+        assert opt_in.json()["cookie_storage"] == "env"
+        assert tok in env_path.read_text(encoding="utf-8")
+
+
+def test_monitor_index_update_propagates_to_live_artifact_scan(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """P1 #3 regression: updating MONITOR_INDEX via PUT /api/settings must
+    propagate to the running ArtifactService so subsequent scans capture the new monitor.
+    """
+    import numpy as np
+
+    from app.services import ocr_scorer as ocr_mod
+    from app.services.ocr_scorer import ParsedArtifactData
+
+    env_path = tmp_path / ".env"
+    env_path.write_text("MOCK_MODE=false\nMONITOR_INDEX=1\n", encoding="utf-8")
+    settings = Settings(
+        _env_file=None,
+        MOCK_MODE=False,
+        DATABASE_PATH=str(tmp_path / "monitor_prop.db"),
+        ENABLE_HOTKEY=False,
+        SERVER_REGION="asia",
+        ARTIFACT_HOTKEY="F9",
+        MONITOR_INDEX=1,
+    )
+    app = create_app(settings=settings)
+    app.state.env_file_path = env_path
+
+    captured_monitors: list[int] = []
+
+    def _fake_capture(monitor_index: int) -> np.ndarray:
+        captured_monitors.append(monitor_index)
+        return np.zeros((1080, 1920, 3), dtype=np.uint8)
+
+    def _fake_ocr(_frame: np.ndarray) -> ParsedArtifactData:
+        return ParsedArtifactData(
+            set_name="Crimson Witch of Flames",
+            slot="flower",
+            rarity=5,
+            level=20,
+            main_stat_key="hp",
+            main_stat_value=4780.0,
+            substats=[
+                ("critRate_", 7.0),
+                ("critDMG_", 21.0),
+                ("atk_", 9.9),
+                ("eleMas", 23.0),
+            ],
+            raw_ocr_text="Flower of Life\nHP 4,780\n+20\nCrimson Witch of Flames",
+        )
+
+    monkeypatch.setattr(ocr_mod, "capture_monitor_frame", _fake_capture)
+    monkeypatch.setattr(ocr_mod, "run_ocr_on_frame", _fake_ocr)
+
+    with TestClient(app, base_url="http://127.0.0.1:8000") as client:
+        put_res = client.put("/api/settings", json={"monitor_index": 2})
+        assert put_res.status_code == 200
+        assert put_res.json()["monitor_index"] == 2
+
+        cfg_res = client.get("/api/artifacts/config")
+        assert cfg_res.status_code == 200
+        assert cfg_res.json()["monitor_index"] == 2
+
+        scan_res = client.post(
+            "/api/artifacts/scan",
+            headers={"Origin": "http://127.0.0.1:8000"},
+        )
+        assert scan_res.status_code == 200
+        assert captured_monitors == [2]
+
+
+def test_repeat_ram_only_import_removes_persisted_env_credentials(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Round 2 P1 #1 regression: repeating 1-Click Import with persist_cookies=False
+    must remove previously persisted .env keys while keeping the RAM session usable,
+    even if finishing Step 2 omits persist_cookies.
+    """
+    from app.routers import settings_backup as sb_router
+
+    client, env_path = _make_client(tmp_path)
+    tok = "v2_repeat_import_secret_777"
+    monkeypatch.setattr(
+        sb_router,
+        "_read_hoyolab_browser_cookies",
+        lambda browser: {
+            "ltuid_v2": "665544332",
+            "ltoken_v2": tok,
+        },
+    )
+
+    with client:
+        # 1. Initial import with Remember enabled -> saved on disk
+        imp1 = client.post(
+            "/api/settings/import-browser-cookies",
+            json={"browser": "firefox", "persist_cookies": True},
+        )
+        assert imp1.status_code == 200
+        assert imp1.json()["cookie_storage"] == "env"
+        assert tok in env_path.read_text(encoding="utf-8")
+
+        # 2. Repeat import for the same account with Remember turned off (RAM-only)
+        imp2 = client.post(
+            "/api/settings/import-browser-cookies",
+            json={"browser": "firefox", "persist_cookies": False},
+        )
+        assert imp2.status_code == 200
+        assert imp2.json()["has_hoyolab_cookies"] is True
+        assert imp2.json()["cookie_storage"] == "session"
+
+        # 3. Finish Step 2 omitting persist_cookies
+        finish = client.put("/api/settings", json={"monitor_index": 2})
+        assert finish.status_code == 200
+        assert finish.json()["has_hoyolab_cookies"] is True
+        assert finish.json()["cookie_storage"] == "session"
+
+        # Live service retains RAM session
+        svc = client.app.state.hoyolab_service
+        assert svc.settings.has_valid_cookie_pair() is True
+        assert svc.settings.get_hoyolab_cookies()["ltoken_v2"] == tok
+
+        # Disk .env has zero HoYoLAB tokens and a fresh Settings load has no cookies
+        env_disk = env_path.read_text(encoding="utf-8")
+        assert tok not in env_disk
+        assert "HOYOLAB_LTUID_V2" not in env_disk
+        assert "HOYOLAB_LTOKEN_V2" not in env_disk
+        fresh_settings = Settings(_env_file=env_path)
+        assert fresh_settings.has_valid_cookie_pair() is False

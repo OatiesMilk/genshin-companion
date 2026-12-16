@@ -77,6 +77,8 @@ export function WelcomeModal({
   const [serverRegion, setServerRegion] = useState("");
   const wasOpenRef = useRef(false);
   const mountedRef = useRef(true);
+  const rememberDirtyRef = useRef(false);
+  const rememberEditSeqRef = useRef(0);
   const baseRevisionRef = useRef(getCommittedSettingsRevision());
   const dirtyStep2FieldsRef = useRef<Set<WelcomeStep2Field>>(new Set());
   const step2SnapshotRef = useRef<WelcomeStep2Snapshot>({
@@ -123,6 +125,8 @@ export function WelcomeModal({
       return;
     }
     wasOpenRef.current = true;
+    rememberDirtyRef.current = false;
+    rememberEditSeqRef.current = 0;
     baseRevisionRef.current = getCommittedSettingsRevision();
     dirtyStep2FieldsRef.current.clear();
     setStep(1);
@@ -174,6 +178,7 @@ export function WelcomeModal({
 
   const handleImportFromBrowser = async () => {
     if (welcomeMutationBusy) return;
+    const submittedRememberSeq = rememberEditSeqRef.current;
     setImportingBrowser(true);
     setError(null);
     try {
@@ -186,9 +191,15 @@ export function WelcomeModal({
         return next;
       });
       if (!mountedRef.current) return;
+      if (rememberEditSeqRef.current === submittedRememberSeq) {
+        rememberDirtyRef.current = false;
+        setRememberCookies(updated.cookie_storage === "env");
+      }
+      setCookieHeader("");
+      setShowManualPaste(false);
       applyCommittedStep2Fields(updated);
       setConnectedNotice(
-        rememberCookies
+        updated.cookie_storage === "env"
           ? "HoYoLAB connected and saved locally."
           : "HoYoLAB connected (RAM only — clears when you quit)."
       );
@@ -213,7 +224,8 @@ export function WelcomeModal({
     const submittedStep2: WelcomeStep2Snapshot = { ...step2SnapshotRef.current };
     const submittedDirtyStep2 = new Set(dirtyStep2FieldsRef.current);
     const submittedRememberCookies = rememberCookies;
-    const submittedCookieHeader = cookieHeader.trim();
+    const submittedRememberDirty = rememberDirtyRef.current;
+    const submittedCookieHeader = showManualPaste ? cookieHeader.trim() : "";
 
     setSaving(true);
     setError(null);
@@ -235,7 +247,9 @@ export function WelcomeModal({
           monitor_index: effectiveStep2.monitorIndex,
           artifact_hotkey: effectiveStep2.artifactHotkey,
           server_region: effectiveStep2.serverRegion,
-          persist_cookies: submittedRememberCookies,
+          ...(submittedRememberDirty || submittedCookieHeader
+            ? { persist_cookies: submittedRememberCookies }
+            : {}),
           ...(submittedCookieHeader
             ? { cookie_header: submittedCookieHeader }
             : {}),
@@ -394,8 +408,21 @@ export function WelcomeModal({
                   <input
                     type="checkbox"
                     checked={rememberCookies}
-                    onChange={(e) => setRememberCookies(e.target.checked)}
-                    className="h-4 w-4 accent-[var(--accent-gold)]"
+                    disabled={welcomeMutationBusy}
+                    onChange={(e) => {
+                      const nextRemember = e.target.checked;
+                      rememberDirtyRef.current = true;
+                      rememberEditSeqRef.current += 1;
+                      setRememberCookies(nextRemember);
+                      if (connectedNotice) {
+                        setConnectedNotice(
+                          nextRemember
+                            ? "HoYoLAB connected (will save locally when you finish)."
+                            : "HoYoLAB connected (RAM only when you finish)."
+                        );
+                      }
+                    }}
+                    className="h-4 w-4 accent-[var(--accent-gold)] disabled:opacity-50"
                   />
                 </label>
 

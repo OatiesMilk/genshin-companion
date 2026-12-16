@@ -59,6 +59,9 @@ _HOYOLAB_COOKIE_MAP: dict[str, tuple[str, str]] = {
     "ltuid": ("HOYOLAB_LTUID", "HOYOLAB_LTUID"),
     "ltoken": ("HOYOLAB_LTOKEN", "HOYOLAB_LTOKEN"),
 }
+_HOYOLAB_ENV_KEYS: tuple[str, ...] = tuple(
+    env_key for env_key, _ in _HOYOLAB_COOKIE_MAP.values()
+)
 _HOYOLAB_DOMAINS = ["hoyolab.com", ".hoyolab.com", "account.hoyolab.com"]
 
 
@@ -84,7 +87,7 @@ class AppSettingsUpdate(BaseModel):
     ltoken_v2: SecretStr | None = None
     ltmid_v2: SecretStr | None = None
     cookie_header: SecretStr | None = None
-    persist_cookies: bool = False
+    persist_cookies: bool | None = None
     clear_hoyolab_cookies: bool = False
 
     @field_validator("server_region", mode="before")
@@ -637,6 +640,12 @@ def _apply_settings_update(
         update_service = getattr(request.app.state, "update_service", None)
         if update_service is not None and hasattr(update_service, "update_settings"):
             update_service.update_settings(updated_settings)
+        artifact_service = getattr(request.app.state, "artifact_service", None)
+        if artifact_service is not None:
+            if hasattr(artifact_service, "update_settings"):
+                artifact_service.update_settings(updated_settings)
+            elif hasattr(artifact_service, "settings"):
+                artifact_service.settings = updated_settings
         settings = updated_settings
     if cookie_storage is not None:
         request.app.state.cookie_storage = cookie_storage
@@ -685,17 +694,13 @@ async def update_app_settings(
         env_updates["GENSHIN_UID"] = str(payload.genshin_uid)
         model_updates["GENSHIN_UID"] = payload.genshin_uid
 
+    invalidate_credentials = False
     if payload.clear_hoyolab_cookies:
-        for env_key in (
-            "HOYOLAB_LTUID",
-            "HOYOLAB_LTOKEN",
-            "HOYOLAB_LTUID_V2",
-            "HOYOLAB_LTOKEN_V2",
-            "HOYOLAB_LTMID_V2",
-        ):
+        for env_key in _HOYOLAB_ENV_KEYS:
             env_updates[env_key] = None
             model_updates[env_key] = None
         next_cookie_storage = "none"
+        invalidate_credentials = True
     else:
         incoming_cookies: dict[str, str] = {}
         if payload.cookie_header is not None:
@@ -720,12 +725,33 @@ async def update_app_settings(
             incoming_cookies["ltmid_v2"] = payload.ltmid_v2.get_secret_value().strip()
 
         if incoming_cookies:
+            persist = bool(payload.persist_cookies)
             for cookie_key, cookie_val in incoming_cookies.items():
                 env_key, model_field = _HOYOLAB_COOKIE_MAP[cookie_key]
                 model_updates[model_field] = SecretStr(cookie_val)
-                if payload.persist_cookies:
+                if persist:
                     env_updates[env_key] = cookie_val
-            next_cookie_storage = "env" if payload.persist_cookies else "session"
+            if not persist and _resolve_env_path(request).is_file():
+                for env_key in _HOYOLAB_ENV_KEYS:
+                    env_updates[env_key] = None
+            next_cookie_storage = "env" if persist else "session"
+            invalidate_credentials = True
+        elif payload.persist_cookies is not None and settings.has_valid_cookie_pair():
+            current_storage = _resolve_cookie_storage(request, settings)
+            if payload.persist_cookies is False and current_storage == "env":
+                for env_key in _HOYOLAB_ENV_KEYS:
+                    env_updates[env_key] = None
+                next_cookie_storage = "session"
+            elif payload.persist_cookies is True and current_storage == "session":
+                for env_key, model_field in _HOYOLAB_COOKIE_MAP.values():
+                    secret_val = getattr(settings, model_field, None)
+                    raw_val = (
+                        secret_val.get_secret_value().strip()
+                        if secret_val is not None
+                        else ""
+                    )
+                    env_updates[env_key] = raw_val or None
+                next_cookie_storage = "env"
 
     settings = _apply_settings_update(
         request,
@@ -733,7 +759,7 @@ async def update_app_settings(
         env_updates=env_updates,
         model_updates=model_updates,
         cookie_storage=next_cookie_storage,
-        invalidate_credentials=next_cookie_storage is not None,
+        invalidate_credentials=invalidate_credentials,
     )
     return _to_settings_response(request, settings)
 
@@ -774,6 +800,9 @@ async def import_browser_cookies(
         model_updates[model_field] = SecretStr(cookie_val)
         if payload.persist_cookies:
             env_updates[env_key] = cookie_val
+    if not payload.persist_cookies and _resolve_env_path(request).is_file():
+        for env_key in _HOYOLAB_ENV_KEYS:
+            env_updates[env_key] = None
 
     settings = _apply_settings_update(
         request,

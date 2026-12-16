@@ -642,6 +642,7 @@ def test_installer_shutdown_script_parses_and_scopes_to_target_path(
         str(installed_exe).replace("'", "''"),
     )
 
+    creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     parse_check = subprocess.run(
         [
             str(ps_exe),
@@ -658,11 +659,11 @@ def test_installer_shutdown_script_parses_and_scopes_to_target_path(
         input=decoded_script,
         text=True,
         capture_output=True,
+        creationflags=creationflags,
         timeout=15,
     )
     assert parse_check.returncode == 0, parse_check.stderr
 
-    creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     installed_proc = subprocess.Popen(
         [str(installed_exe), "127.0.0.1", "-n", "30"],
         stdout=subprocess.DEVNULL,
@@ -690,6 +691,7 @@ def test_installer_shutdown_script_parses_and_scopes_to_target_path(
             ],
             capture_output=True,
             text=True,
+            creationflags=creationflags,
             timeout=20,
         )
         assert run_res.returncode == 0, run_res.stderr
@@ -713,6 +715,7 @@ def test_installer_shutdown_script_parses_and_scopes_to_target_path(
                 ps_cmd,
                 capture_output=True,
                 text=True,
+                creationflags=creationflags,
                 timeout=20,
             )
             assert locked_res.returncode != 0
@@ -723,6 +726,7 @@ def test_installer_shutdown_script_parses_and_scopes_to_target_path(
             ps_cmd,
             capture_output=True,
             text=True,
+            creationflags=creationflags,
             timeout=20,
         )
         assert retry_res.returncode == 0, retry_res.stderr

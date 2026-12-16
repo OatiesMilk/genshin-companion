@@ -18,6 +18,7 @@ This app MUST remain **100% passive and read-only**:
 ## 2. Subsystem Docs (Read Only What You Need)
 
 Keep context lean—read only the subsystem doc relevant to your current task:
+- **Feature Map (UI -> Backend -> Tests):** `docs/feature-map.md`
 - **HoYoLAB Notes / Resin / Expeditions:** `docs/hoyolab-notes.md`
 - **Live Artifact Scorer (`F9` OCR / GOOD v2):** `docs/artifact-ocr.md`
 - **Exploration Map & Minimap CV:** `docs/minimap-cv.md`
@@ -61,15 +62,16 @@ D:\Genshin Companion\
 
 ## 3. Deterministic Pre-Review Gates (Required Before Review or Commit)
 
-Every builder agent MUST run and pass these checks locally before handing off a diff to a reviewer:
+Every builder agent MUST run and pass the single-command gate locally before handing off a diff to a reviewer:
 
-- **Backend:**
-  - `pytest` (must pass completely offline using `MOCK_MODE=true` and fixture screenshots—never require live HoYoLAB cookies or a running Genshin window in unit tests)
-  - `ruff check .` (if installed)
-- **Frontend:**
-  - `npm run build` (includes TypeScript `tsc --noEmit` check)
-  - `npm run lint` (when configured)
-  - `npm test` (when Vitest is configured)
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/check.ps1
+```
+
+This runs cleanly offline in `MOCK_MODE=true` and enforces:
+- **Backend:** `ruff check .` (including `FIX` comment rules) and full `pytest` (including `test_safety_guardrails.py` for passive ToS guardrails, cookie-logging checks, and `CREATE_NO_WINDOW` rules).
+- **Frontend:** `npm run build` (`tsc --noEmit` + Vite), `npm run lint` (`--max-warnings=0` + `no-warning-comments`), and `npm test` (Vitest).
+- **Repo Hygiene:** `git diff --check`.
 
 ---
 
@@ -83,4 +85,7 @@ Every builder agent MUST run and pass these checks locally before handing off a 
   - **Non-Blocking (`APPROVE` with notes):** Style/naming nits, optional refactors, and synthetic-only/impossible-schema edge cases that real upstream inputs cannot produce must NOT trigger another loop.
   - **Soft Escalation Cap (2 rounds + 1 optional verification stamp):** Allow up to 2 automatic review-fix rounds (plus 1 focused verification check if Round 2 left only a small, uncontested fix). If a blocker is still open or disputed after that, **pause and escalate to the user** to decide (ship, narrow criteria, or run one more round) rather than looping indefinitely.
   - **Shared Handoff Channel (gitignored):** Builders write compact handoffs (with explicit Acceptance Criteria) to `.agent-handoff/HANDOFF.md`; reviewers write full verdicts to `.agent-handoff/REVIEW.md`.
-- **No intermediate commits** until a milestone passes deterministic checks and review approval.
+- **Code > Prose (Every P1 Becomes a Permanent Check):** Every real-world P0/P1 fix from review must include a deterministic regression test, reusable safe helper (e.g., `require_local_action` in `backend/app/security.py`), or lint rule so the same class of bug cannot recur.
+- **Verification-First Handoffs:** `.agent-handoff/HANDOFF.md` must include actual `scripts/check.ps1` results and concrete runtime/DOM verification evidence, not just "build passed."
+- **Comments, Markdown & Phase Discipline:** Avoid narrating or workaround comments (keep only non-obvious "why" comments), never add drive-by root `.md` files (enforced by `test_safety_guardrails.py`), and pause for external ChatGPT/Codex code review after each phase before committing.
+- **No intermediate commits** until a phase passes deterministic checks and review approval.

@@ -342,7 +342,9 @@ export function buildReconciledSettingsUpdatePayload(
     monitor_index: effective.monitorIndex,
     genshin_uid: parsedUid,
     clear_genshin_uid: trimmedUid === "",
-    persist_cookies: effective.rememberCookies,
+    ...(submittedDirty.has("rememberCookies") || trimmedCookie
+      ? { persist_cookies: effective.rememberCookies }
+      : {}),
     ...(trimmedCookie ? { cookie_header: trimmedCookie } : {}),
   };
 }

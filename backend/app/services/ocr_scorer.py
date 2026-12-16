@@ -1301,6 +1301,9 @@ class ArtifactService:
         self.settings = settings
         self._mock_cursor = 0
 
+    def update_settings(self, settings: Settings) -> None:
+        self.settings = settings
+
     def _next_mock_preset(self) -> ParsedArtifactData:
         key = _MOCK_PRESET_ORDER[self._mock_cursor % len(_MOCK_PRESET_ORDER)]
         self._mock_cursor += 1
