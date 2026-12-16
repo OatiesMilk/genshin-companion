@@ -10,6 +10,7 @@ for a seamless desktop-app experience with zero terminal windows:
 from __future__ import annotations
 
 import logging
+import multiprocessing
 import os
 import shutil
 import subprocess
@@ -24,11 +25,26 @@ import pystray
 import uvicorn
 from PIL import Image, ImageDraw
 
-BACKEND_DIR = Path(__file__).resolve().parent
-REPO_ROOT = BACKEND_DIR.parent
+_IS_FROZEN = bool(getattr(sys, "frozen", False))
+_MEIPASS = getattr(sys, "_MEIPASS", None)
+BACKEND_DIR = (
+    Path(_MEIPASS).resolve()
+    if _IS_FROZEN and _MEIPASS
+    else Path(__file__).resolve().parent
+)
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
+
+from app.paths import (  # noqa: E402
+    ensure_packaged_map_assets,
+    get_app_icon_candidates,
+    get_user_data_dir,
+    is_frozen,
+)
+
 APP_URL = "http://127.0.0.1:8000"
 HEALTH_URL = f"{APP_URL}/api/health"
-LOG_PATH = BACKEND_DIR / "data" / "user" / "app.log"
+LOG_PATH = get_user_data_dir() / "app.log"
 
 
 def _configure_headless_logging() -> None:
@@ -116,10 +132,7 @@ def open_app_window() -> None:
 
 def _build_tray_icon_image() -> Image.Image:
     """Load the crisp anti-aliased Genshin Companion app icon (with 4x supersampled fallback)."""
-    for candidate in (
-        REPO_ROOT / "frontend" / "public" / "icon-192.png",
-        BACKEND_DIR / "data" / "user" / "app_icon.ico",
-    ):
+    for candidate in get_app_icon_candidates():
         if candidate.is_file():
             try:
                 return Image.open(candidate).convert("RGBA").resize(
@@ -159,15 +172,18 @@ def _build_tray_icon_image() -> Image.Image:
 
 
 def main() -> int:
+    multiprocessing.freeze_support()
     _configure_headless_logging()
-    os.chdir(BACKEND_DIR)
-    if str(BACKEND_DIR) not in sys.path:
-        sys.path.insert(0, str(BACKEND_DIR))
+    if not is_frozen():
+        os.chdir(BACKEND_DIR)
 
     # If already running, just pop open the app window and exit
     if _is_server_healthy():
         open_app_window()
         return 0
+
+    if is_frozen():
+        ensure_packaged_map_assets()
 
     from app.main import app as fastapi_app
 

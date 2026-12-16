@@ -10,6 +10,7 @@ from pathlib import Path
 import aiosqlite
 
 from app.db import get_connection_lock
+from app.paths import get_map_user_dir
 from app.schemas.map import (
     ExplorationLayerKey,
     ExplorationLayerNode,
@@ -20,8 +21,7 @@ from app.schemas.map import (
 )
 from app.services import submaps as submaps_service
 
-BACKEND_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_LAYERS_CACHE_PATH = BACKEND_ROOT / "data" / "user" / "map" / "exploration_layers.json"
+DEFAULT_LAYERS_CACHE_PATH = get_map_user_dir() / "exploration_layers.json"
 
 LAYER_ORDER: tuple[tuple[ExplorationLayerKey, str], ...] = (
     ("waypoints", "Waypoints & Statues"),

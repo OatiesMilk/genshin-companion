@@ -11,6 +11,7 @@ from typing import Any
 from PIL import Image
 
 from app.config import Settings
+from app.paths import get_map_user_dir
 from app.schemas.map import (
     WORLD_MAX,
     WORLD_MIN,
@@ -21,9 +22,9 @@ from app.schemas.map import (
 from app.services import map_tiles as map_tiles_service
 from app.services import underground_floors as underground_floors_service
 
-BACKEND_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_SUBMAPS_DIR = BACKEND_ROOT / "data" / "user" / "map" / "submaps"
-DEFAULT_TEYVAT_LAYERS_PATH = BACKEND_ROOT / "data" / "user" / "map" / "exploration_layers.json"
+_MAP_USER_DIR = get_map_user_dir()
+DEFAULT_SUBMAPS_DIR = _MAP_USER_DIR / "submaps"
+DEFAULT_TEYVAT_LAYERS_PATH = _MAP_USER_DIR / "exploration_layers.json"
 
 TILE_SIZE = map_tiles_service.TILE_SIZE
 MIN_SUBMAP_ZOOM = 0

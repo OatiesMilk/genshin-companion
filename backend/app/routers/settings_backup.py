@@ -21,8 +21,9 @@ import aiosqlite
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field, SecretStr, StrictInt, field_validator
 
-from app.config import PROJECT_ROOT, Settings
+from app.config import Settings
 from app.db import get_db
+from app.paths import get_env_file_path
 from app.services import backup as backup_service
 
 router = APIRouter(prefix="/api", tags=["settings-backup"])
@@ -604,7 +605,7 @@ def _resolve_env_path(request: Request) -> Path:
     override = getattr(request.app.state, "env_file_path", None)
     if override is not None:
         return Path(override)
-    return PROJECT_ROOT / ".env"
+    return get_env_file_path()
 
 
 def _apply_settings_update(

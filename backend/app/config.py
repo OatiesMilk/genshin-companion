@@ -2,16 +2,32 @@ from __future__ import annotations
 
 import re
 from functools import lru_cache
-from pathlib import Path
 from typing import Any
 
 from pydantic import Field, SecretStr, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import (
+    BaseSettings,
+    DotEnvSettingsSource,
+    PydanticBaseSettingsSource,
+    SettingsConfigDict,
+)
 
-BACKEND_DIR = Path(__file__).resolve().parent.parent
-PROJECT_ROOT = BACKEND_DIR.parent
-DATA_DIR = Path(__file__).resolve().parent / "data"
-DEFAULT_DB_PATH = BACKEND_DIR / "data" / "user" / "companion.db"
+from app.paths import (
+    get_backend_dir,
+    get_bundle_root,
+    get_env_files,
+    get_map_user_dir,
+    get_static_data_dir,
+    get_user_data_dir,
+    is_frozen,
+)
+
+BACKEND_DIR = get_backend_dir()
+PROJECT_ROOT = get_bundle_root()
+DATA_DIR = get_static_data_dir()
+DEFAULT_DB_PATH = get_user_data_dir() / "companion.db"
+
+_DEFAULT_ENV_FILE_SENTINEL = "__GENSHIN_COMPANION_DEFAULT_ENV_FILES__"
 
 _COOKIE_KV_RE = re.compile(
     r"(?i)(?:['\"])?\b(HOYOLAB_LTUID|HOYOLAB_LTOKEN|HOYOLAB_LTUID_V2|HOYOLAB_LTOKEN_V2|"
@@ -31,16 +47,57 @@ def _empty_str_to_none(value: Any) -> Any:
     return value
 
 
+class _PackagedDefaultsSettingsSource(PydanticBaseSettingsSource):
+    """Lowest-priority runtime defaults for frozen builds (below init, env, and .env)."""
+
+    def get_field_value(self, field: Any, field_name: str) -> tuple[Any, str, bool]:
+        return None, field_name, False
+
+    def __call__(self) -> dict[str, Any]:
+        if not is_frozen():
+            return {}
+        defaults: dict[str, Any] = {"MOCK_MODE": False}
+        teyvat_png = get_map_user_dir() / "teyvat.png"
+        if teyvat_png.is_file():
+            defaults["MAP_REFERENCE_PATH"] = str(teyvat_png)
+        return defaults
+
+
 class Settings(BaseSettings):
     """Application settings loaded from environment / .env."""
 
     model_config = SettingsConfigDict(
-        env_file=(str(PROJECT_ROOT / ".env"), str(BACKEND_DIR / ".env")),
+        env_file=_DEFAULT_ENV_FILE_SENTINEL,
         env_file_encoding="utf-8",
         extra="ignore",
     )
 
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
+        resolved_dotenv = dotenv_settings
+        if getattr(dotenv_settings, "env_file", None) == _DEFAULT_ENV_FILE_SENTINEL:
+            resolved_dotenv = DotEnvSettingsSource(
+                settings_cls,
+                env_file=get_env_files(),
+                env_file_encoding="utf-8",
+            )
+        return (
+            init_settings,
+            env_settings,
+            resolved_dotenv,
+            file_secret_settings,
+            _PackagedDefaultsSettingsSource(settings_cls),
+        )
+
     MOCK_MODE: bool = True
+    GITHUB_REPO: str = ""
 
     HOYOLAB_LTUID: SecretStr | None = None
     HOYOLAB_LTOKEN: SecretStr | None = None
@@ -114,7 +171,7 @@ class Settings(BaseSettings):
         raw = self.DATABASE_PATH.strip()
         if raw:
             return raw
-        return str(DEFAULT_DB_PATH)
+        return str(get_user_data_dir() / "companion.db")
 
     @property
     def resolved_server_region(self) -> str:

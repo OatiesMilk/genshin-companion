@@ -3,7 +3,6 @@ from __future__ import annotations
 import asyncio
 import os
 from contextlib import asynccontextmanager, suppress
-from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exception_handlers import request_validation_exception_handler
@@ -14,6 +13,12 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import Settings, get_settings
 from app.db import Database
+from app.paths import (
+    APP_VERSION,
+    ensure_packaged_map_assets,
+    get_frontend_dist_dir,
+    is_frozen,
+)
 from app.routers import (
     WebSocketHub,
     artifacts_router,
@@ -44,6 +49,8 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(application: FastAPI):
+        if is_frozen():
+            ensure_packaged_map_assets()
         db = Database(resolved_settings.resolved_database_path)
         await db.connect()
         await ensure_default_map_pins_seeded(db.connection)
@@ -111,7 +118,7 @@ def create_app(
 
     application = FastAPI(
         title="Genshin Companion API",
-        version="0.3.0",
+        version=APP_VERSION,
         description="Passive, read-only dual-monitor companion backend (Milestones 1, 2 & 3).",
         lifespan=lifespan,
     )
@@ -155,7 +162,7 @@ def create_app(
     application.include_router(ws_router)
 
     # Serve built React frontend directly when frontend/dist exists (single-process App Mode)
-    frontend_dist = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+    frontend_dist = get_frontend_dist_dir()
     if (frontend_dist / "index.html").is_file():
         application.mount(
             "/",

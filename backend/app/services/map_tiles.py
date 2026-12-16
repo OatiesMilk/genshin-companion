@@ -17,10 +17,12 @@ from typing import Any
 
 from PIL import Image
 
-BACKEND_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_META_PATH = BACKEND_ROOT / "data" / "user" / "map" / "teyvat_meta.json"
-DEFAULT_TILES_DIR = BACKEND_ROOT / "data" / "user" / "map" / "tiles"
-DEFAULT_RAW_DIR = BACKEND_ROOT / "data" / "user" / "map" / "tiles_raw"
+from app.paths import get_map_user_dir
+
+_MAP_USER_DIR = get_map_user_dir()
+DEFAULT_META_PATH = _MAP_USER_DIR / "teyvat_meta.json"
+DEFAULT_TILES_DIR = _MAP_USER_DIR / "tiles"
+DEFAULT_RAW_DIR = _MAP_USER_DIR / "tiles_raw"
 
 TILE_SIZE = 256
 MIN_HD_ZOOM = 0

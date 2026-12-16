@@ -13,14 +13,14 @@ from typing import Any
 
 from PIL import Image
 
+from app.paths import get_map_user_dir
 from app.schemas.map import (
     SubMapKey,
     UndergroundFloorOverlay,
     UndergroundFloorsResponse,
 )
 
-BACKEND_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_UNDERGROUND_DIR = BACKEND_ROOT / "data" / "user" / "map" / "underground"
+DEFAULT_UNDERGROUND_DIR = get_map_user_dir() / "underground"
 
 _ALLOWED_CDN_HOSTS: frozenset[str] = frozenset(
     {
