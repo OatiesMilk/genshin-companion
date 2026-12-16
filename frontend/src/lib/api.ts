@@ -43,6 +43,7 @@ import type {
   TrackerStatusResponse,
   TrackerSwitchRequest,
   UndergroundFloorsResponse,
+  UpdateCheckResponse,
   WeaponBuildCreate,
   WeaponBuildResponse,
   WeaponBuildUpdate,
@@ -542,5 +543,10 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     });
+  },
+
+  checkAppUpdate(force = false): Promise<UpdateCheckResponse> {
+    const query = force ? "?force=true" : "";
+    return request<UpdateCheckResponse>(`/api/app/update-check${query}`);
   },
 };

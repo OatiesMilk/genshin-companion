@@ -1,9 +1,10 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Query, Request
 
 from app.config import Settings
-from app.schemas.health import HealthResponse
+from app.schemas.health import HealthResponse, UpdateCheckResponse
+from app.services.updates import UpdateCheckService
 
 router = APIRouter(prefix="/api", tags=["health"])
 
@@ -20,3 +21,12 @@ async def get_health(request: Request) -> HealthResponse:
         mock_mode=settings.MOCK_MODE,
         active_modules=list(ACTIVE_MODULES),
     )
+
+
+@router.get("/app/update-check", response_model=UpdateCheckResponse)
+async def check_app_update(
+    request: Request,
+    force: bool = Query(default=False),
+) -> UpdateCheckResponse:
+    update_service: UpdateCheckService = request.app.state.update_service
+    return await update_service.check_for_updates(force=force)

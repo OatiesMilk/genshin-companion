@@ -36,12 +36,14 @@ from app.services.hoyolab import HoyolabService
 from app.services.map_pins import ensure_default_map_pins_seeded
 from app.services.minimap_cv import MinimapTrackerService
 from app.services.ocr_scorer import ArtifactService, warm_ocr_engine
+from app.services.updates import UpdateCheckService
 
 
 def create_app(
     settings: Settings | None = None,
     *,
     hoyolab_service: HoyolabService | None = None,
+    update_service: UpdateCheckService | None = None,
     ws_interval_seconds: float = 60.0,
     enable_hotkey: bool | None = None,
 ) -> FastAPI:
@@ -60,6 +62,7 @@ def create_app(
         artifact_service = ArtifactService(resolved_settings)
         artifact_scan_lock = asyncio.Lock()
         tracker_service = MinimapTrackerService(resolved_settings, ws_hub)
+        app_update_service = update_service or UpdateCheckService(resolved_settings)
 
         application.state.settings = resolved_settings
         application.state.db = db
@@ -68,6 +71,7 @@ def create_app(
         application.state.artifact_service = artifact_service
         application.state.artifact_scan_lock = artifact_scan_lock
         application.state.tracker_service = tracker_service
+        application.state.update_service = app_update_service
 
         should_enable_hotkey = (
             enable_hotkey

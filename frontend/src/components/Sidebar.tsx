@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowsClockwise,
   CaretLeft,
@@ -11,6 +11,7 @@ import {
   Target,
 } from "@phosphor-icons/react";
 import { ResinIcon } from "./icons/TeyvatIcons";
+import { api } from "../lib/api";
 import type { ThemeMode } from "../hooks/useTheme";
 import type { WsConnectionState } from "../hooks/useWebSocket";
 import { formatMS, interpolateResin } from "../lib/resin";
@@ -33,6 +34,7 @@ import type {
   TimerCreate,
   TimerPreset,
   TimerResponse,
+  UpdateCheckResponse,
   WeaponBuildCreate,
   WeaponBuildResponse,
   WeaponBuildUpdate,
@@ -197,6 +199,24 @@ export function Sidebar({
   nowMs,
 }: SidebarProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<UpdateCheckResponse | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void api
+      .checkAppUpdate()
+      .then((info) => {
+        if (!cancelled) {
+          setUpdateInfo(info);
+        }
+      })
+      .catch(() => {
+        // Silent in background when offline or dev backend is unavailable
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const miniResin = notes ? interpolateResin(notes, nowMs) : null;
   const miniResinPct = miniResin
     ? Math.min(100, (miniResin.effectiveResin / Math.max(1, miniResin.maxResin)) * 100)
@@ -305,11 +325,25 @@ export function Sidebar({
             <button
               type="button"
               onClick={() => setSettingsOpen(true)}
-              title="Settings & Backup"
-              aria-label="Open Settings and Backup"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-ui-inset hover:bg-ui-hover border border-ui-subtle text-ui-secondary hover:text-ui-primary transition-colors duration-150"
+              title={
+                updateInfo?.update_available && updateInfo.latest_version
+                  ? `Settings & Backup (Update v${updateInfo.latest_version} available)`
+                  : "Settings & Backup"
+              }
+              aria-label={
+                updateInfo?.update_available && updateInfo.latest_version
+                  ? `Open Settings and Backup (Update v${updateInfo.latest_version} available)`
+                  : "Open Settings and Backup"
+              }
+              className="relative inline-flex h-7 w-7 items-center justify-center rounded-lg bg-ui-inset hover:bg-ui-hover border border-ui-subtle text-ui-secondary hover:text-ui-primary transition-colors duration-150"
             >
               <GearSix className="w-4 h-4" weight="duotone" />
+              {updateInfo?.update_available && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-ui-gold ring-2 ring-[var(--bg-surface)]"
+                />
+              )}
             </button>
 
             {/* Collapse Toggle */}
@@ -462,6 +496,8 @@ export function Sidebar({
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         onSettingsSaved={onRefreshNotes}
+        updateInfo={updateInfo}
+        onUpdateInfoChange={setUpdateInfo}
       />
     </aside>
   );

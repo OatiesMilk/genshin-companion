@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import {
+  ArrowsClockwise,
   CaretDown,
   CheckCircle,
   Database,
@@ -17,12 +18,15 @@ import type {
   AppSettingsResponse,
   BackupExportPayload,
   BrowserChoice,
+  UpdateCheckResponse,
 } from "../types/api";
 
 interface SettingsModalProps {
   open: boolean;
   onClose: () => void;
   onSettingsSaved?: () => void;
+  updateInfo?: UpdateCheckResponse | null;
+  onUpdateInfoChange?: (info: UpdateCheckResponse) => void;
 }
 
 const FUNCTION_KEYS = [
@@ -60,6 +64,8 @@ export function SettingsModal({
   open,
   onClose,
   onSettingsSaved,
+  updateInfo = null,
+  onUpdateInfoChange,
 }: SettingsModalProps) {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -67,6 +73,9 @@ export function SettingsModal({
   const [disconnecting, setDisconnecting] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [localUpdateInfo, setLocalUpdateInfo] =
+    useState<UpdateCheckResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -122,6 +131,24 @@ export function SettingsModal({
       cancelled = true;
     };
   }, [open]);
+
+  useEffect(() => {
+    if (!open || updateInfo) return;
+    let cancelled = false;
+    void api
+      .checkAppUpdate()
+      .then((info) => {
+        if (cancelled) return;
+        setLocalUpdateInfo(info);
+        onUpdateInfoChange?.(info);
+      })
+      .catch(() => {
+        // Ignore silent background check error
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, updateInfo, onUpdateInfoChange]);
 
   useEffect(() => {
     if (!open) return;
@@ -292,6 +319,51 @@ export function SettingsModal({
       setImporting(false);
     }
   };
+
+  const handleCheckUpdates = async () => {
+    setCheckingUpdate(true);
+    try {
+      const next = await api.checkAppUpdate(true);
+      setLocalUpdateInfo(next);
+      onUpdateInfoChange?.(next);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to check for updates."
+      );
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
+
+  const effectiveUpdate = updateInfo ?? localUpdateInfo;
+  const rawUpdateUrl =
+    effectiveUpdate?.download_url ?? effectiveUpdate?.release_url ?? null;
+  const safeDownloadUrl =
+    rawUpdateUrl && rawUpdateUrl.startsWith("https://") ? rawUpdateUrl : null;
+
+  const updateStatusText = (() => {
+    if (!effectiveUpdate) {
+      return "Check GitHub Releases for newer builds.";
+    }
+    switch (effectiveUpdate.status) {
+      case "update_available":
+        return `Update v${effectiveUpdate.latest_version ?? ""} is available${
+          effectiveUpdate.asset_name ? ` (${effectiveUpdate.asset_name})` : ""
+        }.`;
+      case "up_to_date":
+        return "You're running the latest version.";
+      case "unconfigured":
+        return "Set GITHUB_REPO (owner/repo) in .env to enable release checks.";
+      case "offline_mock":
+        return "Release checks are paused while offline mock mode is active.";
+      case "error":
+        return (
+          effectiveUpdate.message ?? "Could not reach GitHub Releases right now."
+        );
+      default:
+        return "Check GitHub Releases for newer builds.";
+    }
+  })();
 
   const storageLabel =
     settings?.cookie_storage === "session"
@@ -633,6 +705,51 @@ export function SettingsModal({
                 </div>
               </div>
             )}
+          </div>
+
+          {/* App Updates */}
+          <div className="rounded-xl bg-ui-card border border-ui-subtle p-3.5 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-ui-muted">
+                <ArrowsClockwise className="w-3.5 h-3.5" weight="duotone" />
+                <span>App Updates</span>
+              </div>
+              <span className="inline-flex items-center rounded-full bg-ui-inset border border-ui-subtle px-2 py-0.5 text-[10px] font-semibold text-ui-primary tabular-nums">
+                v{effectiveUpdate?.current_version ?? "0.4.0"}
+              </span>
+            </div>
+
+            <p className="text-[11px] text-ui-secondary leading-relaxed">
+              {updateStatusText}
+            </p>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={checkingUpdate}
+                onClick={() => void handleCheckUpdates()}
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ui-inset hover:bg-ui-hover border border-ui-subtle px-3 py-1.5 text-xs font-semibold text-ui-primary disabled:opacity-50 transition-colors duration-150"
+              >
+                <ArrowsClockwise
+                  className={`w-3.5 h-3.5 ${checkingUpdate ? "animate-spin" : ""}`}
+                />
+                <span>{checkingUpdate ? "Checking..." : "Check Now"}</span>
+              </button>
+
+              {effectiveUpdate?.update_available && safeDownloadUrl && (
+                <a
+                  href={safeDownloadUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ui-gold hover:bg-ui-gold-hover px-3 py-1.5 text-xs font-bold text-ui-gold-ink transition-colors duration-150"
+                >
+                  <DownloadSimple className="w-3.5 h-3.5" />
+                  <span>
+                    Download v{effectiveUpdate.latest_version ?? "Latest"}
+                  </span>
+                </a>
+              )}
+            </div>
           </div>
         </div>
       </div>

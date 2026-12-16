@@ -631,6 +631,9 @@ def _apply_settings_update(
                 )
             elif hasattr(hoyolab_service, "_settings"):
                 hoyolab_service._settings = updated_settings
+        update_service = getattr(request.app.state, "update_service", None)
+        if update_service is not None and hasattr(update_service, "update_settings"):
+            update_service.update_settings(updated_settings)
         settings = updated_settings
     if cookie_storage is not None:
         request.app.state.cookie_storage = cookie_storage

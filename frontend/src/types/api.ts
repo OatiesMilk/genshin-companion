@@ -838,3 +838,24 @@ export type WsEnvelope =
   | {
       type: "pong";
     };
+
+export type UpdateCheckStatus =
+  | "up_to_date"
+  | "update_available"
+  | "unconfigured"
+  | "offline_mock"
+  | "error";
+
+export interface UpdateCheckResponse {
+  current_version: string;
+  latest_version: string | null;
+  update_available: boolean;
+  status: UpdateCheckStatus;
+  release_url: string | null;
+  download_url: string | null;
+  asset_name: string | null;
+  published_at: string | null;
+  checked_at: string;
+  repo: string;
+  message: string | null;
+}
