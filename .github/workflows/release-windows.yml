@@ -52,6 +52,14 @@ jobs:
           npm test
           Pop-Location
 
+      - name: Provision public static base map assets
+        shell: pwsh
+        run: |
+          backend/.venv/Scripts/python.exe backend/scripts/fetch_teyvat_map.py --tier N3 --size 4096
+          backend/.venv/Scripts/python.exe backend/scripts/fetch_submaps.py
+          backend/.venv/Scripts/python.exe backend/scripts/fetch_exploration_layers.py
+          backend/.venv/Scripts/python.exe backend/scripts/fetch_underground_overlays.py --metadata-only
+
       - name: Build Windows installer, portable zip, and run smoke test
         shell: pwsh
         run: |

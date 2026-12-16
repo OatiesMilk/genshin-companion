@@ -97,7 +97,7 @@ class Settings(BaseSettings):
         )
 
     MOCK_MODE: bool = True
-    GITHUB_REPO: str = ""
+    GITHUB_REPO: str = "OatiesMilk/genshin-companion"
 
     HOYOLAB_LTUID: SecretStr | None = None
     HOYOLAB_LTOKEN: SecretStr | None = None
