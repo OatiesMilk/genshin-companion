@@ -289,7 +289,7 @@ def test_weapons_full_catalog_integrity_and_legacy_compat() -> None:
         assert match.domain_materials[3] == lw["material_name"]
 
     domains = json.loads((DATA_DIR / "domains.json").read_text(encoding="utf-8"))
-    assert len([d for d in domains if d["category"] == "talent"]) == 18
+    assert len([d for d in domains if d["category"] == "talent"]) == 24
     assert len([d for d in domains if d["category"] == "weapon"]) == 24
 
 

@@ -51,6 +51,15 @@ NEW_6X_SETS: tuple[tuple[str, str], ...] = (
     ("A Day Carved From Rising Winds", "ADayCarvedFromRisingWinds"),
 )
 
+NEW_7X_SETS: tuple[tuple[str, str], ...] = (
+    ("Disenchantment in Deep Shadow", "DisenchantmentInDeepShadow"),
+    ("Celestial Gift", "CelestialGift"),
+    ("Heart of the Furnace", "HeartOfTheFurnace"),
+    ("Scarlet Proof", "ScarletProof"),
+    ("Empyrean Sojourn", "EmpyreanSojourn"),
+    ("Epochal Advent", "EpochalAdvent"),
+)
+
 
 def _artifact_card_lines(*set_lines: str) -> list[str]:
     return [
@@ -66,20 +75,20 @@ def _artifact_card_lines(*set_lines: str) -> list[str]:
     ]
 
 
-def test_artifact_builds_cover_all_58_characters_and_match_full_catalog() -> None:
+def test_artifact_builds_cover_all_60_characters_and_match_full_catalog() -> None:
     builds = json.loads((DATA_DIR / "artifact_builds.json").read_text(encoding="utf-8"))
     characters_full = json.loads(
         (DATA_DIR / "characters_full.json").read_text(encoding="utf-8")
     )
 
-    assert len(builds) == 58
+    assert len(builds) == 60
     names = [b["name"] for b in builds]
     assert len(names) == len(set(names)), "Duplicate character build entries found"
 
     builds_by_name = {b["name"]: b for b in builds}
     chars_by_name = {c["name"]: c for c in characters_full}
 
-    for char_name in NEW_CHARACTERS_31:
+    for char_name in (*NEW_CHARACTERS_31, "Danica", "Anastasya"):
         assert char_name in builds_by_name, f"Missing curated build for {char_name}"
 
     xiao = builds_by_name["Xiao"]
@@ -235,3 +244,56 @@ def test_detect_set_name_respects_section_boundary_and_single_line_precedence() 
         ocr_scorer._detect_set_name(lines_with_single_exact, 2)
         == "Silken Moon's Serenade"
     )
+
+
+@pytest.mark.parametrize(("set_name", "expected_good_key"), NEW_7X_SETS)
+def test_new_7x_sets_good_export_and_ocr_parsing(
+    set_name: str,
+    expected_good_key: str,
+) -> None:
+    assert good_export.canonicalize_set_name(set_name) == set_name
+    assert good_export.to_good_set_key(set_name) == expected_good_key
+
+    parsed = ocr_scorer.parse_artifact_lines(
+        _artifact_card_lines(f"{set_name}:", "2-Piece Set: Test bonus."),
+        detected_rarity=5,
+    )
+    assert parsed.set_name == set_name
+
+
+def test_73_characters_recommended_on_matching_7x_sets() -> None:
+    danica_piece = ocr_scorer.ParsedArtifactData(
+        set_name="Epochal Advent",
+        slot="flower",
+        rarity=5,
+        level=20,
+        main_stat_key="hp",
+        main_stat_value=4780.0,
+        substats=[
+            ("critRate_", 10.5),
+            ("critDMG_", 21.0),
+            ("atk_", 9.9),
+            ("enerRech_", 6.5),
+        ],
+        raw_ocr_text="Epochal Advent",
+    )
+    danica_scored = ocr_scorer.score_parsed_artifact(danica_piece, source_mode="mock")
+    assert any(m.name == "Danica" for m in danica_scored.top_characters)
+
+    anastasya_piece = ocr_scorer.ParsedArtifactData(
+        set_name="Empyrean Sojourn",
+        slot="flower",
+        rarity=5,
+        level=20,
+        main_stat_key="hp",
+        main_stat_value=4780.0,
+        substats=[
+            ("critRate_", 10.5),
+            ("critDMG_", 21.0),
+            ("atk_", 9.9),
+            ("enerRech_", 11.0),
+        ],
+        raw_ocr_text="Empyrean Sojourn",
+    )
+    anastasya_scored = ocr_scorer.score_parsed_artifact(anastasya_piece, source_mode="mock")
+    assert any(m.name == "Anastasya" for m in anastasya_scored.top_characters)

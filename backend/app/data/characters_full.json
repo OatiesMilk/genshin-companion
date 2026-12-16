@@ -210,6 +210,41 @@
     ]
   },
   {
+    "key": "anastasya",
+    "name": "Anastasya",
+    "element": "Cryo",
+    "rarity": 5,
+    "weapon_type": "Bow",
+    "region": "Snezhnaya",
+    "talent_series": "Charity",
+    "talent_domain": "Relics of the Fallen Grace",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "specialty_key": "fairy_wormwood",
+    "specialty_name": "Fairy Wormwood",
+    "boss_drop_key": "shattered_stability_anchor",
+    "boss_drop_name": "Shattered Stability Anchor",
+    "boss_key": "wavebinder",
+    "boss_name": "Wavebinder",
+    "weekly_boss_key": "effulgent_illusions_crown",
+    "weekly_boss_name": "Effulgent Illusion's Crown",
+    "weekly_boss_domain": "Matrix of Eternally Transcendent Algorithms",
+    "gem_prefix": "Shivada Jade",
+    "talent_books": [
+      "Teachings of Charity",
+      "Guide to Charity",
+      "Philosophies of Charity"
+    ],
+    "mob_drop_series": [
+      "Chimeric Core",
+      "Symbiotic Chimeric Nucleus",
+      "Prime Chimeric Nexus"
+    ]
+  },
+  {
     "key": "arataki_itto",
     "name": "Arataki Itto",
     "element": "Geo",
@@ -837,6 +872,41 @@
       "Firm Arrowhead",
       "Sharp Arrowhead",
       "Weathered Arrowhead"
+    ]
+  },
+  {
+    "key": "danica",
+    "name": "Danica",
+    "element": "Electro",
+    "rarity": 5,
+    "weapon_type": "Claymore",
+    "region": "Snezhnaya",
+    "talent_series": "Glory",
+    "talent_domain": "Relics of the Fallen Grace",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "specialty_key": "flockingweed",
+    "specialty_name": "Flockingweed",
+    "boss_drop_key": "damaged_flint",
+    "boss_drop_name": "Damaged Flint",
+    "boss_key": "chimeric_shellspinner",
+    "boss_name": "Chimeric Shellspinner",
+    "weekly_boss_key": "twisted_withered_branch",
+    "weekly_boss_name": "Twisted Withered Branch",
+    "weekly_boss_domain": "Il Dottore Challenge",
+    "gem_prefix": "Vajrada Amethyst",
+    "talent_books": [
+      "Teachings of Glory",
+      "Guide to Glory",
+      "Philosophies of Glory"
+    ],
+    "mob_drop_series": [
+      "Ethereal Glimmershard",
+      "Ethereal Crystal",
+      "Ethereal Crystalscale Stone"
     ]
   },
   {

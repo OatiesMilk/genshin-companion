@@ -322,7 +322,7 @@ def test_static_datasets_material_and_preset_integrity() -> None:
 
     talent_domains = [d for d in domains if d["category"] == "talent"]
     weapon_domains = [d for d in domains if d["category"] == "weapon"]
-    assert len(talent_domains) == 18
+    assert len(talent_domains) == 24
     assert len(weapon_domains) == 24
 
     for ch in characters:

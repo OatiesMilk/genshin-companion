@@ -118,6 +118,12 @@ ARTIFACT_SET_KEY_MAP: dict[str, str] = {
     "Silken Moon's Serenade": "SilkenMoonsSerenade",
     "Aubade of Morningstar and Moon": "AubadeOfMorningstarAndMoon",
     "A Day Carved From Rising Winds": "ADayCarvedFromRisingWinds",
+    "Disenchantment in Deep Shadow": "DisenchantmentInDeepShadow",
+    "Celestial Gift": "CelestialGift",
+    "Heart of the Furnace": "HeartOfTheFurnace",
+    "Scarlet Proof": "ScarletProof",
+    "Empyrean Sojourn": "EmpyreanSojourn",
+    "Epochal Advent": "EpochalAdvent",
     # Common 4-Star Sets
     "Instructor": "Instructor",
     "The Exile": "TheExile",

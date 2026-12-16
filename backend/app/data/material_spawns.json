@@ -5019,6 +5019,24 @@
       }
     ]
   },
+  "damaged_flint": {
+    "material_key": "damaged_flint",
+    "material_name": "Chimeric Shellspinner (Damaged Flint)",
+    "drop_name": "Damaged Flint",
+    "boss_key": "chimeric_shellspinner",
+    "boss_name": "Chimeric Shellspinner",
+    "category": "world_boss",
+    "respawn_seconds": 180,
+    "nodes": [
+      {
+        "node_id": "107936",
+        "x": 750.35,
+        "y": 2159.31,
+        "region": "Snezhnaya",
+        "description": "Chimeric Shellspinner (Damaged Flint)"
+      }
+    ]
+  },
   "dandelion_seed": {
     "material_key": "dandelion_seed",
     "material_name": "Dandelion Seed",

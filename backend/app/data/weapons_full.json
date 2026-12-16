@@ -4929,6 +4929,37 @@
     "substat": "ATK%"
   },
   {
+    "key": "silverdawn",
+    "name": "Silverdawn",
+    "rarity": 5,
+    "weapon_type": "Bow",
+    "material_series": "The Frost Emperor",
+    "domain_name": "Scars of Cursed Obsession",
+    "domain_region": "Snezhnaya",
+    "open_days": [
+      "Wednesday",
+      "Saturday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "The Frost Emperor's Revival",
+      "The Frost Emperor's Ceremony",
+      "The Frost Emperor's Lament",
+      "The Frost Emperor's Farewell"
+    ],
+    "elite_materials": [
+      "Snowborn Heartshard",
+      "Snowborn Mirrorheart",
+      "Snowborn Heart of Ignorance"
+    ],
+    "common_materials": [
+      "Ethereal Glimmershard",
+      "Ethereal Crystal",
+      "Ethereal Crystalscale Stone"
+    ],
+    "substat": "CRIT DMG"
+  },
+  {
     "key": "silvershower_heartstrings",
     "name": "Silvershower Heartstrings",
     "rarity": 5,
@@ -6198,6 +6229,37 @@
       "Artificed Dynamic Gear"
     ],
     "substat": "CRIT DMG"
+  },
+  {
+    "key": "torrents_of_spring",
+    "name": "Torrents of Spring",
+    "rarity": 5,
+    "weapon_type": "Claymore",
+    "material_series": "Pale Star Army",
+    "domain_name": "Scars of Cursed Obsession",
+    "domain_region": "Snezhnaya",
+    "open_days": [
+      "Monday",
+      "Thursday",
+      "Sunday"
+    ],
+    "domain_materials": [
+      "Rise of the Pale Star Army",
+      "Muster of the Pale Star Army",
+      "Clarion of the Pale Star Army",
+      "Triumph of the Pale Star Army"
+    ],
+    "elite_materials": [
+      "Accreted Fragment",
+      "Accreted Mass",
+      "Accreted Growth"
+    ],
+    "common_materials": [
+      "Chimeric Core",
+      "Symbiotic Chimeric Nucleus",
+      "Prime Chimeric Nexus"
+    ],
+    "substat": "ATK%"
   },
   {
     "key": "toukabou_shigure",

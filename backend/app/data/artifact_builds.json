@@ -1042,5 +1042,58 @@
       "atk_": 0.75,
       "enerRech_": 0.6
     }
+  },
+  {
+    "name": "Danica",
+    "element": "Electro",
+    "preferred_sets": [
+      "Epochal Advent",
+      "Heart of the Furnace",
+      "Scarlet Proof"
+    ],
+    "acceptable_sets": [
+      "Thundering Fury",
+      "A Day Carved From Rising Winds",
+      "Gladiator's Finale"
+    ],
+    "preferred_main_stats": {
+      "sands": ["atk_", "eleMas"],
+      "goblet": ["electro_dmg_", "atk_"],
+      "circlet": ["critRate_", "critDMG_"]
+    },
+    "substat_weights": {
+      "critRate_": 1.0,
+      "critDMG_": 1.0,
+      "atk_": 0.9,
+      "enerRech_": 0.5,
+      "eleMas": 0.4,
+      "atk": 0.25
+    }
+  },
+  {
+    "name": "Anastasya",
+    "element": "Cryo",
+    "preferred_sets": [
+      "Empyrean Sojourn",
+      "Epochal Advent",
+      "Blizzard Strayer"
+    ],
+    "acceptable_sets": [
+      "Marechaussee Hunter",
+      "A Day Carved From Rising Winds",
+      "Shimenawa's Reminiscence"
+    ],
+    "preferred_main_stats": {
+      "sands": ["atk_", "enerRech_"],
+      "goblet": ["cryo_dmg_", "atk_"],
+      "circlet": ["critRate_", "critDMG_"]
+    },
+    "substat_weights": {
+      "critRate_": 1.0,
+      "critDMG_": 1.0,
+      "atk_": 0.85,
+      "enerRech_": 0.65,
+      "atk": 0.25
+    }
   }
 ]

@@ -234,6 +234,84 @@
     "schedule_days": ["Wednesday", "Saturday", "Sunday"]
   },
   {
+    "id": "talent_nod_krai_moonlight",
+    "domain_name": "Lightless Capital",
+    "region": "Nod-Krai",
+    "category": "talent",
+    "series_name": "Moonlight",
+    "materials": [
+      "Teachings of Moonlight",
+      "Guide to Moonlight",
+      "Philosophies of Moonlight"
+    ],
+    "schedule_days": ["Monday", "Thursday", "Sunday"]
+  },
+  {
+    "id": "talent_nod_krai_elysium",
+    "domain_name": "Lightless Capital",
+    "region": "Nod-Krai",
+    "category": "talent",
+    "series_name": "Elysium",
+    "materials": [
+      "Teachings of Elysium",
+      "Guide to Elysium",
+      "Philosophies of Elysium"
+    ],
+    "schedule_days": ["Tuesday", "Friday", "Sunday"]
+  },
+  {
+    "id": "talent_nod_krai_vagrancy",
+    "domain_name": "Lightless Capital",
+    "region": "Nod-Krai",
+    "category": "talent",
+    "series_name": "Vagrancy",
+    "materials": [
+      "Teachings of Vagrancy",
+      "Guide to Vagrancy",
+      "Philosophies of Vagrancy"
+    ],
+    "schedule_days": ["Wednesday", "Saturday", "Sunday"]
+  },
+  {
+    "id": "talent_snezhnaya_charity",
+    "domain_name": "Relics of the Fallen Grace",
+    "region": "Snezhnaya",
+    "category": "talent",
+    "series_name": "Charity",
+    "materials": [
+      "Teachings of Charity",
+      "Guide to Charity",
+      "Philosophies of Charity"
+    ],
+    "schedule_days": ["Monday", "Thursday", "Sunday"]
+  },
+  {
+    "id": "talent_snezhnaya_fortitude",
+    "domain_name": "Relics of the Fallen Grace",
+    "region": "Snezhnaya",
+    "category": "talent",
+    "series_name": "Fortitude",
+    "materials": [
+      "Teachings of Fortitude",
+      "Guide to Fortitude",
+      "Philosophies of Fortitude"
+    ],
+    "schedule_days": ["Tuesday", "Friday", "Sunday"]
+  },
+  {
+    "id": "talent_snezhnaya_glory",
+    "domain_name": "Relics of the Fallen Grace",
+    "region": "Snezhnaya",
+    "category": "talent",
+    "series_name": "Glory",
+    "materials": [
+      "Teachings of Glory",
+      "Guide to Glory",
+      "Philosophies of Glory"
+    ],
+    "schedule_days": ["Wednesday", "Saturday", "Sunday"]
+  },
+  {
     "id": "weapon_mondstadt_decarabian",
     "domain_name": "Cecilia Garden",
     "region": "Mondstadt",
