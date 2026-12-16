@@ -25,8 +25,8 @@ html.dark {
   --border-strong: rgba(255, 255, 255, 0.16);
 
   --text-primary: #fafafa;
-  --text-secondary: #a1a1aa;
-  --text-muted: #71717a;
+  --text-secondary: #b8b8c2;
+  --text-muted: #9696a3;
 
   /* Single restrained Slate Blue accent (mapped to existing ui-gold* utilities) */
   --accent-gold: #3b82f6;
