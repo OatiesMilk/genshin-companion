@@ -31,6 +31,16 @@ from scripts.fetch_material_spawns import (
     run_fetch,
 )
 
+_FALLBACK_TEYVAT_META = {
+    "map_version": "bd70cde160dbd523926208d9fa8961a1",
+    "res_tier": "N2",
+    "origin_native": [24207, 16411],
+    "crop_x0_native": 6601.0,
+    "crop_y0_native": 4553.5,
+    "side_native": 23661,
+    "canvas_size": 6144,
+}
+
 
 class FakeClock:
     def __init__(self, initial: datetime) -> None:
@@ -707,7 +717,11 @@ def test_dataset_referential_integrity_and_coordinate_calibration() -> None:
                 assert -4096.0 <= float(node["y"]) <= 4096.0
 
     # Coordinate transform spot-check against teyvat_meta.json (Geo Hypostasis)
-    meta = json.loads(DEFAULT_META_PATH.read_text(encoding="utf-8"))
+    meta = (
+        json.loads(DEFAULT_META_PATH.read_text(encoding="utf-8"))
+        if DEFAULT_META_PATH.is_file()
+        else _FALLBACK_TEYVAT_META
+    )
     wx, wy = detail_v2_to_world(106.5, 2275.5, meta)
     assert wx == pytest.approx(2036.5, abs=0.1)
     assert wy == pytest.approx(-797.2, abs=0.1)

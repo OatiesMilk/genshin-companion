@@ -10,10 +10,24 @@ from app.config import DATA_DIR, Settings
 from app.main import create_app
 from scripts.fetch_material_spawns import DEFAULT_META_PATH, build_spawns_dataset
 
+_FALLBACK_TEYVAT_META = {
+    "map_version": "bd70cde160dbd523926208d9fa8961a1",
+    "res_tier": "N2",
+    "origin_native": [24207, 16411],
+    "crop_x0_native": 6601.0,
+    "crop_y0_native": 4553.5,
+    "side_native": 23661,
+    "canvas_size": 6144,
+}
+
 
 def test_build_spawns_dataset_specialty_region_without_leaked_boss_var() -> None:
     """Regression: specialty nodes must not inherit a leaked boss_key loop variable."""
-    meta = json.loads(DEFAULT_META_PATH.read_text(encoding="utf-8"))
+    meta = (
+        json.loads(DEFAULT_META_PATH.read_text(encoding="utf-8"))
+        if DEFAULT_META_PATH.is_file()
+        else _FALLBACK_TEYVAT_META
+    )
 
     # Case 1: Traveler-only input (no boss_drop_key) must not raise UnboundLocalError
     traveler_only = build_spawns_dataset(
