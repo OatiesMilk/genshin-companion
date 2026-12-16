@@ -56,7 +56,8 @@ Genshin Companion is built strictly around passive, read-only principles:
 
 ---
 
-## Local Development
+<details>
+<summary><strong>Local Development (Developers Only — not needed to use the app)</strong></summary>
 
 **Requirements:** Python 3.11+, Node.js 20+
 
@@ -75,3 +76,5 @@ npm test
 ```
 
 See [packaging/RELEASE.md](packaging/RELEASE.md) for local installer builds and GitHub Release tagging.
+
+</details>

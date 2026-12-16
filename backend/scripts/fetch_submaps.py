@@ -21,6 +21,7 @@ from PIL import Image
 
 BACKEND_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_SUBMAPS_DIR = BACKEND_ROOT / "data" / "user" / "map" / "submaps"
+MAP_VOID_RGB = (16, 23, 31)  # Matches Leaflet .leaflet-container #10171f
 
 SUBMAP_TARGETS: dict[str, tuple[int, str, float]] = {
     "enkanomiya": (7, "Enkanomiya", 480.0),
@@ -140,10 +141,10 @@ def stitch_submap_image(
     *,
     canvas_size: int = 4096,
 ) -> Image.Image:
-    canvas = Image.new("RGB", (canvas_size, canvas_size), (11, 16, 27))
+    canvas = Image.new("RGB", (canvas_size, canvas_size), MAP_VOID_RGB)
     for (col, row), tile in tiles_by_cr.items():
-        rgb_tile = tile.convert("RGB") if tile.mode != "RGB" else tile
-        canvas.paste(rgb_tile, (col * 256, row * 256))
+        rgba_tile = tile.convert("RGBA") if tile.mode != "RGBA" else tile
+        canvas.paste(rgba_tile, (col * 256, row * 256), rgba_tile)
     return canvas
 
 
@@ -267,7 +268,7 @@ def fetch_and_save_submap(
                     if len(raw) < 120:
                         return c, r, "empty", None
                     with Image.open(io.BytesIO(raw)) as tile:
-                        return c, r, "ok", tile.convert("RGB")
+                        return c, r, "ok", tile.convert("RGBA")
                 except urllib.error.HTTPError as exc:
                     if exc.code == 404:
                         return c, r, "empty", None

@@ -750,8 +750,19 @@ async def test_material_overlay_grouped_timer_build_sync_and_partial_expiry(
         await db.close()
 
         with TestClient(app) as tc:
+            pin_res = tc.post(
+                "/api/map/pins",
+                json={
+                    "title": "Existing Pin",
+                    "category": "custom",
+                    "region": "Fontaine",
+                    "x": 100.0,
+                    "y": 200.0,
+                },
+            )
+            assert pin_res.status_code == 201
             initial_pins = tc.get("/api/map/pins").json()
-            assert len(initial_pins) >= 12
+            assert len(initial_pins) == 1
 
             b_active = tc.post(
                 "/api/planner/builds",

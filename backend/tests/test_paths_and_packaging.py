@@ -291,3 +291,31 @@ def test_packaging_files_and_spec_allowlist(monkeypatch) -> None:
 
     monkeypatch.setenv("GENSHIN_COMPANION_PORT", "80")
     assert tray_launcher._resolve_app_port() == 8000
+
+
+def test_map_tile_stitching_uses_seamless_void_background() -> None:
+    import numpy as np
+    from PIL import Image
+
+    from scripts import fetch_submaps, fetch_teyvat_map
+
+    assert fetch_teyvat_map.MAP_VOID_RGB == (16, 23, 31)
+    assert fetch_submaps.MAP_VOID_RGB == (16, 23, 31)
+
+    # Half transparent (0,0,0,0), half opaque land (80,140,90,255)
+    tile = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+    arr = np.array(tile)
+    arr[128:, :, :] = (80, 140, 90, 255)
+    rgba_tile = Image.fromarray(arr, mode="RGBA")
+
+    stitched = fetch_submaps.stitch_submap_image({(0, 0): rgba_tile}, canvas_size=512)
+    out = np.array(stitched)
+
+    # Transparent region & missing tiles must composite cleanly to #10171f (16, 23, 31)
+    assert tuple(int(c) for c in out[10, 10]) == (16, 23, 31)
+    assert tuple(int(c) for c in out[400, 400]) == (16, 23, 31)
+    # Opaque land pixels remain untouched
+    assert tuple(int(c) for c in out[200, 50]) == (80, 140, 90)
+    # Zero pure-black or mismatched #0b101b void pixels anywhere
+    assert not np.any(np.all(out == (0, 0, 0), axis=2))
+    assert not np.any(np.all(out == (11, 16, 27), axis=2))

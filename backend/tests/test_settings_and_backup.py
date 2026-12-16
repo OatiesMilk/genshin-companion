@@ -244,8 +244,19 @@ def test_backup_import_rejects_boolean_schema_version_without_erasing_data(
     expected_tables = list(backup_service.USER_BACKUP_TABLES)
 
     with client:
+        pin_res = client.post(
+            "/api/map/pins",
+            json={
+                "title": "Pre-existing Pin",
+                "category": "custom",
+                "region": "Mondstadt",
+                "x": 12.0,
+                "y": 34.0,
+            },
+        )
+        assert pin_res.status_code == 201
         before_pins = client.get("/api/map/pins").json()
-        assert len(before_pins) > 0
+        assert len(before_pins) == 1
 
         res = client.post(
             "/api/backup/import",

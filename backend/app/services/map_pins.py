@@ -13,152 +13,9 @@ from app.schemas.map import (
 )
 
 SEED_META_KEY = "map_pins_seeded_v1"
+STARTER_CLEANUP_META_KEY = "map_pins_starter_removed_v1"
 
-CURATED_TEYVAT_PINS: tuple[dict[str, Any], ...] = (
-    # Mondstadt
-    {
-        "title": "Mondstadt Teleport Waypoint",
-        "category": "waypoint",
-        "region": "Mondstadt",
-        "x": 2043.9,
-        "y": -25.6,
-        "notes": "Main city gate waypoint near Katheryne.",
-    },
-    {
-        "title": "Windrise Anemoculus",
-        "category": "oculus",
-        "region": "Mondstadt",
-        "x": 2178.4,
-        "y": -149.2,
-        "notes": "High canopy branch above the Statue of The Seven.",
-    },
-    {
-        "title": "Cecilia Garden Domain",
-        "category": "domain",
-        "region": "Mondstadt",
-        "x": 1767.0,
-        "y": 329.3,
-        "notes": "Weapon ascension materials (Wolvendom).",
-    },
-    # Liyue
-    {
-        "title": "Liyue Harbor Waypoint",
-        "category": "waypoint",
-        "region": "Liyue",
-        "x": 1653.9,
-        "y": -821.9,
-        "notes": "Southern harbor terrace near crafting bench.",
-    },
-    {
-        "title": "Guyun Stone Forest Geo Hypostasis",
-        "category": "boss",
-        "region": "Liyue",
-        "x": 2036.5,
-        "y": -797.2,
-        "notes": "Drops Basalt Pillar for Geo characters.",
-    },
-    {
-        "title": "Jueyun Karst Cor Lapis Cluster",
-        "category": "specialty",
-        "region": "Liyue",
-        "x": 1233.9,
-        "y": -127.3,
-        "notes": "Cliffside ore outcrop along Mt. Hulao trail.",
-    },
-    # Inazuma
-    {
-        "title": "Narukami Shrine Waypoint",
-        "category": "waypoint",
-        "region": "Inazuma",
-        "x": 3093.9,
-        "y": -1656.0,
-        "notes": "Sacred Sakura summit teleport.",
-    },
-    {
-        "title": "Chinju Forest Electroculus",
-        "category": "oculus",
-        "region": "Inazuma",
-        "x": 2862.2,
-        "y": -2038.4,
-        "notes": "Perched near torii gate ridge.",
-    },
-    {
-        "title": "Momiji-Dyed Court",
-        "category": "domain",
-        "region": "Inazuma",
-        "x": 2509.2,
-        "y": -2096.6,
-        "notes": "Emblem of Severed Fate / Shimenawa artifact domain.",
-    },
-    # Sumeru
-    {
-        "title": "Sumeru City Waypoint",
-        "category": "waypoint",
-        "region": "Sumeru",
-        "x": 562.8,
-        "y": -1218.7,
-        "notes": "Upper Akademiya promenade.",
-    },
-    {
-        "title": "Lokapala Jungle Luxurious Chest",
-        "category": "chest",
-        "region": "Sumeru",
-        "x": 852.7,
-        "y": -1305.6,
-        "notes": "Unlocked after clearing ruin mechanisms.",
-    },
-    {
-        "title": "Jadeplume Terrorshroom",
-        "category": "boss",
-        "region": "Sumeru",
-        "x": 397.4,
-        "y": -852.2,
-        "notes": "Vissudha Field cave arena.",
-    },
-    # Fontaine
-    {
-        "title": "Court of Fontaine Waypoint",
-        "category": "waypoint",
-        "region": "Fontaine",
-        "x": 169.5,
-        "y": 649.5,
-        "notes": "Palais Mermonia central plaza.",
-    },
-    {
-        "title": "Denouement of Sin Domain",
-        "category": "domain",
-        "region": "Fontaine",
-        "x": 400.0,
-        "y": 540.0,
-        "notes": "Marechaussee Hunter / Golden Troupe domain.",
-    },
-    # Natlan
-    {
-        "title": "Stadium of the Sacred Flame",
-        "category": "waypoint",
-        "region": "Natlan",
-        "x": -1555.5,
-        "y": -1429.8,
-        "notes": "Central Natlan arena waypoint.",
-    },
-    {
-        "title": "Toyac Springs Pyroculus",
-        "category": "oculus",
-        "region": "Natlan",
-        "x": -1229.3,
-        "y": -1737.7,
-        "notes": "Hovering above thermal spring arch.",
-    },
-    # Snezhnaya / Nod-Krai
-    {
-        "title": "Nod-Krai Northern Waypoint",
-        "category": "waypoint",
-        "region": "Snezhnaya",
-        "x": -598.8,
-        "y": 2467.2,
-        "notes": "Northern Snezhnaya / Nod-Krai frontier waypoint.",
-    },
-)
+CURATED_TEYVAT_PINS: tuple[dict[str, Any], ...] = ()
 
 
 def _utc_now_iso() -> str:
@@ -183,41 +40,23 @@ def _row_to_pin(row: aiosqlite.Row) -> MapPinResponse:
 
 
 async def ensure_default_map_pins_seeded(conn: aiosqlite.Connection) -> None:
-    """Seed curated initial Teyvat exploration pins exactly once on a fresh DB."""
+    """Ensure fresh DBs start pin-free and legacy starter pins (is_custom=0) are cleaned once."""
     async with conn.execute(
         "SELECT value FROM app_meta WHERE key = ?",
-        (SEED_META_KEY,),
+        (STARTER_CLEANUP_META_KEY,),
     ) as cursor:
-        row = await cursor.fetchone()
-    if row is not None and row["value"] == "1":
+        cleanup_row = await cursor.fetchone()
+    if cleanup_row is not None and cleanup_row["value"] == "1":
         return
 
-    now_iso = _utc_now_iso()
-    await conn.executemany(
-        """
-        INSERT INTO map_pins (
-            title, category, region, x, y, notes,
-            collected, is_custom, route_order, created_at, updated_at
-        )
-        VALUES (?, ?, ?, ?, ?, ?, 0, 0, NULL, ?, ?)
-        """,
-        [
-            (
-                pin["title"],
-                pin["category"],
-                pin["region"],
-                float(pin["x"]),
-                float(pin["y"]),
-                pin["notes"],
-                now_iso,
-                now_iso,
-            )
-            for pin in CURATED_TEYVAT_PINS
-        ],
-    )
+    await conn.execute("DELETE FROM map_pins WHERE is_custom = 0;")
     await conn.execute(
         "INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, ?)",
         (SEED_META_KEY, "1"),
+    )
+    await conn.execute(
+        "INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, ?)",
+        (STARTER_CLEANUP_META_KEY, "1"),
     )
     await conn.commit()
 

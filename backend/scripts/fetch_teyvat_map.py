@@ -16,6 +16,7 @@ INFO_URL = (
 )
 DEFAULT_OUT = Path(__file__).resolve().parent.parent / "data" / "user" / "map" / "teyvat.png"
 DEFAULT_META = Path(__file__).resolve().parent.parent / "data" / "user" / "map" / "teyvat_meta.json"
+MAP_VOID_RGB = (16, 23, 31)  # Matches Leaflet .leaflet-container #10171f
 
 
 def _fetch_bytes(url: str) -> bytes:
@@ -70,7 +71,7 @@ def build_teyvat_map(
     side_tier = int(round(side_native * tier_scale))
     crop_x0_tier = int(round(crop_x0_nat * tier_scale))
     crop_y0_tier = int(round(crop_y0_nat * tier_scale))
-    square = Image.new("RGB", (side_tier, side_tier), (11, 16, 27))
+    square = Image.new("RGB", (side_tier, side_tier), MAP_VOID_RGB)
 
     def _download(cr: tuple[int, int]) -> tuple[int, int, Image.Image | None]:
         c, r = cr
@@ -79,7 +80,7 @@ def build_teyvat_map(
             raw = _fetch_bytes(url)
             if len(raw) < 120:
                 return c, r, None
-            return c, r, Image.open(io.BytesIO(raw)).convert("RGB")
+            return c, r, Image.open(io.BytesIO(raw)).convert("RGBA")
         except Exception:
             return c, r, None
 
@@ -90,7 +91,7 @@ def build_teyvat_map(
             if tile is not None:
                 dest_x = c * 256 - crop_x0_tier
                 dest_y = r * 256 - crop_y0_tier
-                square.paste(tile, (dest_x, dest_y))
+                square.paste(tile, (dest_x, dest_y), tile)
                 non_empty += 1
             done += 1
             if done % 100 == 0 or done == len(coords):

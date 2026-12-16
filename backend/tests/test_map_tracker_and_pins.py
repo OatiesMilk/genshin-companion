@@ -406,41 +406,50 @@ def test_map_pins_seed_crud_null_validation_and_restart_persistence(
 
     app1 = create_app(settings)
     with TestClient(app1) as tc1:
-        # Curated initial Teyvat pins seeded once (12-18 pins across all 6 regions)
+        # Fresh installs start pin-free (no cluttered starter pins)
         seeded_res = tc1.get("/api/map/pins")
         assert seeded_res.status_code == 200
-        seeded = seeded_res.json()
-        assert 12 <= len(seeded) <= 18
-        assert {p["region"] for p in seeded} >= {
-            "Mondstadt",
-            "Liyue",
-            "Inazuma",
-            "Sumeru",
-            "Fontaine",
-            "Natlan",
-        }
-        assert {p["category"] for p in seeded} >= {
-            "waypoint",
-            "oculus",
-            "chest",
-            "specialty",
-            "boss",
-            "domain",
-        }
-        assert all(p["is_custom"] is False for p in seeded)
+        assert seeded_res.json() == []
 
-        # Edit and delete seeded pins to verify restart does NOT overwrite user changes
-        first_seed = seeded[0]
-        second_seed = seeded[1]
+        # Create two user pins (Mondstadt waypoint & Liyue boss)
+        p1_res = tc1.post(
+            "/api/map/pins",
+            json={
+                "title": "Mondstadt Gate",
+                "category": "waypoint",
+                "region": "Mondstadt",
+                "x": 2043.9,
+                "y": -25.6,
+                "notes": "Main gate",
+            },
+        )
+        assert p1_res.status_code == 201
+        first_pin = p1_res.json()
+
+        p2_res = tc1.post(
+            "/api/map/pins",
+            json={
+                "title": "Geo Hypostasis",
+                "category": "boss",
+                "region": "Liyue",
+                "x": 2036.5,
+                "y": -797.2,
+                "notes": "Guyun Stone Forest",
+            },
+        )
+        assert p2_res.status_code == 201
+        second_pin = p2_res.json()
+
+        # Edit and delete user pins to verify restart persists changes
         assert (
             tc1.patch(
-                f"/api/map/pins/{first_seed['id']}",
+                f"/api/map/pins/{first_pin['id']}",
                 json={"collected": True, "notes": "User collected note"},
             ).status_code
             == 200
         )
-        assert tc1.delete(f"/api/map/pins/{second_seed['id']}").status_code == 204
-        assert tc1.delete(f"/api/map/pins/{second_seed['id']}").status_code == 404
+        assert tc1.delete(f"/api/map/pins/{second_pin['id']}").status_code == 204
+        assert tc1.delete(f"/api/map/pins/{second_pin['id']}").status_code == 404
 
         # Create custom pin with route_order
         create_res = tc1.post(
@@ -464,15 +473,12 @@ def test_map_pins_seed_crud_null_validation_and_restart_persistence(
         assert created["route_order"] == 1
         custom_id = created["id"]
 
-        # Ordering: is_custom ASC, category ASC, id ASC
         all_pins = tc1.get("/api/map/pins").json()
-        custom_indices = [i for i, p in enumerate(all_pins) if p["is_custom"]]
-        non_custom_indices = [i for i, p in enumerate(all_pins) if not p["is_custom"]]
-        assert max(non_custom_indices) < min(custom_indices)
+        assert len(all_pins) == 2
 
         # Query filters
         collected_only = tc1.get("/api/map/pins?collected=true").json()
-        assert [p["id"] for p in collected_only] == [first_seed["id"]]
+        assert [p["id"] for p in collected_only] == [first_pin["id"]]
         custom_only = tc1.get("/api/map/pins?category=custom").json()
         assert [p["id"] for p in custom_only] == [custom_id]
         liyue_only = tc1.get("/api/map/pins?region=liyue").json()
@@ -520,7 +526,55 @@ def test_map_pins_seed_crud_null_validation_and_restart_persistence(
         reloaded = tc2.get("/api/map/pins").json()
         assert len(reloaded) == expected_count
         by_id = {p["id"]: p for p in reloaded}
-        assert second_seed["id"] not in by_id
-        assert by_id[first_seed["id"]]["collected"] is True
-        assert by_id[first_seed["id"]]["notes"] == "User collected note"
+        assert second_pin["id"] not in by_id
+        assert by_id[first_pin["id"]]["collected"] is True
+        assert by_id[first_pin["id"]]["notes"] == "User collected note"
         assert by_id[custom_id]["route_order"] is None
+
+
+def test_legacy_starter_pins_cleaned_once_while_preserving_custom_pins(
+    tmp_path: Path,
+) -> None:
+    """Upgrading from v0.4.0 cleans legacy is_custom=0 starter pins while keeping user pins."""
+    import asyncio
+
+    from app.db import Database
+
+    db_path = str(tmp_path / "upgrade_pins.db")
+
+    async def _seed_legacy_db() -> None:
+        db = Database(db_path)
+        await db.connect()
+        try:
+            conn = db.connection
+            await conn.executemany(
+                """
+                INSERT INTO map_pins (
+                    title, category, region, x, y, notes,
+                    collected, is_custom, route_order, created_at, updated_at
+                )
+                VALUES (
+                    ?, ?, ?, ?, ?, ?, 0, ?, NULL,
+                    '2026-12-16T00:00:00Z', '2026-12-16T00:00:00Z'
+                )
+                """,
+                [
+                    ("Legacy Starter 1", "waypoint", "Mondstadt", 100.0, 200.0, "", 0),
+                    ("Legacy Starter 2", "oculus", "Liyue", 300.0, 400.0, "", 0),
+                    ("My Keep Pin", "custom", "Fontaine", 150.0, 250.0, "Keep me", 1),
+                ],
+            )
+            await conn.execute(
+                "INSERT OR REPLACE INTO app_meta (key, value) VALUES ('map_pins_seeded_v1', '1')"
+            )
+            await conn.commit()
+        finally:
+            await db.close()
+
+    asyncio.run(_seed_legacy_db())
+
+    app = create_app(Settings(MOCK_MODE=True, DATABASE_PATH=db_path))
+    with TestClient(app) as tc:
+        pins = tc.get("/api/map/pins").json()
+        assert [p["title"] for p in pins] == ["My Keep Pin"]
+        assert pins[0]["is_custom"] is True
