@@ -256,3 +256,38 @@ def test_ensure_packaged_map_assets_concurrent_launches_are_safe(
         assert (user_map / ".bundled_version").read_text(encoding="utf-8") == "0.4.0"
         assert list(user_map.rglob("*.tmp")) == []
         assert not os.path.exists(user_map / "teyvat.png.tmp")
+
+
+def test_packaging_files_and_spec_allowlist(monkeypatch) -> None:
+    import tray_launcher
+
+    repo_root = app_paths.get_bundle_root()
+    spec_file = repo_root / "packaging" / "genshin_companion.spec"
+    iss_file = repo_root / "packaging" / "installer.iss"
+    ps1_file = repo_root / "packaging" / "build_release.ps1"
+    wf_file = repo_root / ".github" / "workflows" / "release-windows.yml"
+
+    for required in (spec_file, iss_file, ps1_file, wf_file):
+        assert required.is_file(), f"Missing packaging file: {required}"
+
+    iss_text = iss_file.read_text(encoding="utf-8")
+    assert f'#define AppVersion "{app_paths.APP_VERSION}"' in iss_text
+
+    spec_text = spec_file.read_text(encoding="utf-8")
+    assert "companion.db" not in spec_text.split("datas:", 1)[0] or "never bundle" in spec_text
+    assert "map_assets" in spec_text
+    assert "rapidocr_onnxruntime" in spec_text
+
+    # Verify launcher port & headless browser suppression helpers
+    monkeypatch.delenv("GENSHIN_COMPANION_PORT", raising=False)
+    monkeypatch.delenv("GENSHIN_COMPANION_NO_BROWSER", raising=False)
+    assert tray_launcher._resolve_app_port() == 8000
+    assert tray_launcher._should_suppress_browser() is False
+
+    monkeypatch.setenv("GENSHIN_COMPANION_PORT", "18765")
+    monkeypatch.setenv("GENSHIN_COMPANION_NO_BROWSER", "1")
+    assert tray_launcher._resolve_app_port() == 18765
+    assert tray_launcher._should_suppress_browser() is True
+
+    monkeypatch.setenv("GENSHIN_COMPANION_PORT", "80")
+    assert tray_launcher._resolve_app_port() == 8000

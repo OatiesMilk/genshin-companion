@@ -1,0 +1,74 @@
+name: Release Windows Build
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Create backend virtualenv and install dependencies
+        shell: pwsh
+        run: |
+          python -m venv backend/.venv
+          backend/.venv/Scripts/python.exe -m pip install --upgrade pip
+          backend/.venv/Scripts/python.exe -m pip install -r backend/requirements.txt -r packaging/requirements-build.txt
+
+      - name: Run offline backend tests
+        shell: pwsh
+        run: |
+          Push-Location backend
+          .venv/Scripts/python.exe -m pytest
+          Pop-Location
+
+      - name: Build, lint, and test frontend
+        shell: pwsh
+        run: |
+          Push-Location frontend
+          npm ci
+          npm run build
+          npm run lint
+          npm test
+          Pop-Location
+
+      - name: Build Windows installer, portable zip, and run smoke test
+        shell: pwsh
+        run: |
+          powershell -ExecutionPolicy Bypass -File packaging/build_release.ps1 -SkipFrontend -SmokeTest
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: genshin-companion-windows
+          path: release/*
+
+      - name: Publish GitHub Release on tag push
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release/GenshinCompanion-Setup-*.exe
+            release/GenshinCompanion-*-windows-portable.zip
+            release/SHA256SUMS.txt
+          generate_release_notes: true

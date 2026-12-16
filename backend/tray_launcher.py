@@ -42,7 +42,29 @@ from app.paths import (  # noqa: E402
     is_frozen,
 )
 
-APP_URL = "http://127.0.0.1:8000"
+
+def _resolve_app_port() -> int:
+    raw = os.environ.get("GENSHIN_COMPANION_PORT", "").strip()
+    if raw:
+        try:
+            port = int(raw)
+            if 1024 <= port <= 65535:
+                return port
+        except ValueError:
+            pass
+    return 8000
+
+
+def _should_suppress_browser() -> bool:
+    return os.environ.get("GENSHIN_COMPANION_NO_BROWSER", "").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+    )
+
+
+APP_PORT = _resolve_app_port()
+APP_URL = f"http://127.0.0.1:{APP_PORT}"
 HEALTH_URL = f"{APP_URL}/api/health"
 LOG_PATH = get_user_data_dir() / "app.log"
 
@@ -112,6 +134,8 @@ def _find_chromium_browser() -> str | None:
 
 def open_app_window() -> None:
     """Open Genshin Companion in a clean standalone app window (Edge/Chrome --app mode)."""
+    if _should_suppress_browser():
+        return
     browser = _find_chromium_browser()
     if browser:
         try:
@@ -190,7 +214,7 @@ def main() -> int:
     config = uvicorn.Config(
         fastapi_app,
         host="127.0.0.1",
-        port=8000,
+        port=APP_PORT,
         log_level="warning",
         access_log=False,
         log_config=None,

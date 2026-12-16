@@ -34,3 +34,8 @@ Thumbs.db
 .vscode/
 .idea/
 *.log
+
+# Packaging & Release Artifacts
+build/
+dist/
+release/
