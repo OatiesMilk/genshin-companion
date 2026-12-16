@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowsClockwise,
   CaretLeft,
@@ -12,10 +12,18 @@ import {
 } from "@phosphor-icons/react";
 import { ResinIcon } from "./icons/TeyvatIcons";
 import { api } from "../lib/api";
+import {
+  getCommittedSettingsRevision,
+  getLatestCommittedSettings,
+  readWelcomeDismissed,
+  shouldShowWelcomeModal,
+  subscribeCommittedSettings,
+} from "../lib/welcomeState";
 import type { ThemeMode } from "../hooks/useTheme";
 import type { WsConnectionState } from "../hooks/useWebSocket";
 import { formatMS, interpolateResin } from "../lib/resin";
 import type {
+  AppSettingsResponse,
   ArtifactScanRequest,
   AscensionCalculateRequest,
   AscensionCalculateResponse,
@@ -47,6 +55,7 @@ import { PlannerPanel } from "./PlannerPanel";
 import { ResinPanel } from "./ResinPanel";
 import { SettingsModal } from "./SettingsModal";
 import { TimersPanel } from "./TimersPanel";
+import { WelcomeModal } from "./WelcomeModal";
 
 export type SidebarTab = "daily" | "planner" | "artifacts" | "timers";
 
@@ -63,6 +72,8 @@ interface SidebarProps {
   notesError: string | null;
   refreshingNotes: boolean;
   onRefreshNotes: () => void;
+  onSettingsLoaded?: (settings: AppSettingsResponse | null) => void;
+  onSettingsChanged?: (settings: AppSettingsResponse | null) => void;
   today: PlannerTodayResponse | null;
   catalog: PlannerCatalogResponse | null;
   goals: FarmingGoalResponse[];
@@ -153,6 +164,8 @@ export function Sidebar({
   notesError,
   refreshingNotes,
   onRefreshNotes,
+  onSettingsLoaded,
+  onSettingsChanged,
   today,
   catalog,
   goals,
@@ -199,7 +212,127 @@ export function Sidebar({
   nowMs,
 }: SidebarProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [welcomeOpen, setWelcomeOpen] = useState(false);
+  const [appSettings, setAppSettings] = useState<
+    AppSettingsResponse | null | undefined
+  >(undefined);
+  const [settingsLoading, setSettingsLoading] = useState(true);
   const [updateInfo, setUpdateInfo] = useState<UpdateCheckResponse | null>(null);
+  const welcomeEvaluatedRef = useRef(false);
+  const settingsEpochRef = useRef(0);
+
+  const loadSettings = useCallback(
+    async (options?: { evaluateWelcome?: boolean }) => {
+      const epoch = ++settingsEpochRef.current;
+      const startRevision = getCommittedSettingsRevision();
+      try {
+        const res = await api.getSettings();
+        if (epoch !== settingsEpochRef.current) {
+          return getLatestCommittedSettings();
+        }
+        const effective =
+          getCommittedSettingsRevision() !== startRevision
+            ? (getLatestCommittedSettings() ?? res)
+            : res;
+        setAppSettings(effective);
+        setSettingsLoading(false);
+        if (options?.evaluateWelcome && !welcomeEvaluatedRef.current) {
+          welcomeEvaluatedRef.current = true;
+          if (shouldShowWelcomeModal(effective, readWelcomeDismissed())) {
+            setWelcomeOpen(true);
+          }
+        }
+        return effective;
+      } catch {
+        if (epoch !== settingsEpochRef.current) {
+          return getLatestCommittedSettings();
+        }
+        if (getCommittedSettingsRevision() !== startRevision) {
+          const committed = getLatestCommittedSettings();
+          if (committed) {
+            setAppSettings(committed);
+            setSettingsLoading(false);
+            return committed;
+          }
+        }
+        setAppSettings(null);
+        setSettingsLoading(false);
+        return null;
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    return subscribeCommittedSettings((updated) => {
+      settingsEpochRef.current += 1;
+      setAppSettings(updated);
+      setSettingsLoading(false);
+      onSettingsChanged?.(updated);
+      onRefreshNotes();
+    });
+  }, [onRefreshNotes, onSettingsChanged]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const epoch = ++settingsEpochRef.current;
+    const startRevision = getCommittedSettingsRevision();
+    void api
+      .getSettings()
+      .then((res) => {
+        if (cancelled || epoch !== settingsEpochRef.current) {
+          return;
+        }
+        const effective =
+          getCommittedSettingsRevision() !== startRevision
+            ? (getLatestCommittedSettings() ?? res)
+            : res;
+        setAppSettings(effective);
+        setSettingsLoading(false);
+        onSettingsLoaded?.(effective);
+        if (!welcomeEvaluatedRef.current) {
+          welcomeEvaluatedRef.current = true;
+          if (shouldShowWelcomeModal(effective, readWelcomeDismissed())) {
+            setWelcomeOpen(true);
+          }
+        }
+      })
+      .catch(() => {
+        if (cancelled || epoch !== settingsEpochRef.current) {
+          return;
+        }
+        if (getCommittedSettingsRevision() !== startRevision) {
+          const committed = getLatestCommittedSettings();
+          if (committed) {
+            setAppSettings(committed);
+            setSettingsLoading(false);
+            onSettingsLoaded?.(committed);
+            return;
+          }
+        }
+        setAppSettings(null);
+        setSettingsLoading(false);
+        onSettingsLoaded?.(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [onSettingsLoaded]);
+
+  const handleSettingsSaved = useCallback(() => {
+    const expectedEpoch = settingsEpochRef.current + 1;
+    const startRevision = getCommittedSettingsRevision();
+    void loadSettings({ evaluateWelcome: false }).then((latest) => {
+      if (
+        expectedEpoch !== settingsEpochRef.current ||
+        getCommittedSettingsRevision() !== startRevision
+      ) {
+        return;
+      }
+      onSettingsChanged?.(latest);
+      onRefreshNotes();
+    });
+  }, [loadSettings, onRefreshNotes, onSettingsChanged]);
 
   useEffect(() => {
     let cancelled = false;
@@ -217,6 +350,13 @@ export function Sidebar({
       cancelled = true;
     };
   }, []);
+
+  const hasHoyolabCookies =
+    appSettings === undefined
+      ? undefined
+      : appSettings === null
+        ? null
+        : appSettings.has_hoyolab_cookies;
   const miniResin = notes ? interpolateResin(notes, nowMs) : null;
   const miniResinPct = miniResin
     ? Math.min(100, (miniResin.effectiveResin / Math.max(1, miniResin.maxResin)) * 100)
@@ -426,6 +566,9 @@ export function Sidebar({
             loading={notesLoading}
             error={notesError}
             nowMs={nowMs}
+            hasHoyolabCookies={hasHoyolabCookies}
+            settingsLoading={settingsLoading}
+            onOpenSettings={() => setSettingsOpen(true)}
           />
         )}
 
@@ -495,9 +638,16 @@ export function Sidebar({
       <SettingsModal
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
-        onSettingsSaved={onRefreshNotes}
+        onSettingsSaved={handleSettingsSaved}
         updateInfo={updateInfo}
         onUpdateInfoChange={setUpdateInfo}
+      />
+
+      <WelcomeModal
+        open={welcomeOpen}
+        settings={appSettings ?? null}
+        onClose={() => setWelcomeOpen(false)}
+        onSettingsSaved={handleSettingsSaved}
       />
     </aside>
   );

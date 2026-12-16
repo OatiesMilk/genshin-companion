@@ -13,7 +13,12 @@ import {
   refreshOverlayThenTimers,
 } from "./lib/m4Helpers";
 import { shouldTriggerPlannerRollover } from "./lib/resin";
+import {
+  isAuthExpiryError,
+  isUnconfiguredCookiesError,
+} from "./lib/welcomeState";
 import type {
+  AppSettingsResponse,
   AscensionCalculateRequest,
   CharacterBuildCreate,
   CharacterBuildResponse,
@@ -48,6 +53,9 @@ export function App() {
   const [notesLoading, setNotesLoading] = useState(true);
   const [notesError, setNotesError] = useState<string | null>(null);
   const [refreshingNotes, setRefreshingNotes] = useState(false);
+  const [artifactHotkeyOverride, setArtifactHotkeyOverride] = useState<
+    string | null
+  >(null);
 
   const [today, setToday] = useState<PlannerTodayResponse | null>(null);
   const [catalog, setCatalog] = useState<PlannerCatalogResponse | null>(null);
@@ -71,14 +79,27 @@ export function App() {
   const overlayExpiryInFlightRef = useRef(false);
   const lastGroupedTimerExpiryKeyRef = useRef<string | null>(null);
   const groupedTimerExpiryInFlightRef = useRef(false);
+  const notesRequestEpochRef = useRef(0);
+  const liveDisconnectedRef = useRef(false);
 
   const handleNotesUpdate = useCallback((nextNotes: NotesResponse) => {
+    if (liveDisconnectedRef.current && !nextNotes.is_mock) {
+      setNotes(null);
+      setNotesLoading(false);
+      return;
+    }
     setNotes(nextNotes);
     setNotesError(null);
     setNotesLoading(false);
   }, []);
 
   const handleWsServerError = useCallback((detail: string) => {
+    if (
+      isUnconfiguredCookiesError(new Error(detail)) ||
+      isAuthExpiryError(detail)
+    ) {
+      setNotes(null);
+    }
     setNotesError(detail);
     setNotesLoading(false);
   }, []);
@@ -159,10 +180,40 @@ export function App() {
 
   useEffect(() => {
     let active = true;
+    const requestEpoch = ++notesRequestEpochRef.current;
+
+    void api
+      .getNotes(false)
+      .then((nextNotes) => {
+        if (!active || requestEpoch !== notesRequestEpochRef.current) {
+          return;
+        }
+        if (liveDisconnectedRef.current && !nextNotes.is_mock) {
+          setNotes(null);
+        } else {
+          setNotes(nextNotes);
+          setNotesError(null);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!active || requestEpoch !== notesRequestEpochRef.current) {
+          return;
+        }
+        if (isUnconfiguredCookiesError(err) || isAuthExpiryError(err)) {
+          setNotes(null);
+        }
+        setNotesError(
+          err instanceof Error ? err.message : "Failed to load notes."
+        );
+      })
+      .finally(() => {
+        if (active && requestEpoch === notesRequestEpochRef.current) {
+          setNotesLoading(false);
+        }
+      });
 
     async function bootstrap() {
       const [
-        notesRes,
         todayRes,
         catalogRes,
         goalsRes,
@@ -173,7 +224,6 @@ export function App() {
         timersRes,
         presetsRes,
       ] = await Promise.allSettled([
-        api.getNotes(false),
         api.getPlannerToday(),
         api.getPlannerCatalog(),
         api.getGoals(),
@@ -186,18 +236,6 @@ export function App() {
       ]);
 
       if (!active) return;
-
-      if (notesRes.status === "fulfilled") {
-        setNotes(notesRes.value);
-        setNotesError(null);
-      } else {
-        setNotesError(
-          notesRes.reason instanceof Error
-            ? notesRes.reason.message
-            : "Failed to load notes."
-        );
-      }
-      setNotesLoading(false);
 
       if (todayRes.status === "fulfilled") {
         setToday(todayRes.value);
@@ -345,20 +383,103 @@ export function App() {
       });
   }, [timers, nowMs]);
 
-  const handleRefreshNotes = async () => {
+  const handleRefreshNotes = useCallback(async () => {
+    const requestEpoch = ++notesRequestEpochRef.current;
     setRefreshingNotes(true);
     try {
       const fresh = await api.getNotes(true);
+      if (
+        requestEpoch !== notesRequestEpochRef.current ||
+        (liveDisconnectedRef.current && !fresh.is_mock)
+      ) {
+        return;
+      }
       setNotes(fresh);
       setNotesError(null);
     } catch (err) {
+      if (requestEpoch !== notesRequestEpochRef.current) {
+        return;
+      }
+      if (isUnconfiguredCookiesError(err) || isAuthExpiryError(err)) {
+        setNotes(null);
+      }
       setNotesError(
         err instanceof Error ? err.message : "Failed to refresh notes."
       );
     } finally {
-      setRefreshingNotes(false);
+      if (requestEpoch === notesRequestEpochRef.current) {
+        setRefreshingNotes(false);
+        setNotesLoading(false);
+      }
     }
-  };
+  }, []);
+
+  const handleSettingsLoaded = useCallback(
+    (nextSettings: AppSettingsResponse | null) => {
+      if (!nextSettings) return;
+      const isDisconnected =
+        !nextSettings.mock_mode && !nextSettings.has_hoyolab_cookies;
+      liveDisconnectedRef.current = isDisconnected;
+      if (isDisconnected) {
+        notesRequestEpochRef.current += 1;
+        setNotes(null);
+        setNotesLoading(false);
+        setRefreshingNotes(false);
+      }
+    },
+    []
+  );
+
+  const handleSettingsChanged = useCallback(
+    async (nextSettings: AppSettingsResponse | null) => {
+      notesRequestEpochRef.current += 1;
+      setRefreshingNotes(false);
+      setNotesLoading(false);
+
+      const isDisconnected = Boolean(
+        nextSettings &&
+          !nextSettings.mock_mode &&
+          !nextSettings.has_hoyolab_cookies
+      );
+      liveDisconnectedRef.current = isDisconnected;
+      if (isDisconnected) {
+        setNotes(null);
+        setNotesError(null);
+      }
+      if (nextSettings?.artifact_hotkey?.trim()) {
+        setArtifactHotkeyOverride(
+          nextSettings.artifact_hotkey.trim().toUpperCase()
+        );
+      }
+
+      const [todayRes, rosterRes, weaponRosterRes, artifactConfigRes] =
+        await Promise.allSettled([
+          api.getPlannerToday(),
+          api.getRoster(false),
+          api.getWeaponRoster(false),
+          api.getArtifactConfig(),
+        ]);
+
+      if (todayRes.status === "fulfilled") {
+        setToday(todayRes.value);
+      }
+      if (rosterRes.status === "fulfilled") {
+        setRoster(rosterRes.value);
+      }
+      if (weaponRosterRes.status === "fulfilled") {
+        setWeaponRoster(weaponRosterRes.value);
+      }
+      if (
+        artifactConfigRes.status === "fulfilled" &&
+        artifactConfigRes.value.hotkey.trim().length > 0
+      ) {
+        setArtifactHotkeyOverride(
+          artifactConfigRes.value.hotkey.trim().toUpperCase()
+        );
+      }
+    },
+    []
+  );
 
   const handleCreateGoal = async (payload: FarmingGoalCreate) => {
     await api.createGoal(payload);
@@ -557,6 +678,8 @@ export function App() {
         notesError={notesError}
         refreshingNotes={refreshingNotes}
         onRefreshNotes={handleRefreshNotes}
+        onSettingsLoaded={handleSettingsLoaded}
+        onSettingsChanged={handleSettingsChanged}
         today={today}
         catalog={catalog}
         goals={goals}
@@ -594,7 +717,7 @@ export function App() {
         artifactScanning={artifactScanning}
         artifactExporting={artifactExporting}
         artifactError={artifactError}
-        artifactHotkeyLabel={artifactHotkeyLabel}
+        artifactHotkeyLabel={artifactHotkeyOverride ?? artifactHotkeyLabel}
         onSelectArtifact={setSelectedArtifactId}
         onScanArtifact={handleScanArtifact}
         onDeleteArtifact={handleDeleteArtifact}

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CheckCircle, Compass } from "@phosphor-icons/react";
+import { CheckCircle, Compass, GearSix, Lock, Warning } from "@phosphor-icons/react";
 import {
   CommissionIcon,
   ResinIcon,
@@ -18,12 +18,16 @@ import {
   formatMinutesToHM,
   getResinSpendingBreakdown,
 } from "../lib/resinPlanner";
+import { classifyDailyNotesState } from "../lib/welcomeState";
 
 interface ResinPanelProps {
   notes: NotesResponse | null;
   loading: boolean;
   error: string | null;
   nowMs: number;
+  hasHoyolabCookies?: boolean | null;
+  settingsLoading?: boolean;
+  onOpenSettings?: () => void;
 }
 
 export function ResinPanel({
@@ -31,10 +35,20 @@ export function ResinPanel({
   loading,
   error,
   nowMs,
+  hasHoyolabCookies,
+  settingsLoading = false,
+  onOpenSettings,
 }: ResinPanelProps) {
   const [failedIcons, setFailedIcons] = useState<Record<string, boolean>>({});
+  const displayState = classifyDailyNotesState({
+    notes,
+    loading,
+    error,
+    hasHoyolabCookies,
+    settingsLoading,
+  });
 
-  if (loading && !notes) {
+  if (displayState === "loading") {
     return (
       <div className="space-y-3">
         <div className="rounded-xl bg-ui-card border border-ui-subtle p-4 animate-pulse space-y-3 shadow-card">
@@ -51,10 +65,55 @@ export function ResinPanel({
     );
   }
 
-  if (!notes) {
+  if (displayState === "unconnected") {
     return (
-      <div className="ui-badge-err rounded-xl border p-4 text-xs">
-        {error ?? "Unable to load Real-Time Notes."}
+      <section className="rounded-xl bg-ui-card border border-ui-subtle p-4 shadow-card space-y-3">
+        <div className="flex items-start gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ui-gold-soft border border-ui-gold-border text-ui-gold-text">
+            <Lock className="w-4 h-4" weight="duotone" />
+          </div>
+          <div className="min-w-0 space-y-1">
+            <h2 className="text-sm font-bold text-ui-primary">
+              Connect HoYoLAB for Real-Time Notes
+            </h2>
+            <p className="text-xs leading-relaxed text-ui-secondary">
+              HoYoLAB sign-in is optional. Connect your session to track live
+              Original Resin, Daily Commissions, Serenitea Pot, Parametric
+              Transformer, and Expeditions—or keep using the Interactive Map,
+              Minimap Tracker, Planner, and Artifact Scorer right away.
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onOpenSettings?.()}
+          className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-ui-gold hover:bg-ui-gold-hover px-3 py-2 text-xs font-semibold text-ui-gold-ink transition-colors duration-150"
+        >
+          <Lock className="w-3.5 h-3.5" />
+          <span>Connect HoYoLAB</span>
+        </button>
+      </section>
+    );
+  }
+
+  if (displayState === "error" || !notes) {
+    return (
+      <div className="ui-badge-err rounded-xl border p-4 text-xs space-y-3">
+        <div className="flex items-start gap-2">
+          <Warning className="w-4 h-4 shrink-0 mt-0.5" weight="fill" />
+          <span>{error ?? "Unable to load Real-Time Notes."}</span>
+        </div>
+        {onOpenSettings && (
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-ui-surface hover:bg-ui-hover border border-ui-subtle px-3 py-1.5 text-xs font-semibold text-ui-primary transition-colors duration-150"
+          >
+            <GearSix className="w-3.5 h-3.5" weight="duotone" />
+            <span>Open Settings</span>
+          </button>
+        )}
       </div>
     );
   }

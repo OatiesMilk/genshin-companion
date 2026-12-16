@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import {
   ArrowsClockwise,
   CaretDown,
@@ -14,6 +14,19 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { api } from "../lib/api";
+import {
+  buildReconciledSettingsUpdatePayload,
+  clearUnchangedDirtyFields,
+  createInitialFieldEditVersions,
+  enqueueSettingsMutation,
+  getCommittedSettingsRevision,
+  getLatestCommittedSettings,
+  publishCommittedSettings,
+  reconcileSettingsFormWithCommitted,
+  subscribeCommittedSettings,
+  type SettingsFormField,
+  type SettingsFormSnapshot,
+} from "../lib/welcomeState";
 import {
   formatDownloadProgress,
   isDirectAutoUpdateAvailable,
@@ -114,10 +127,76 @@ export function SettingsModal({
     totalRows: number;
   } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const mountedRef = useRef(true);
+  const dirtyFieldsRef = useRef<Set<SettingsFormField>>(new Set());
+  const nextEditSeqRef = useRef(0);
+  const formSessionRef = useRef(0);
+  const baseRevisionRef = useRef(getCommittedSettingsRevision());
+  const fieldEditVersionRef = useRef<Record<SettingsFormField, number>>(
+    createInitialFieldEditVersions()
+  );
+  const cookieHeaderVersionRef = useRef(0);
+  const formSnapshotRef = useRef<SettingsFormSnapshot>({
+    serverRegion,
+    artifactHotkey,
+    monitorIndex,
+    genshinUid,
+    rememberCookies,
+  });
+  formSnapshotRef.current = {
+    serverRegion,
+    artifactHotkey,
+    monitorIndex,
+    genshinUid,
+    rememberCookies,
+  };
+  const settingsMutationBusy = saving || importingBrowser || disconnecting;
+
+  const markFieldDirty = useCallback((field: SettingsFormField) => {
+    dirtyFieldsRef.current.add(field);
+    fieldEditVersionRef.current[field] = ++nextEditSeqRef.current;
+  }, []);
+
+  const applyCommittedSnapshot = useCallback(
+    (committed: AppSettingsResponse) => {
+      const nextForm = reconcileSettingsFormWithCommitted(
+        formSnapshotRef.current,
+        committed,
+        dirtyFieldsRef.current
+      );
+      formSnapshotRef.current = nextForm;
+      setSettings(committed);
+      setServerRegion(nextForm.serverRegion);
+      setArtifactHotkey(nextForm.artifactHotkey);
+      setMonitorIndex(nextForm.monitorIndex);
+      setGenshinUid(nextForm.genshinUid);
+      setRememberCookies(nextForm.rememberCookies);
+    },
+    []
+  );
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
+    const startRevision = getCommittedSettingsRevision();
+    formSessionRef.current += 1;
+    baseRevisionRef.current = startRevision;
+    dirtyFieldsRef.current.clear();
+    fieldEditVersionRef.current = {
+      serverRegion: ++nextEditSeqRef.current,
+      artifactHotkey: ++nextEditSeqRef.current,
+      monitorIndex: ++nextEditSeqRef.current,
+      genshinUid: ++nextEditSeqRef.current,
+      rememberCookies: ++nextEditSeqRef.current,
+    };
+    cookieHeaderVersionRef.current = ++nextEditSeqRef.current;
     setLoading(true);
     setError(null);
     setNotice(null);
@@ -128,12 +207,14 @@ export function SettingsModal({
       .getSettings()
       .then((res) => {
         if (cancelled) return;
-        setSettings(res);
-        setServerRegion(res.server_region);
-        setArtifactHotkey(res.artifact_hotkey);
-        setMonitorIndex(res.monitor_index);
-        setGenshinUid(res.genshin_uid !== null ? String(res.genshin_uid) : "");
-        setRememberCookies(res.cookie_storage === "env");
+        const currentRevision = getCommittedSettingsRevision();
+        const effective =
+          currentRevision !== startRevision
+            ? (getLatestCommittedSettings() ?? res)
+            : res;
+        baseRevisionRef.current =
+          currentRevision !== startRevision ? currentRevision : startRevision;
+        applyCommittedSnapshot(effective);
       })
       .catch((err) => {
         if (cancelled) return;
@@ -146,7 +227,15 @@ export function SettingsModal({
     return () => {
       cancelled = true;
     };
-  }, [open]);
+  }, [open, applyCommittedSnapshot]);
+
+  useEffect(() => {
+    if (!open) return;
+    return subscribeCommittedSettings((committed) => {
+      baseRevisionRef.current = getCommittedSettingsRevision();
+      applyCommittedSnapshot(committed);
+    });
+  }, [open, applyCommittedSnapshot]);
 
   useEffect(() => {
     if (!open || updateInfo) return;
@@ -248,82 +337,137 @@ export function SettingsModal({
   if (!open) return null;
 
   const handleImportFromBrowser = async () => {
+    if (settingsMutationBusy) return;
+    const submittedSession = formSessionRef.current;
     setImportingBrowser(true);
     setError(null);
     setNotice(null);
     try {
-      const updated = await api.importBrowserCookies({
-        browser: browserChoice,
-        persist_cookies: rememberCookies,
+      const updated = await enqueueSettingsMutation(async () => {
+        const next = await api.importBrowserCookies({
+          browser: browserChoice,
+          persist_cookies: rememberCookies,
+        });
+        publishCommittedSettings(next);
+        return next;
       });
-      setSettings(updated);
-      setNotice(
-        rememberCookies
-          ? "HoYoLAB session imported and saved locally."
-          : "HoYoLAB session connected (RAM only — clears when you quit)."
-      );
-      onSettingsSaved?.();
+      if (!mountedRef.current) return;
+      baseRevisionRef.current = getCommittedSettingsRevision();
+      applyCommittedSnapshot(updated);
+      if (submittedSession === formSessionRef.current) {
+        setNotice(
+          rememberCookies
+            ? "HoYoLAB session imported and saved locally."
+            : "HoYoLAB session connected (RAM only — clears when you quit)."
+        );
+      }
     } catch (err) {
+      if (!mountedRef.current || submittedSession !== formSessionRef.current) {
+        return;
+      }
       setError(
         err instanceof Error
           ? err.message
           : "Could not import HoYoLAB cookies from browser."
       );
     } finally {
-      setImportingBrowser(false);
+      if (mountedRef.current) {
+        setImportingBrowser(false);
+      }
     }
   };
 
   const handleDisconnectHoyolab = async () => {
+    if (settingsMutationBusy) return;
+    const submittedSession = formSessionRef.current;
     setDisconnecting(true);
     setError(null);
     setNotice(null);
     try {
-      const updated = await api.updateSettings({ clear_hoyolab_cookies: true });
-      setSettings(updated);
-      setCookieHeader("");
-      setNotice("HoYoLAB session disconnected.");
-      onSettingsSaved?.();
+      const updated = await enqueueSettingsMutation(async () => {
+        const next = await api.updateSettings({ clear_hoyolab_cookies: true });
+        publishCommittedSettings(next);
+        return next;
+      });
+      if (!mountedRef.current) return;
+      baseRevisionRef.current = getCommittedSettingsRevision();
+      applyCommittedSnapshot(updated);
+      if (submittedSession === formSessionRef.current) {
+        setCookieHeader("");
+        setNotice("HoYoLAB session disconnected.");
+      }
     } catch (err) {
+      if (!mountedRef.current || submittedSession !== formSessionRef.current) {
+        return;
+      }
       setError(
         err instanceof Error ? err.message : "Failed to disconnect HoYoLAB."
       );
     } finally {
-      setDisconnecting(false);
+      if (mountedRef.current) {
+        setDisconnecting(false);
+      }
     }
   };
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
+    if (settingsMutationBusy) return;
+    const trimmedUid = genshinUid.trim();
+    const parsedUid = trimmedUid ? Number.parseInt(trimmedUid, 10) : null;
+    if (trimmedUid && (!Number.isInteger(parsedUid) || (parsedUid ?? 0) < 1)) {
+      setError("Genshin UID must be a positive number.");
+      return;
+    }
+
+    const submittedSession = formSessionRef.current;
+    const submittedBaseRevision = baseRevisionRef.current;
+    const submittedSnapshot: SettingsFormSnapshot = { ...formSnapshotRef.current };
+    const submittedDirty = new Set<SettingsFormField>(dirtyFieldsRef.current);
+    const submittedVersions = { ...fieldEditVersionRef.current };
+    const submittedCookieHeader = cookieHeader.trim();
+    const submittedCookieVersion = cookieHeaderVersionRef.current;
+
     setSaving(true);
     setError(null);
     setNotice(null);
     try {
-      const trimmedUid = genshinUid.trim();
-      const parsedUid = trimmedUid ? Number.parseInt(trimmedUid, 10) : null;
-      if (trimmedUid && (!Number.isInteger(parsedUid) || (parsedUid ?? 0) < 1)) {
-        setError("Genshin UID must be a positive number.");
-        setSaving(false);
+      const updated = await enqueueSettingsMutation(async () => {
+        const payload = buildReconciledSettingsUpdatePayload(
+          submittedSnapshot,
+          submittedDirty,
+          getCommittedSettingsRevision() > submittedBaseRevision
+            ? getLatestCommittedSettings()
+            : null,
+          { cookieHeader: submittedCookieHeader }
+        );
+        const next = await api.updateSettings(payload);
+        publishCommittedSettings(next);
+        return next;
+      });
+      if (!mountedRef.current) return;
+      clearUnchangedDirtyFields(
+        dirtyFieldsRef.current,
+        submittedVersions,
+        fieldEditVersionRef.current
+      );
+      baseRevisionRef.current = getCommittedSettingsRevision();
+      applyCommittedSnapshot(updated);
+      if (submittedSession === formSessionRef.current) {
+        if (cookieHeaderVersionRef.current === submittedCookieVersion) {
+          setCookieHeader("");
+        }
+        setNotice("Settings saved.");
+      }
+    } catch (err) {
+      if (!mountedRef.current || submittedSession !== formSessionRef.current) {
         return;
       }
-
-      const updated = await api.updateSettings({
-        server_region: serverRegion,
-        artifact_hotkey: artifactHotkey,
-        monitor_index: monitorIndex,
-        genshin_uid: parsedUid,
-        clear_genshin_uid: trimmedUid === "",
-        persist_cookies: rememberCookies,
-        ...(cookieHeader.trim() ? { cookie_header: cookieHeader.trim() } : {}),
-      });
-      setSettings(updated);
-      setCookieHeader("");
-      setNotice("Settings saved.");
-      onSettingsSaved?.();
-    } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save settings.");
     } finally {
-      setSaving(false);
+      if (mountedRef.current) {
+        setSaving(false);
+      }
     }
   };
 
@@ -616,7 +760,7 @@ export function SettingsModal({
 
                   <button
                     type="button"
-                    disabled={importingBrowser}
+                    disabled={settingsMutationBusy}
                     onClick={() => void handleImportFromBrowser()}
                     className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-ui-gold hover:bg-ui-gold-hover disabled:opacity-50 px-3 py-1.5 text-xs font-semibold text-ui-gold-ink transition-colors duration-150"
                   >
@@ -639,7 +783,15 @@ export function SettingsModal({
                   <input
                     type="checkbox"
                     checked={rememberCookies}
-                    onChange={(e) => setRememberCookies(e.target.checked)}
+                    onChange={(e) => {
+                      const nextVal = e.target.checked;
+                      markFieldDirty("rememberCookies");
+                      formSnapshotRef.current = {
+                        ...formSnapshotRef.current,
+                        rememberCookies: nextVal,
+                      };
+                      setRememberCookies(nextVal);
+                    }}
                     className="h-4 w-4 accent-[var(--accent-gold)]"
                   />
                 </label>
@@ -663,7 +815,7 @@ export function SettingsModal({
                     {settings?.has_hoyolab_cookies && (
                       <button
                         type="button"
-                        disabled={disconnecting || importingBrowser}
+                        disabled={settingsMutationBusy}
                         onClick={() => void handleDisconnectHoyolab()}
                         className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold text-rose-500 dark:text-rose-400 hover:bg-rose-500/10 disabled:opacity-50 transition-colors"
                       >
@@ -680,7 +832,10 @@ export function SettingsModal({
                       type="password"
                       autoComplete="off"
                       value={cookieHeader}
-                      onChange={(e) => setCookieHeader(e.target.value)}
+                      onChange={(e) => {
+                        cookieHeaderVersionRef.current = ++nextEditSeqRef.current;
+                        setCookieHeader(e.target.value);
+                      }}
                       placeholder="Paste full HoYoLAB cookie string (ltuid_v2=...; ltoken_v2=...)"
                       className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold px-2.5 py-1.5 text-xs text-ui-primary placeholder:text-ui-muted outline-none"
                     />
@@ -701,7 +856,15 @@ export function SettingsModal({
                     </label>
                     <select
                       value={serverRegion}
-                      onChange={(e) => setServerRegion(e.target.value)}
+                      onChange={(e) => {
+                        const nextVal = e.target.value;
+                        markFieldDirty("serverRegion");
+                        formSnapshotRef.current = {
+                          ...formSnapshotRef.current,
+                          serverRegion: nextVal,
+                        };
+                        setServerRegion(nextVal);
+                      }}
                       className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold px-2.5 py-1.5 text-xs text-ui-primary outline-none"
                     >
                       {SERVER_REGIONS.map((r) => (
@@ -718,7 +881,15 @@ export function SettingsModal({
                     </label>
                     <select
                       value={artifactHotkey}
-                      onChange={(e) => setArtifactHotkey(e.target.value)}
+                      onChange={(e) => {
+                        const nextVal = e.target.value;
+                        markFieldDirty("artifactHotkey");
+                        formSnapshotRef.current = {
+                          ...formSnapshotRef.current,
+                          artifactHotkey: nextVal,
+                        };
+                        setArtifactHotkey(nextVal);
+                      }}
                       className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold px-2.5 py-1.5 text-xs text-ui-primary outline-none"
                     >
                       {FUNCTION_KEYS.map((fk) => (
@@ -739,7 +910,15 @@ export function SettingsModal({
                       type="text"
                       inputMode="numeric"
                       value={genshinUid}
-                      onChange={(e) => setGenshinUid(e.target.value)}
+                      onChange={(e) => {
+                        const nextVal = e.target.value;
+                        markFieldDirty("genshinUid");
+                        formSnapshotRef.current = {
+                          ...formSnapshotRef.current,
+                          genshinUid: nextVal,
+                        };
+                        setGenshinUid(nextVal);
+                      }}
                       placeholder="e.g. 811815871"
                       className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold px-2.5 py-1.5 text-xs text-ui-primary placeholder:text-ui-muted outline-none tabular-nums"
                     />
@@ -754,11 +933,18 @@ export function SettingsModal({
                       min={1}
                       max={8}
                       value={monitorIndex}
-                      onChange={(e) =>
-                        setMonitorIndex(
-                          Math.min(8, Math.max(1, Number(e.target.value) || 1))
-                        )
-                      }
+                      onChange={(e) => {
+                        const nextVal = Math.min(
+                          8,
+                          Math.max(1, Number(e.target.value) || 1)
+                        );
+                        markFieldDirty("monitorIndex");
+                        formSnapshotRef.current = {
+                          ...formSnapshotRef.current,
+                          monitorIndex: nextVal,
+                        };
+                        setMonitorIndex(nextVal);
+                      }}
                       className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold px-2.5 py-1.5 text-xs text-ui-primary outline-none tabular-nums"
                     />
                   </div>
@@ -767,7 +953,7 @@ export function SettingsModal({
 
               <button
                 type="submit"
-                disabled={saving}
+                disabled={settingsMutationBusy}
                 className="w-full rounded-lg bg-ui-gold hover:bg-ui-gold-hover disabled:opacity-50 py-2 text-xs font-bold text-ui-gold-ink transition-colors duration-150"
               >
                 {saving ? "Saving Settings..." : "Save Preferences"}
