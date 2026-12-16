@@ -9,6 +9,8 @@ for a seamless desktop-app experience with zero terminal windows:
 
 from __future__ import annotations
 
+import contextlib
+import ctypes
 import logging
 import multiprocessing
 import os
@@ -19,7 +21,9 @@ import threading
 import time
 import urllib.request
 import webbrowser
+from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import Any
 
 import pystray
 import uvicorn
@@ -67,6 +71,30 @@ APP_PORT = _resolve_app_port()
 APP_URL = f"http://127.0.0.1:{APP_PORT}"
 HEALTH_URL = f"{APP_URL}/api/health"
 LOG_PATH = get_user_data_dir() / "app.log"
+APP_WINDOW_TITLE = "Genshin Companion"
+_BROWSER_WINDOW_CLASSES = frozenset({"Chrome_WidgetWin_1", "MozillaWindowClass"})
+_BROWSER_TITLE_SUFFIXES = (
+    "microsoft edge",
+    "google chrome",
+    "mozilla firefox",
+    "brave",
+    "opera",
+    "vivaldi",
+    "chromium",
+)
+_ERROR_ALREADY_EXISTS = 183
+_GW_OWNER = 4
+_SW_SHOW = 5
+_SW_RESTORE = 9
+_SWP_NOMOVE_NOSIZE_SHOW = 0x0043
+_WAIT_OBJECT_0 = 0x00000000
+_WAIT_ABANDONED = 0x00000080
+_WAIT_TIMEOUT = 0x00000102
+_WINDOW_OPEN_LOCK_TIMEOUT_S = 5.5
+_WINDOW_SPAWN_WAIT_TIMEOUT_S = 4.0
+_WINDOW_SPAWN_POLL_INTERVAL_S = 0.1
+_WINDOW_OPEN_THREAD_LOCKS: dict[int, threading.Lock] = {}
+_WINDOW_OPEN_LOCKS_GUARD = threading.Lock()
 
 
 def _configure_headless_logging() -> None:
@@ -132,26 +160,343 @@ def _find_chromium_browser() -> str | None:
     return None
 
 
+def _classify_app_window(class_name: str, title: str) -> int:
+    """Score a window for existing UI matching (2=app window, 1=browser tab, 0=ignore)."""
+    normalized = title.replace("\u200b", "").replace("\ufeff", "").strip()
+    if not normalized:
+        return 0
+    lowered = normalized.casefold()
+    app_title_lower = APP_WINDOW_TITLE.casefold()
+    if class_name == "Chrome_WidgetWin_1" and lowered == app_title_lower:
+        return 2
+    if (
+        class_name in _BROWSER_WINDOW_CLASSES
+        and lowered.startswith(
+            (
+                f"{app_title_lower} - ",
+                f"{app_title_lower} \u2014 ",
+                f"{app_title_lower} \u2013 ",
+            )
+        )
+        and lowered.endswith(_BROWSER_TITLE_SUFFIXES)
+    ):
+        return 1
+    return 0
+
+
+def _create_user32_client() -> Any:
+    """Create a local user32 WinDLL binding with explicit 64-bit-safe signatures."""
+    from ctypes import wintypes
+
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    enum_proc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+    user32.EnumWindows.argtypes = [enum_proc, wintypes.LPARAM]
+    user32.EnumWindows.restype = wintypes.BOOL
+    user32.IsWindow.argtypes = [wintypes.HWND]
+    user32.IsWindow.restype = wintypes.BOOL
+    user32.IsWindowVisible.argtypes = [wintypes.HWND]
+    user32.IsWindowVisible.restype = wintypes.BOOL
+    user32.GetWindow.argtypes = [wintypes.HWND, wintypes.UINT]
+    user32.GetWindow.restype = wintypes.HWND
+    user32.GetWindowTextLengthW.argtypes = [wintypes.HWND]
+    user32.GetWindowTextLengthW.restype = ctypes.c_int
+    user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.GetWindowTextW.restype = ctypes.c_int
+    user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.GetClassNameW.restype = ctypes.c_int
+    user32.IsIconic.argtypes = [wintypes.HWND]
+    user32.IsIconic.restype = wintypes.BOOL
+    user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+    user32.ShowWindow.restype = wintypes.BOOL
+    user32.BringWindowToTop.argtypes = [wintypes.HWND]
+    user32.BringWindowToTop.restype = wintypes.BOOL
+    user32.SetForegroundWindow.argtypes = [wintypes.HWND]
+    user32.SetForegroundWindow.restype = wintypes.BOOL
+    user32.SetWindowPos.argtypes = [
+        wintypes.HWND,
+        ctypes.c_void_p,
+        ctypes.c_int,
+        ctypes.c_int,
+        ctypes.c_int,
+        ctypes.c_int,
+        wintypes.UINT,
+    ]
+    user32.SetWindowPos.restype = wintypes.BOOL
+    return user32, enum_proc
+
+
+def _activate_window(user32: Any, hwnd: int) -> bool:
+    """Restore (if minimized) and passively raise/focus only our target app window."""
+    if user32.IsIconic(hwnd):
+        user32.ShowWindow(hwnd, _SW_RESTORE)
+    else:
+        user32.ShowWindow(hwnd, _SW_SHOW)
+    user32.BringWindowToTop(hwnd)
+    focused = bool(user32.SetForegroundWindow(hwnd))
+    if not focused:
+        # Briefly toggle topmost on our own window only (never AttachThreadInput or synthetic keys).
+        user32.SetWindowPos(hwnd, ctypes.c_void_p(-1), 0, 0, 0, 0, _SWP_NOMOVE_NOSIZE_SHOW)
+        user32.SetWindowPos(hwnd, ctypes.c_void_p(-2), 0, 0, 0, 0, _SWP_NOMOVE_NOSIZE_SHOW)
+        user32.BringWindowToTop(hwnd)
+        user32.SetForegroundWindow(hwnd)
+    return bool(user32.IsWindow(hwnd))
+
+
+def _find_existing_app_window() -> int | None:
+    """Return the HWND of an already-open Genshin Companion window on Windows, if any."""
+    if sys.platform != "win32":
+        return None
+    try:
+        user32, enum_proc = _create_user32_client()
+        best_hwnd: int | None = None
+        best_score = 0
+
+        def _enum_callback(hwnd: int, _lparam: int) -> bool:
+            nonlocal best_hwnd, best_score
+            if not user32.IsWindowVisible(hwnd):
+                return True
+            if user32.GetWindow(hwnd, _GW_OWNER):
+                return True
+
+            class_buf = ctypes.create_unicode_buffer(256)
+            class_len = user32.GetClassNameW(hwnd, class_buf, len(class_buf))
+            if class_len <= 0:
+                return True
+
+            title_len = user32.GetWindowTextLengthW(hwnd)
+            if title_len <= 0:
+                return True
+            title_buf = ctypes.create_unicode_buffer(title_len + 1)
+            user32.GetWindowTextW(hwnd, title_buf, len(title_buf))
+
+            score = _classify_app_window(class_buf.value, title_buf.value)
+            if score > best_score:
+                best_score = score
+                best_hwnd = int(hwnd)
+                if best_score == 2:
+                    return False
+            return True
+
+        callback = enum_proc(_enum_callback)
+        user32.EnumWindows(callback, 0)
+        return best_hwnd
+    except Exception:
+        return None
+
+
+def focus_existing_app_window() -> bool:
+    """Find and focus an already-open Genshin Companion window on Windows."""
+    if sys.platform != "win32":
+        return False
+    try:
+        hwnd = _find_existing_app_window()
+        if hwnd is None:
+            return False
+        user32, _ = _create_user32_client()
+        return _activate_window(user32, hwnd)
+    except Exception:
+        return False
+
+
+def _wait_for_app_window(
+    timeout_s: float = _WINDOW_SPAWN_WAIT_TIMEOUT_S,
+    poll_interval_s: float = _WINDOW_SPAWN_POLL_INTERVAL_S,
+) -> bool:
+    """Wait briefly until a newly spawned app window appears in top-level enumeration."""
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        if _find_existing_app_window() is not None:
+            return True
+        time.sleep(poll_interval_s)
+    return _find_existing_app_window() is not None
+
+
+@contextlib.contextmanager
+def _window_open_lock(
+    port: int,
+    timeout_s: float = _WINDOW_OPEN_LOCK_TIMEOUT_S,
+) -> Iterator[bool]:
+    """Serialize focus/spawn across threads and processes per port."""
+    with _WINDOW_OPEN_LOCKS_GUARD:
+        thread_lock = _WINDOW_OPEN_THREAD_LOCKS.setdefault(port, threading.Lock())
+
+    deadline = time.monotonic() + timeout_s
+    if not thread_lock.acquire(timeout=timeout_s):
+        yield False
+        return
+
+    kernel32 = None
+    mutex_handle = None
+    mutex_owned = False
+    try:
+        if sys.platform == "win32":
+            try:
+                from ctypes import wintypes
+
+                kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+                kernel32.CreateMutexW.argtypes = [
+                    wintypes.LPVOID,
+                    wintypes.BOOL,
+                    wintypes.LPCWSTR,
+                ]
+                kernel32.CreateMutexW.restype = wintypes.HANDLE
+                kernel32.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+                kernel32.WaitForSingleObject.restype = wintypes.DWORD
+                kernel32.ReleaseMutex.argtypes = [wintypes.HANDLE]
+                kernel32.ReleaseMutex.restype = wintypes.BOOL
+                kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+                kernel32.CloseHandle.restype = wintypes.BOOL
+
+                mutex_handle = kernel32.CreateMutexW(
+                    None,
+                    False,
+                    f"Local\\GenshinCompanion_WindowOpen_{port}",
+                )
+                if mutex_handle:
+                    remaining_ms = max(0, int((deadline - time.monotonic()) * 1000))
+                    wait_res = kernel32.WaitForSingleObject(mutex_handle, remaining_ms)
+                    if wait_res in (_WAIT_OBJECT_0, _WAIT_ABANDONED):
+                        mutex_owned = True
+                    else:
+                        yield False
+                        return
+            except Exception:
+                pass
+        yield True
+    finally:
+        if kernel32 is not None and mutex_handle:
+            if mutex_owned:
+                with contextlib.suppress(Exception):
+                    kernel32.ReleaseMutex(mutex_handle)
+            with contextlib.suppress(Exception):
+                kernel32.CloseHandle(mutex_handle)
+        thread_lock.release()
+
+
+def _shutdown_event_name(pid: int | None = None) -> str:
+    """Return the per-PID named Windows Event name used for orderly installer shutdown."""
+    target_pid = os.getpid() if pid is None else pid
+    return f"Local\\GenshinCompanion_Shutdown_PID_{target_pid}"
+
+
+def _start_shutdown_event_listener(on_shutdown: Callable[[], None]) -> Callable[[], None]:
+    """Listen for an orderly per-PID Windows shutdown signal and return a cleanup callback."""
+    if sys.platform != "win32":
+        return lambda: None
+    try:
+        from ctypes import wintypes
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.CreateEventW.argtypes = [
+            wintypes.LPVOID,
+            wintypes.BOOL,
+            wintypes.BOOL,
+            wintypes.LPCWSTR,
+        ]
+        kernel32.CreateEventW.restype = wintypes.HANDLE
+        kernel32.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+        kernel32.WaitForSingleObject.restype = wintypes.DWORD
+        kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+        kernel32.CloseHandle.restype = wintypes.BOOL
+
+        event_handle = kernel32.CreateEventW(None, True, False, _shutdown_event_name())
+        if not event_handle:
+            return lambda: None
+
+        stop_flag = threading.Event()
+
+        def _wait_loop() -> None:
+            while not stop_flag.is_set():
+                wait_res = kernel32.WaitForSingleObject(event_handle, 200)
+                if wait_res == _WAIT_OBJECT_0:
+                    if not stop_flag.is_set():
+                        on_shutdown()
+                    return
+
+        listener = threading.Thread(target=_wait_loop, name="shutdown-listener", daemon=True)
+        listener.start()
+
+        def _cleanup() -> None:
+            stop_flag.set()
+            listener.join(timeout=1.0)
+            with contextlib.suppress(Exception):
+                kernel32.CloseHandle(event_handle)
+
+        return _cleanup
+    except Exception:
+        return lambda: None
+
+
+def _acquire_instance_mutex(port: int) -> tuple[int | None, bool]:
+    """Acquire a per-port Windows Named Mutex so simultaneous launches stay single-instance."""
+    if sys.platform != "win32":
+        return (None, True)
+    try:
+        from ctypes import wintypes
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.CreateMutexW.argtypes = [wintypes.LPVOID, wintypes.BOOL, wintypes.LPCWSTR]
+        kernel32.CreateMutexW.restype = wintypes.HANDLE
+        kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+        kernel32.CloseHandle.restype = wintypes.BOOL
+
+        handle = kernel32.CreateMutexW(None, False, f"Local\\GenshinCompanion_{port}")
+        if not handle:
+            return (None, True)
+        if ctypes.get_last_error() == _ERROR_ALREADY_EXISTS:
+            kernel32.CloseHandle(handle)
+            return (None, False)
+        return (int(handle), True)
+    except Exception:
+        return (None, True)
+
+
+def _release_instance_mutex(handle: int | None) -> None:
+    """Release the Windows Named Mutex acquired at startup."""
+    if sys.platform != "win32" or handle is None:
+        return
+    try:
+        from ctypes import wintypes
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+        kernel32.CloseHandle.restype = wintypes.BOOL
+        kernel32.CloseHandle(wintypes.HANDLE(handle))
+    except Exception:
+        pass
+
+
 def open_app_window() -> None:
-    """Open Genshin Companion in a clean standalone app window (Edge/Chrome --app mode)."""
+    """Focus an existing Genshin Companion window, or open a clean standalone app window."""
     if _should_suppress_browser():
         return
-    browser = _find_chromium_browser()
-    if browser:
-        try:
-            subprocess.Popen(
-                [
-                    browser,
-                    f"--app={APP_URL}",
-                    "--window-size=1600,900",
-                ],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
+    with _window_open_lock(APP_PORT) as acquired:
+        if not acquired:
+            focus_existing_app_window()
             return
-        except Exception:
-            pass
-    webbrowser.open(APP_URL)
+        if focus_existing_app_window():
+            return
+        launched = False
+        browser = _find_chromium_browser()
+        if browser:
+            try:
+                subprocess.Popen(
+                    [
+                        browser,
+                        f"--app={APP_URL}",
+                        "--window-size=1600,900",
+                    ],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+                launched = True
+            except Exception:
+                pass
+        if not launched:
+            launched = bool(webbrowser.open(APP_URL))
+        if launched:
+            _wait_for_app_window()
 
 
 def _build_tray_icon_image() -> Image.Image:
@@ -201,70 +546,87 @@ def main() -> int:
     if not is_frozen():
         os.chdir(BACKEND_DIR)
 
-    # If already running, just pop open the app window and exit
+    # If already running, focus the existing app window (or open one) and exit
     if _is_server_healthy():
         open_app_window()
         return 0
 
-    if is_frozen():
-        ensure_packaged_map_assets()
+    mutex_handle, acquired = _acquire_instance_mutex(APP_PORT)
+    if not acquired:
+        if not _should_suppress_browser():
+            focus_existing_app_window()
+        return 0
 
-    from app.main import app as fastapi_app
+    try:
+        if is_frozen():
+            ensure_packaged_map_assets()
 
-    config = uvicorn.Config(
-        fastapi_app,
-        host="127.0.0.1",
-        port=APP_PORT,
-        log_level="warning",
-        access_log=False,
-        log_config=None,
-    )
-    server = uvicorn.Server(config)
-    server.install_signal_handlers = lambda: None  # type: ignore[method-assign]
+        from app.main import app as fastapi_app
 
-    server_thread = threading.Thread(target=server.run, name="uvicorn-server", daemon=True)
-    server_thread.start()
+        config = uvicorn.Config(
+            fastapi_app,
+            host="127.0.0.1",
+            port=APP_PORT,
+            log_level="warning",
+            access_log=False,
+            log_config=None,
+        )
+        server = uvicorn.Server(config)
+        server.install_signal_handlers = lambda: None  # type: ignore[method-assign]
 
-    # Wait up to 20s for FastAPI + RapidOCR warmup to become ready, then open the app window
-    def _wait_and_open() -> None:
-        deadline = time.monotonic() + 20.0
-        while time.monotonic() < deadline:
-            if _is_server_healthy():
-                open_app_window()
-                return
-            time.sleep(0.35)
-        open_app_window()
+        server_thread = threading.Thread(target=server.run, name="uvicorn-server", daemon=True)
+        server_thread.start()
 
-    threading.Thread(target=_wait_and_open, name="open-window", daemon=True).start()
+        # Wait up to 20s for FastAPI + RapidOCR warmup to become ready, then open the app window
+        def _wait_and_open() -> None:
+            deadline = time.monotonic() + 20.0
+            while time.monotonic() < deadline:
+                if _is_server_healthy():
+                    open_app_window()
+                    return
+                time.sleep(0.35)
+            open_app_window()
 
-    def _on_open(icon: pystray.Icon, item: pystray.MenuItem) -> None:
-        del icon, item
-        open_app_window()
+        threading.Thread(target=_wait_and_open, name="open-window", daemon=True).start()
 
-    def _on_open_browser(icon: pystray.Icon, item: pystray.MenuItem) -> None:
-        del icon, item
-        webbrowser.open(APP_URL)
+        def _on_open(icon: pystray.Icon, item: pystray.MenuItem) -> None:
+            del icon, item
+            open_app_window()
 
-    def _on_quit(icon: pystray.Icon, item: pystray.MenuItem) -> None:
-        del item
+        def _on_open_browser(icon: pystray.Icon, item: pystray.MenuItem) -> None:
+            del icon, item
+            webbrowser.open(APP_URL)
+
+        def _on_quit(icon: pystray.Icon, item: pystray.MenuItem) -> None:
+            del icon, item
+            _request_shutdown()
+
+        tray_icon = pystray.Icon(
+            "genshin_companion",
+            _build_tray_icon_image(),
+            "Genshin Companion (Running)",
+            menu=pystray.Menu(
+                pystray.MenuItem("Open Genshin Companion", _on_open, default=True),
+                pystray.MenuItem("Open in Browser Tab", _on_open_browser),
+                pystray.Menu.SEPARATOR,
+                pystray.MenuItem("Quit", _on_quit),
+            ),
+        )
+
+        def _request_shutdown() -> None:
+            server.should_exit = True
+            tray_icon.stop()
+
+        stop_shutdown_listener = _start_shutdown_event_listener(_request_shutdown)
+        try:
+            tray_icon.run()
+        finally:
+            stop_shutdown_listener()
         server.should_exit = True
-        icon.stop()
-
-    tray_icon = pystray.Icon(
-        "genshin_companion",
-        _build_tray_icon_image(),
-        "Genshin Companion (Running)",
-        menu=pystray.Menu(
-            pystray.MenuItem("Open Genshin Companion", _on_open, default=True),
-            pystray.MenuItem("Open in Browser Tab", _on_open_browser),
-            pystray.Menu.SEPARATOR,
-            pystray.MenuItem("Quit", _on_quit),
-        ),
-    )
-    tray_icon.run()
-    server.should_exit = True
-    server_thread.join(timeout=5.0)
-    return 0
+        server_thread.join(timeout=5.0)
+        return 0
+    finally:
+        _release_instance_mutex(mutex_handle)
 
 
 if __name__ == "__main__":

@@ -3,10 +3,16 @@
 from __future__ import annotations
 
 import os
+import re
+import shutil
+import subprocess
 import sys
 import threading
+import webbrowser
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+import pytest
 
 from app import paths as app_paths
 from app.config import _DEFAULT_ENV_FILE_SENTINEL, Settings
@@ -272,6 +278,28 @@ def test_packaging_files_and_spec_allowlist(monkeypatch) -> None:
 
     iss_text = iss_file.read_text(encoding="utf-8")
     assert f'#define AppVersion "{app_paths.APP_VERSION}"' in iss_text
+    assert "taskkill.exe" not in iss_text
+    for expected_iss_token in (
+        "UninstallDisplayName",
+        "StopInstalledApp",
+        "PrepareToInstall",
+        "InitializeUninstall",
+        "CurUninstallStepChanged",
+        "usUninstall",
+        "usPostUninstall",
+        "Win32_Process",
+        "ExecutablePath",
+        "Test-TargetUnlocked",
+        "FileShare]::None",
+        "GenshinCompanion_Shutdown_PID_",
+        "Stop-Process -Id",
+        "EnsureInstalledAppReadyForRemoval",
+        "MB_RETRYCANCEL",
+        "DelTree",
+        r"{localappdata}\GenshinCompanion",
+        "MB_YESNO or MB_DEFBUTTON2",
+    ):
+        assert expected_iss_token in iss_text
 
     spec_text = spec_file.read_text(encoding="utf-8")
     assert "companion.db" not in spec_text.split("datas:", 1)[0] or "never bundle" in spec_text
@@ -319,3 +347,363 @@ def test_map_tile_stitching_uses_seamless_void_background() -> None:
     # Zero pure-black or mismatched #0b101b void pixels anywhere
     assert not np.any(np.all(out == (0, 0, 0), axis=2))
     assert not np.any(np.all(out == (11, 16, 27), axis=2))
+
+
+def test_tray_launcher_window_classification_and_focus_dedup(monkeypatch) -> None:
+    import tray_launcher
+
+    assert tray_launcher._classify_app_window("Chrome_WidgetWin_1", "Genshin Companion") == 2
+    assert (
+        tray_launcher._classify_app_window(
+            "Chrome_WidgetWin_1",
+            "Genshin Companion - Personal - Microsoft\u200b Edge",
+        )
+        == 1
+    )
+    assert (
+        tray_launcher._classify_app_window(
+            "Chrome_WidgetWin_1",
+            "Genshin Companion - Google Chrome",
+        )
+        == 1
+    )
+    assert (
+        tray_launcher._classify_app_window(
+            "MozillaWindowClass",
+            "Genshin Companion \u2014 Mozilla Firefox",
+        )
+        == 1
+    )
+    assert (
+        tray_launcher._classify_app_window(
+            "Chrome_WidgetWin_1",
+            "README.md - Genshin Companion - Visual Studio Code",
+        )
+        == 0
+    )
+    assert tray_launcher._classify_app_window("CabinetWClass", "Genshin Companion") == 0
+    assert (
+        tray_launcher._classify_app_window(
+            "Chrome_WidgetWin_1",
+            "HoYoLAB - Google Chrome",
+        )
+        == 0
+    )
+
+    monkeypatch.setenv("GENSHIN_COMPANION_NO_BROWSER", "1")
+    focus_calls = 0
+    popen_calls: list[list[str]] = []
+    webbrowser_calls: list[str] = []
+
+    def _fake_focus() -> bool:
+        nonlocal focus_calls
+        focus_calls += 1
+        return True
+
+    def _fake_popen(cmd: list[str], **_kwargs: object) -> object:
+        popen_calls.append(cmd)
+        return object()
+
+    monkeypatch.setattr(tray_launcher, "focus_existing_app_window", _fake_focus)
+    monkeypatch.setattr(subprocess, "Popen", _fake_popen)
+    monkeypatch.setattr(webbrowser, "open", lambda url: webbrowser_calls.append(url) or True)
+
+    tray_launcher.open_app_window()
+    assert focus_calls == 0
+    assert popen_calls == []
+    assert webbrowser_calls == []
+
+    monkeypatch.setenv("GENSHIN_COMPANION_NO_BROWSER", "")
+    monkeypatch.delenv("GENSHIN_COMPANION_NO_BROWSER", raising=False)
+    tray_launcher.open_app_window()
+    assert focus_calls == 1
+    assert popen_calls == []
+    assert webbrowser_calls == []
+
+    monkeypatch.setattr(tray_launcher, "focus_existing_app_window", lambda: False)
+    monkeypatch.setattr(tray_launcher, "_find_chromium_browser", lambda: r"C:\Browser\msedge.exe")
+    tray_launcher.open_app_window()
+    assert popen_calls == [
+        [
+            r"C:\Browser\msedge.exe",
+            f"--app={tray_launcher.APP_URL}",
+            "--window-size=1600,900",
+        ]
+    ]
+    assert webbrowser_calls == []
+
+
+def test_tray_launcher_instance_mutex() -> None:
+    import tray_launcher
+
+    if sys.platform != "win32":
+        return
+
+    port = 54321
+    handle, acquired = tray_launcher._acquire_instance_mutex(port)
+    try:
+        assert acquired is True
+        assert handle is not None
+
+        second_handle, second_acquired = tray_launcher._acquire_instance_mutex(port)
+        assert second_handle is None
+        assert second_acquired is False
+    finally:
+        tray_launcher._release_instance_mutex(handle)
+
+    reacquired_handle, reacquired = tray_launcher._acquire_instance_mutex(port)
+    try:
+        assert reacquired is True
+        assert reacquired_handle is not None
+    finally:
+        tray_launcher._release_instance_mutex(reacquired_handle)
+
+
+def test_tray_launcher_overlapping_open_app_window_spawns_once(monkeypatch) -> None:
+    import tray_launcher
+
+    monkeypatch.setenv("GENSHIN_COMPANION_NO_BROWSER", "")
+    monkeypatch.delenv("GENSHIN_COMPANION_NO_BROWSER", raising=False)
+    monkeypatch.setattr(tray_launcher, "APP_PORT", 54322)
+    monkeypatch.setattr(
+        tray_launcher,
+        "_find_chromium_browser",
+        lambda: r"C:\Browser\msedge.exe",
+    )
+
+    window_ready = threading.Event()
+    popen_calls: list[list[str]] = []
+    focus_hits = 0
+    state_lock = threading.Lock()
+    spawn_timer: threading.Timer | None = None
+
+    def _fake_find() -> int | None:
+        return 12345 if window_ready.is_set() else None
+
+    def _fake_focus() -> bool:
+        nonlocal focus_hits
+        if not window_ready.is_set():
+            return False
+        with state_lock:
+            focus_hits += 1
+        return True
+
+    def _fake_popen(cmd: list[str], **_kwargs: object) -> object:
+        nonlocal spawn_timer
+        with state_lock:
+            popen_calls.append(cmd)
+        spawn_timer = threading.Timer(0.15, window_ready.set)
+        spawn_timer.start()
+        return object()
+
+    monkeypatch.setattr(tray_launcher, "_find_existing_app_window", _fake_find)
+    monkeypatch.setattr(tray_launcher, "focus_existing_app_window", _fake_focus)
+    monkeypatch.setattr(subprocess, "Popen", _fake_popen)
+
+    barrier = threading.Barrier(2)
+
+    def _caller() -> None:
+        barrier.wait(timeout=5.0)
+        tray_launcher.open_app_window()
+
+    try:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            f1 = pool.submit(_caller)
+            f2 = pool.submit(_caller)
+            f1.result(timeout=10.0)
+            f2.result(timeout=10.0)
+    finally:
+        if spawn_timer is not None:
+            spawn_timer.cancel()
+
+    assert len(popen_calls) == 1
+    assert focus_hits >= 1
+
+
+def test_tray_launcher_orderly_shutdown_event() -> None:
+    import ctypes
+    from ctypes import wintypes
+
+    import tray_launcher
+
+    if sys.platform != "win32":
+        return
+
+    triggered = threading.Event()
+    cleanup = tray_launcher._start_shutdown_event_listener(triggered.set)
+    try:
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.OpenEventW.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.LPCWSTR]
+        kernel32.OpenEventW.restype = wintypes.HANDLE
+        kernel32.SetEvent.argtypes = [wintypes.HANDLE]
+        kernel32.SetEvent.restype = wintypes.BOOL
+        kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+        kernel32.CloseHandle.restype = wintypes.BOOL
+
+        event_modify_state = 0x0002
+        ev = kernel32.OpenEventW(
+            event_modify_state,
+            False,
+            tray_launcher._shutdown_event_name(),
+        )
+        assert ev
+        try:
+            assert kernel32.SetEvent(ev)
+        finally:
+            kernel32.CloseHandle(ev)
+
+        assert triggered.wait(timeout=2.0) is True
+    finally:
+        cleanup()
+
+
+def test_installer_shutdown_script_parses_and_scopes_to_target_path(
+    tmp_path: Path,
+) -> None:
+    if sys.platform != "win32":
+        return
+
+    ps_exe = Path(os.environ.get("SYSTEMROOT", r"C:\Windows")) / (
+        r"System32\WindowsPowerShell\v1.0\powershell.exe"
+    )
+    ping_exe = Path(os.environ.get("SYSTEMROOT", r"C:\Windows")) / r"System32\ping.exe"
+    if not ps_exe.is_file() or not ping_exe.is_file():
+        pytest.skip("Windows PowerShell or ping.exe unavailable")
+
+    iss_file = app_paths.get_bundle_root() / "packaging" / "installer.iss"
+    iss_text = iss_file.read_text(encoding="utf-8")
+    match = re.search(
+        r"PsScript\s*:=\s*(.*?);\s*Params\s*:=",
+        iss_text,
+        flags=re.DOTALL,
+    )
+    assert match is not None
+
+    parts = re.findall(r"'((?:[^']|'')*)'", match.group(1))
+    # Reassemble with explicit EscapedTarget marker around the concatenation gap
+    raw_template = ""
+    for line in match.group(1).splitlines():
+        if "EscapedTarget" in line:
+            segs = re.findall(r"'((?:[^']|'')*)'", line)
+            assert len(segs) == 2
+            raw_template += (
+                segs[0].replace("''", "'")
+                + "__TARGET_EXE__"
+                + segs[1].replace("''", "'")
+            )
+        else:
+            for seg in re.findall(r"'((?:[^']|'')*)'", line):
+                raw_template += seg.replace("''", "'")
+    assert len(parts) > 5
+
+    installed_dir = tmp_path / "O'Brien Installed"
+    portable_dir = tmp_path / "Portable Copy"
+    installed_dir.mkdir()
+    portable_dir.mkdir()
+    proc_name = "gc_test_dummy.exe"
+    installed_exe = installed_dir / proc_name
+    portable_exe = portable_dir / proc_name
+    shutil.copy2(ping_exe, installed_exe)
+    shutil.copy2(ping_exe, portable_exe)
+
+    decoded_script = raw_template.replace(
+        "{#AppExeName}",
+        proc_name,
+    ).replace(
+        "__TARGET_EXE__",
+        str(installed_exe).replace("'", "''"),
+    )
+
+    parse_check = subprocess.run(
+        [
+            str(ps_exe),
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            (
+                "$errs=$null; [void][System.Management.Automation.Language.Parser]"
+                "::ParseInput([Console]::In.ReadToEnd(), [ref]$null, [ref]$errs); "
+                "if ($errs.Count -gt 0) { $errs | ForEach-Object { Write-Error $_.Message }; "
+                "exit 1 }"
+            ),
+        ],
+        input=decoded_script,
+        text=True,
+        capture_output=True,
+        timeout=15,
+    )
+    assert parse_check.returncode == 0, parse_check.stderr
+
+    creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    installed_proc = subprocess.Popen(
+        [str(installed_exe), "127.0.0.1", "-n", "30"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        creationflags=creationflags,
+    )
+    portable_proc = subprocess.Popen(
+        [str(portable_exe), "127.0.0.1", "-n", "30"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        creationflags=creationflags,
+    )
+    try:
+        run_res = subprocess.run(
+            [
+                str(ps_exe),
+                "-NoProfile",
+                "-NonInteractive",
+                "-WindowStyle",
+                "Hidden",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-Command",
+                decoded_script,
+            ],
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
+        assert run_res.returncode == 0, run_res.stderr
+        assert installed_proc.poll() is not None
+        assert portable_proc.poll() is None
+
+        # Even when no installed process is running, an external read lock must fail explicitly
+        ps_cmd = [
+            str(ps_exe),
+            "-NoProfile",
+            "-NonInteractive",
+            "-WindowStyle",
+            "Hidden",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-Command",
+            decoded_script,
+        ]
+        with open(installed_exe, "rb"):
+            locked_res = subprocess.run(
+                ps_cmd,
+                capture_output=True,
+                text=True,
+                timeout=20,
+            )
+            assert locked_res.returncode != 0
+            assert portable_proc.poll() is None
+
+        # Once the external handle closes, retrying succeeds cleanly
+        retry_res = subprocess.run(
+            ps_cmd,
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
+        assert retry_res.returncode == 0, retry_res.stderr
+        assert portable_proc.poll() is None
+    finally:
+        for proc in (installed_proc, portable_proc):
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    proc.kill()

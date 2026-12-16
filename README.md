@@ -56,6 +56,13 @@ Genshin Companion is built strictly around passive, read-only principles:
 
 ---
 
+## Uninstalling
+
+- **Installer users:** Open Windows **Settings → Apps → Installed Apps → Genshin Companion → Uninstall** (or run **Start Menu → Genshin Companion → Uninstall Genshin Companion**). The uninstaller closes any running tray app cleanly and asks whether you also want to remove `%LOCALAPPDATA%\GenshinCompanion\` so nothing is left behind.
+- **Portable users:** Right-click the Genshin Companion system tray icon → **Quit**, then delete the unzipped folder (no registry entries or `%LOCALAPPDATA%` files are created).
+
+---
+
 <details>
 <summary><strong>Local Development (Developers Only — not needed to use the app)</strong></summary>
 
