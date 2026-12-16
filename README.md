@@ -1,0 +1,77 @@
+# Genshin Companion
+
+A **100% passive, read-only** dual-monitor companion dashboard for Genshin Impact on Windows 10/11.
+
+- **Monitor 1 (Game):** 16:9 Borderless Windowed, English UI
+- **Monitor 2 (Companion):** Map-first interactive dashboard running in a clean standalone app window & system tray
+
+---
+
+## Download (Windows 10/11 64-bit)
+
+Download from **[GitHub Releases (Latest)](https://github.com/OatiesMilk/genshin-companion/releases/latest)**:
+
+| File | Best For | Where Progress Is Saved |
+| :--- | :--- | :--- |
+| **`GenshinCompanion-Setup-x.y.z.exe`** *(Recommended)* | Standard Windows installer (no admin prompt needed, Start Menu shortcut, clean upgrades) | `%LOCALAPPDATA%\GenshinCompanion\` |
+| **`GenshinCompanion-x.y.z-windows-portable.zip`** | Portable use without installing (unzip anywhere and run `GenshinCompanion.exe`) | `data\` inside the unzipped folder (`portable.txt`) |
+
+> **First-Run Windows SmartScreen Note:** Because the `.exe` is not yet commercially code-signed, Windows may show *"Windows protected your PC"* on first launch. Click **More info → Run anyway**. Every release binary is built transparently from source by GitHub Actions and includes `SHA256SUMS.txt` for checksum verification.
+
+---
+
+## Features
+
+- **Interactive Map & Passive Minimap Tracking:**
+  - Full Teyvat map, sub-maps (*Enkanomiya*, *The Chasm: Underground Mines*, *Sea of Bygone Eras*, *Ancient Sacred Mountain*), and underground floor overlays.
+  - Real-time passive minimap matching (`minimap_cv`), custom pins, route ordering, and exploration layer tracking (Waypoints, Domains, Oculi, Shrines, Chests).
+- **Character & Weapon Ascension Planner:**
+  - Tracks ascension, talent, and weapon material requirements with live server-time daily domain availability, HoYoLAB roster sync, and map material spawn overlays.
+- **Passive Artifact Scorer (`F9`):**
+  - Captures Monitor 1 passively on hotkey (`F9`), scores artifacts via local OCR (`CV` / `RV%` + build weights), stores history, and exports GOOD v2 JSON.
+- **Real-Time HoYoLAB Notes & Timers:**
+  - Resin recovery countdowns, Daily Commissions, Realm Currency, Parametric Transformer, Expeditions, and local specialty/boss respawn timers.
+  - 1-click **Firefox** cookie import or manual cookie paste (stored strictly in RAM by default unless *"Remember on this PC"* is enabled).
+- **Backup & Updates:**
+  - 1-click JSON export/restore for all local progress and an in-app **App Updates** checker (`Settings & Backup`).
+
+---
+
+## Safety & Privacy
+
+Genshin Companion is built strictly around passive, read-only principles:
+1. **No memory reading or process attachment** to `GenshinImpact.exe`.
+2. **No DLL injection or DirectX/Vulkan overlay hooking.**
+3. **No macros or synthetic keyboard/mouse inputs.**
+4. **No game file modifications or packet MITM proxies.**
+5. **Local-first privacy:** Your database, pins, builds, and optional HoYoLAB cookies stay on your own machine—never uploaded to any third-party server.
+
+---
+
+## Updating to Newer Versions
+
+- The app checks GitHub Releases politely in the background and shows a gold dot on **Settings & Backup → App Updates** when a new version is available.
+- **Installer users:** Download and run the new `GenshinCompanion-Setup-x.y.z.exe`—your pins, builds, timers, and settings in `%LOCALAPPDATA%\GenshinCompanion\` are preserved automatically.
+- **Portable users:** Copy your `data\` folder over to the new unzipped release (or use **Progress Backup & Restore** JSON export/import).
+
+---
+
+## Local Development
+
+**Requirements:** Python 3.11+, Node.js 20+
+
+```powershell
+# 1. Backend
+cd backend
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m pytest
+
+# 2. Frontend
+cd ..\frontend
+npm ci
+npm run build
+npm test
+```
+
+See [packaging/RELEASE.md](packaging/RELEASE.md) for local installer builds and GitHub Release tagging.
