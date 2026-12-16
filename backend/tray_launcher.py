@@ -40,6 +40,7 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 from app.paths import (  # noqa: E402
+    cleanup_staged_updates,
     ensure_packaged_map_assets,
     get_app_icon_candidates,
     get_user_data_dir,
@@ -560,6 +561,7 @@ def main() -> int:
     try:
         if is_frozen():
             ensure_packaged_map_assets()
+            cleanup_staged_updates()
 
         from app.main import app as fastapi_app
 

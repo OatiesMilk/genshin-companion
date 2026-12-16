@@ -14,11 +14,19 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { api } from "../lib/api";
+import {
+  formatDownloadProgress,
+  isDirectAutoUpdateAvailable,
+  isUpdatePollActive,
+  startUpdateRestartWatcher,
+  UPDATE_RESTART_TIMEOUT_MS,
+} from "../lib/updater";
 import type {
   AppSettingsResponse,
   BackupExportPayload,
   BrowserChoice,
   UpdateCheckResponse,
+  UpdateInstallStatusResponse,
 } from "../types/api";
 
 interface SettingsModalProps {
@@ -27,6 +35,8 @@ interface SettingsModalProps {
   onSettingsSaved?: () => void;
   updateInfo?: UpdateCheckResponse | null;
   onUpdateInfoChange?: (info: UpdateCheckResponse) => void;
+  onReloadApp?: () => void;
+  restartTimeoutMs?: number;
 }
 
 const FUNCTION_KEYS = [
@@ -66,6 +76,8 @@ export function SettingsModal({
   onSettingsSaved,
   updateInfo = null,
   onUpdateInfoChange,
+  onReloadApp,
+  restartTimeoutMs = UPDATE_RESTART_TIMEOUT_MS,
 }: SettingsModalProps) {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -76,6 +88,10 @@ export function SettingsModal({
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [localUpdateInfo, setLocalUpdateInfo] =
     useState<UpdateCheckResponse | null>(null);
+  const [installStatus, setInstallStatus] =
+    useState<UpdateInstallStatusResponse | null>(null);
+  const [startingDownload, setStartingDownload] = useState(false);
+  const [applyingUpdate, setApplyingUpdate] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -149,6 +165,76 @@ export function SettingsModal({
       cancelled = true;
     };
   }, [open, updateInfo, onUpdateInfoChange]);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    void api
+      .getAppUpdateStatus()
+      .then((status) => {
+        if (!cancelled) setInstallStatus(status);
+      })
+      .catch(() => {
+        // Ignore silent status check error
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
+  const shouldPollUpdateStatus = open && isUpdatePollActive(installStatus);
+  useEffect(() => {
+    if (!shouldPollUpdateStatus) return;
+    let cancelled = false;
+    const timer = window.setInterval(() => {
+      void api
+        .getAppUpdateStatus()
+        .then((status) => {
+          if (!cancelled) setInstallStatus(status);
+        })
+        .catch(() => {
+          // Keep last status on transient poll failure
+        });
+    }, 400);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [shouldPollUpdateStatus]);
+
+  const isInstallingUpdate = installStatus?.state === "installing";
+  const installingInstanceId = installStatus?.server_instance_id ?? null;
+
+  useEffect(() => {
+    if (!isInstallingUpdate) return;
+    return startUpdateRestartWatcher({
+      previousInstanceId: installingInstanceId,
+      checkStatus: () => api.getAppUpdateStatus(),
+      onRestarted: () => {
+        if (onReloadApp) {
+          onReloadApp();
+        } else {
+          window.location.reload();
+        }
+      },
+      onTimeout: (msg) => {
+        setInstallStatus((prev) => ({
+          state: "error",
+          target_version: prev?.target_version ?? null,
+          asset_name: prev?.asset_name ?? null,
+          downloaded_bytes: prev?.downloaded_bytes ?? 0,
+          total_bytes: prev?.total_bytes ?? null,
+          progress_percent: null,
+          message: msg,
+          can_auto_update: prev?.can_auto_update ?? true,
+          install_mode: prev?.install_mode ?? "installed",
+          server_instance_id: prev?.server_instance_id,
+        }));
+        setError(msg);
+      },
+      timeoutMs: restartTimeoutMs,
+    });
+  }, [isInstallingUpdate, installingInstanceId, onReloadApp, restartTimeoutMs]);
 
   useEffect(() => {
     if (!open) return;
@@ -326,6 +412,8 @@ export function SettingsModal({
       const next = await api.checkAppUpdate(true);
       setLocalUpdateInfo(next);
       onUpdateInfoChange?.(next);
+      const status = await api.getAppUpdateStatus();
+      setInstallStatus(status);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to check for updates."
@@ -335,11 +423,66 @@ export function SettingsModal({
     }
   };
 
+  const handleStartUpdateDownload = async () => {
+    setStartingDownload(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const status = await api.startAppUpdateDownload();
+      setInstallStatus(status);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to start update download."
+      );
+    } finally {
+      setStartingDownload(false);
+    }
+  };
+
+  const handleApplyUpdate = async () => {
+    setApplyingUpdate(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const status = await api.applyAppUpdate();
+      setInstallStatus(status);
+      setNotice(
+        status.message ??
+          "Installing update... Genshin Companion will restart automatically."
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to start update installer."
+      );
+      void api
+        .getAppUpdateStatus()
+        .then((status) => {
+          setInstallStatus(status);
+        })
+        .catch(() => {
+          // Keep error banner if status refresh also fails
+        });
+    } finally {
+      setApplyingUpdate(false);
+    }
+  };
+
   const effectiveUpdate = updateInfo ?? localUpdateInfo;
   const rawUpdateUrl =
     effectiveUpdate?.download_url ?? effectiveUpdate?.release_url ?? null;
   const safeDownloadUrl =
     rawUpdateUrl && rawUpdateUrl.startsWith("https://") ? rawUpdateUrl : null;
+  const safeReleaseUrl =
+    effectiveUpdate?.release_url &&
+    effectiveUpdate.release_url.startsWith("https://")
+      ? effectiveUpdate.release_url
+      : null;
+  const canAutoUpdate = isDirectAutoUpdateAvailable(
+    effectiveUpdate,
+    installStatus
+  );
+  const installState = installStatus?.state ?? "idle";
+  const isDownloadingOrVerifying = isUpdatePollActive(installStatus);
 
   const updateStatusText = (() => {
     if (!effectiveUpdate) {
@@ -715,7 +858,7 @@ export function SettingsModal({
                 <span>App Updates</span>
               </div>
               <span className="inline-flex items-center rounded-full bg-ui-inset border border-ui-subtle px-2 py-0.5 text-[10px] font-semibold text-ui-primary tabular-nums">
-                v{effectiveUpdate?.current_version ?? "0.4.1"}
+                v{effectiveUpdate?.current_version ?? "0.4.2"}
               </span>
             </div>
 
@@ -723,10 +866,60 @@ export function SettingsModal({
               {updateStatusText}
             </p>
 
-            <div className="flex items-center gap-2">
+            {canAutoUpdate && isDownloadingOrVerifying && installStatus && (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-[10px] text-ui-secondary tabular-nums">
+                  <span>
+                    {installStatus.state === "verifying"
+                      ? "Verifying SHA-256 checksum..."
+                      : formatDownloadProgress(
+                          installStatus.downloaded_bytes,
+                          installStatus.total_bytes
+                        )}
+                  </span>
+                  {installStatus.progress_percent !== null && (
+                    <span>{installStatus.progress_percent.toFixed(0)}%</span>
+                  )}
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-ui-inset">
+                  <div
+                    className="h-full rounded-full bg-ui-gold transition-all duration-200"
+                    style={{
+                      width: `${Math.max(
+                        4,
+                        Math.min(100, installStatus.progress_percent ?? 15)
+                      )}%`,
+                    }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {canAutoUpdate &&
+              installStatus?.message &&
+              !isDownloadingOrVerifying &&
+              (installState === "ready" ||
+                installState === "installing" ||
+                installState === "error") && (
+                <p
+                  className={`text-[11px] leading-relaxed ${
+                    installState === "error"
+                      ? "text-ui-red"
+                      : "text-ui-emerald"
+                  }`}
+                >
+                  {installStatus.message}
+                </p>
+              )}
+
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                disabled={checkingUpdate}
+                disabled={
+                  checkingUpdate ||
+                  isDownloadingOrVerifying ||
+                  installState === "installing"
+                }
                 onClick={() => void handleCheckUpdates()}
                 className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ui-inset hover:bg-ui-hover border border-ui-subtle px-3 py-1.5 text-xs font-semibold text-ui-primary disabled:opacity-50 transition-colors duration-150"
               >
@@ -736,18 +929,98 @@ export function SettingsModal({
                 <span>{checkingUpdate ? "Checking..." : "Check Now"}</span>
               </button>
 
-              {effectiveUpdate?.update_available && safeDownloadUrl && (
-                <a
-                  href={safeDownloadUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ui-gold hover:bg-ui-gold-hover px-3 py-1.5 text-xs font-bold text-ui-gold-ink transition-colors duration-150"
-                >
-                  <DownloadSimple className="w-3.5 h-3.5" />
-                  <span>
-                    Download v{effectiveUpdate.latest_version ?? "Latest"}
-                  </span>
-                </a>
+              {canAutoUpdate ? (
+                <>
+                  {(installState === "idle" || installState === "error") && (
+                    <button
+                      type="button"
+                      disabled={startingDownload}
+                      onClick={() => void handleStartUpdateDownload()}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ui-gold hover:bg-ui-gold-hover px-3 py-1.5 text-xs font-bold text-ui-gold-ink disabled:opacity-50 transition-colors duration-150"
+                    >
+                      <DownloadSimple className="w-3.5 h-3.5" />
+                      <span>
+                        {startingDownload
+                          ? "Starting..."
+                          : `Download & Update to v${
+                              effectiveUpdate?.latest_version ?? "Latest"
+                            }`}
+                      </span>
+                    </button>
+                  )}
+
+                  {isDownloadingOrVerifying && (
+                    <button
+                      type="button"
+                      disabled
+                      className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ui-gold/70 px-3 py-1.5 text-xs font-bold text-ui-gold-ink opacity-80"
+                    >
+                      <ArrowsClockwise className="w-3.5 h-3.5 animate-spin" />
+                      <span>
+                        {installState === "verifying"
+                          ? "Verifying..."
+                          : "Downloading..."}
+                      </span>
+                    </button>
+                  )}
+
+                  {installState === "ready" && (
+                    <button
+                      type="button"
+                      disabled={applyingUpdate}
+                      onClick={() => void handleApplyUpdate()}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ui-gold hover:bg-ui-gold-hover px-3 py-1.5 text-xs font-bold text-ui-gold-ink disabled:opacity-50 transition-colors duration-150"
+                    >
+                      <CheckCircle className="w-3.5 h-3.5" />
+                      <span>
+                        {applyingUpdate
+                          ? "Launching Installer..."
+                          : `Restart & Install v${
+                              installStatus?.target_version ??
+                              effectiveUpdate?.latest_version ??
+                              "Latest"
+                            }`}
+                      </span>
+                    </button>
+                  )}
+
+                  {installState === "installing" && (
+                    <button
+                      type="button"
+                      disabled
+                      className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ui-gold/70 px-3 py-1.5 text-xs font-bold text-ui-gold-ink opacity-80"
+                    >
+                      <ArrowsClockwise className="w-3.5 h-3.5 animate-spin" />
+                      <span>Updating & Restarting...</span>
+                    </button>
+                  )}
+
+                  {safeReleaseUrl && (
+                    <a
+                      href={safeReleaseUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[11px] font-medium text-ui-secondary hover:text-ui-primary underline underline-offset-2"
+                    >
+                      Release Notes
+                    </a>
+                  )}
+                </>
+              ) : (
+                effectiveUpdate?.update_available &&
+                safeDownloadUrl && (
+                  <a
+                    href={safeDownloadUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ui-gold hover:bg-ui-gold-hover px-3 py-1.5 text-xs font-bold text-ui-gold-ink transition-colors duration-150"
+                  >
+                    <DownloadSimple className="w-3.5 h-3.5" />
+                    <span>
+                      Download v{effectiveUpdate.latest_version ?? "Latest"}
+                    </span>
+                  </a>
+                )
               )}
             </div>
           </div>

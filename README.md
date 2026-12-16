@@ -51,8 +51,8 @@ Genshin Companion is built strictly around passive, read-only principles:
 ## Updating to Newer Versions
 
 - The app checks GitHub Releases politely in the background and shows a gold dot on **Settings & Backup → App Updates** when a new version is available.
-- **Installer users:** Download and run the new `GenshinCompanion-Setup-x.y.z.exe`—your pins, builds, timers, and settings in `%LOCALAPPDATA%\GenshinCompanion\` are preserved automatically.
-- **Portable users:** Copy your `data\` folder over to the new unzipped release (or use **Progress Backup & Restore** JSON export/import).
+- **Installer users:** Open **Settings & Backup → App Updates**, click **Download & Update**, and once SHA-256 verification finishes click **Restart & Install** to update in-place cleanly (or run a newer `GenshinCompanion-Setup-x.y.z.exe` directly). Your pins, builds, timers, and settings in `%LOCALAPPDATA%\GenshinCompanion\` are preserved automatically.
+- **Portable users:** Download the latest `GenshinCompanion-x.y.z-windows-portable.zip` and copy your `data\` folder over to the new unzipped release (or use **Progress Backup & Restore** JSON export/import).
 
 ---
 

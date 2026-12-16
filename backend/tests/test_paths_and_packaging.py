@@ -67,10 +67,23 @@ def test_frozen_windows_and_portable_mode_paths(tmp_path: Path, monkeypatch) -> 
     assert app_paths.get_env_file_path() == expected_user_dir / ".env"
     assert app_paths.get_env_files() == (str(expected_user_dir / ".env"),)
     assert app_paths.get_map_user_dir() == expected_user_dir / "map"
+    assert app_paths.get_updates_dir() == expected_user_dir / "updates"
+    assert app_paths.is_portable_install() is False
+    assert app_paths.is_installed_windows_app() is False
+    assert app_paths.get_install_mode() == "dev"
+
+    # Creating unins000.exe next to executable marks it an Inno Setup installation
+    uninstaller_exe = exe_dir / "unins000.exe"
+    uninstaller_exe.write_bytes(b"")
+    assert app_paths.is_installed_windows_app() is True
+    assert app_paths.get_install_mode() == "installed"
 
     # Creating portable.txt next to the executable switches user data & .env to <exe_dir>/data
     portable_marker = exe_dir / "portable.txt"
     portable_marker.write_text("portable\n", encoding="utf-8")
+    assert app_paths.is_portable_install() is True
+    assert app_paths.is_installed_windows_app() is False
+    assert app_paths.get_install_mode() == "portable"
     expected_portable_dir = exe_dir.resolve() / "data"
     assert app_paths.get_user_data_dir() == expected_portable_dir
     assert app_paths.get_env_file_path() == expected_portable_dir / ".env"
@@ -82,6 +95,18 @@ def test_frozen_windows_and_portable_mode_paths(tmp_path: Path, monkeypatch) -> 
     assert app_paths.get_user_data_dir() == custom_dir
     assert app_paths.get_env_file_path() == custom_dir / ".env"
     assert app_paths.get_env_files() == (str(custom_dir / ".env"),)
+
+    # cleanup_staged_updates cleans *.exe and *.part without touching unrelated files
+    updates_dir = tmp_path / "updates"
+    updates_dir.mkdir()
+    (updates_dir / "GenshinCompanion-Setup-0.4.2.exe").write_bytes(b"exe")
+    (updates_dir / "partial.part").write_bytes(b"part")
+    keep_file = updates_dir / "keep.txt"
+    keep_file.write_text("ok", encoding="utf-8")
+    assert app_paths.cleanup_staged_updates(updates_dir) == 2
+    assert not (updates_dir / "GenshinCompanion-Setup-0.4.2.exe").exists()
+    assert not (updates_dir / "partial.part").exists()
+    assert keep_file.read_text(encoding="utf-8") == "ok"
 
 
 def test_ensure_packaged_map_assets_seeds_and_upgrades_without_touching_user_cache(
@@ -298,6 +323,9 @@ def test_packaging_files_and_spec_allowlist(monkeypatch) -> None:
         "DelTree",
         r"{localappdata}\GenshinCompanion",
         "MB_YESNO or MB_DEFBUTTON2",
+        "ShouldAutoRelaunchAfterUpdate",
+        "AUTOSTART",
+        "skipifnotsilent",
     ):
         assert expected_iss_token in iss_text
 

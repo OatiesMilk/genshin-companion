@@ -44,6 +44,7 @@ import type {
   TrackerSwitchRequest,
   UndergroundFloorsResponse,
   UpdateCheckResponse,
+  UpdateInstallStatusResponse,
   WeaponBuildCreate,
   WeaponBuildResponse,
   WeaponBuildUpdate,
@@ -548,5 +549,27 @@ export const api = {
   checkAppUpdate(force = false): Promise<UpdateCheckResponse> {
     const query = force ? "?force=true" : "";
     return request<UpdateCheckResponse>(`/api/app/update-check${query}`);
+  },
+
+  getAppUpdateStatus(): Promise<UpdateInstallStatusResponse> {
+    return request<UpdateInstallStatusResponse>("/api/app/update-status");
+  },
+
+  startAppUpdateDownload(): Promise<UpdateInstallStatusResponse> {
+    return request<UpdateInstallStatusResponse>("/api/app/update-download", {
+      method: "POST",
+      headers: {
+        "X-Genshin-Companion-Action": "updater",
+      },
+    });
+  },
+
+  applyAppUpdate(): Promise<UpdateInstallStatusResponse> {
+    return request<UpdateInstallStatusResponse>("/api/app/update-apply", {
+      method: "POST",
+      headers: {
+        "X-Genshin-Companion-Action": "updater",
+      },
+    });
   },
 };

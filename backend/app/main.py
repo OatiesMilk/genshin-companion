@@ -112,6 +112,7 @@ def create_app(
         try:
             yield
         finally:
+            await app_update_service.aclose()
             await tracker_service.stop()
             if hotkey_listener is not None:
                 hotkey_listener.stop()

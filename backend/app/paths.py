@@ -10,9 +10,10 @@ import tempfile
 import time
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Literal
 
 APP_NAME = "GenshinCompanion"
-APP_VERSION = "0.4.1"
+APP_VERSION = "0.4.2"
 
 _TOP_LEVEL_MAP_FILES = (
     "teyvat.png",
@@ -25,6 +26,28 @@ _SUBMAP_BASE_FILES = frozenset({"map.png", "meta.json", "exploration_layers.json
 def is_frozen() -> bool:
     """Return True when running from a PyInstaller/frozen executable bundle."""
     return bool(getattr(sys, "frozen", False))
+
+
+def is_portable_install() -> bool:
+    """Return True when running from a frozen build with portable.txt next to the exe."""
+    return is_frozen() and (Path(sys.executable).resolve().parent / "portable.txt").is_file()
+
+
+def is_installed_windows_app() -> bool:
+    """Return True when running from a frozen Inno Setup Windows installation."""
+    if not (sys.platform.startswith("win") and is_frozen()) or is_portable_install():
+        return False
+    exe_dir = Path(sys.executable).resolve().parent
+    return any(exe_dir.glob("unins*.exe"))
+
+
+def get_install_mode() -> Literal["installed", "portable", "dev"]:
+    """Return the active runtime install mode ('installed', 'portable', or 'dev')."""
+    if is_installed_windows_app():
+        return "installed"
+    if is_portable_install():
+        return "portable"
+    return "dev"
 
 
 def get_bundle_root() -> Path:
@@ -103,6 +126,28 @@ def get_env_files() -> tuple[str, ...]:
 def get_map_user_dir() -> Path:
     """Return the writable map data & tile cache directory."""
     return get_user_data_dir() / "map"
+
+
+def get_updates_dir() -> Path:
+    """Return the staging directory for verified in-app update installers."""
+    return get_user_data_dir() / "updates"
+
+
+def cleanup_staged_updates(updates_dir: Path | None = None) -> int:
+    """Remove leftover staged update installers/part files on startup."""
+    target_dir = updates_dir or get_updates_dir()
+    if not target_dir.is_dir():
+        return 0
+    removed = 0
+    for pattern in ("*.exe", "*.part"):
+        for candidate in target_dir.glob(pattern):
+            if candidate.is_file():
+                try:
+                    candidate.unlink()
+                    removed += 1
+                except OSError:
+                    pass
+    return removed
 
 
 def get_bundled_map_dir() -> Path:

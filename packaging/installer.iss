@@ -1,5 +1,5 @@
 #ifndef AppVersion
-  #define AppVersion "0.4.1"
+  #define AppVersion "0.4.2"
 #endif
 
 #define AppName "Genshin Companion"
@@ -44,6 +44,7 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: deskto
 
 [Run]
 Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(AppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#AppExeName}"; Flags: nowait postinstall skipifnotsilent; Check: ShouldAutoRelaunchAfterUpdate
 
 [Code]
 function StopInstalledApp(const TargetExe: String): Boolean;
@@ -223,4 +224,9 @@ begin
       end;
     end;
   end;
+end;
+
+function ShouldAutoRelaunchAfterUpdate(): Boolean;
+begin
+  Result := (ExpandConstant('{param:AUTOSTART|0}') = '1');
 end;

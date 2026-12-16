@@ -846,6 +846,16 @@ export type UpdateCheckStatus =
   | "offline_mock"
   | "error";
 
+export type InstallMode = "installed" | "portable" | "dev";
+
+export type UpdateInstallState =
+  | "idle"
+  | "downloading"
+  | "verifying"
+  | "ready"
+  | "installing"
+  | "error";
+
 export interface UpdateCheckResponse {
   current_version: string;
   latest_version: string | null;
@@ -858,4 +868,20 @@ export interface UpdateCheckResponse {
   checked_at: string;
   repo: string;
   message: string | null;
+  can_auto_update?: boolean;
+  install_mode?: InstallMode;
+  checksum_available?: boolean;
+}
+
+export interface UpdateInstallStatusResponse {
+  state: UpdateInstallState;
+  target_version: string | null;
+  asset_name: string | null;
+  downloaded_bytes: number;
+  total_bytes: number | null;
+  progress_percent: number | null;
+  message: string | null;
+  can_auto_update: boolean;
+  install_mode: InstallMode;
+  server_instance_id?: string;
 }
