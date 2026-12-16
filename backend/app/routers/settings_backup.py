@@ -1,4 +1,5 @@
-"""In-App Settings (session-only RAM default + browser cookie import) & 1-Click SQLite Backup/Restore."""
+"""In-App Settings (session-only RAM default + browser cookie import)
+& 1-Click SQLite Backup/Restore."""
 
 from __future__ import annotations
 
@@ -570,7 +571,9 @@ def _format_env_value(val: str) -> str:
 
 
 def _update_env_file(env_path: Path, updates: dict[str, str | None]) -> None:
-    """Safely update specified KEY=VALUE pairs in .env, removing duplicate occurrences of updated/cleared keys."""
+    """Safely update specified KEY=VALUE pairs in .env, removing duplicate
+    occurrences of updated/cleared keys.
+    """
     existing_lines: list[str] = []
     if env_path.is_file():
         existing_lines = env_path.read_text(encoding="utf-8").splitlines()
@@ -702,7 +705,10 @@ async def update_app_settings(
                 if not parsed:
                     raise HTTPException(
                         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                        detail="No HoYoLAB cookies (ltuid_v2 / ltoken_v2 / ltmid_v2) found in pasted string.",
+                        detail=(
+                            "No HoYoLAB cookies (ltuid_v2 / ltoken_v2 / ltmid_v2) "
+                            "found in pasted string."
+                        ),
                     )
                 incoming_cookies.update(parsed)
 
@@ -789,7 +795,9 @@ async def export_backup(db: aiosqlite.Connection = Depends(get_db)) -> Response:
         content=body,
         media_type="application/json",
         headers={
-            "Content-Disposition": f'attachment; filename="genshin-companion-backup-{date_slug}.json"',
+            "Content-Disposition": (
+                f'attachment; filename="genshin-companion-backup-{date_slug}.json"'
+            ),
             "Cache-Control": "no-store",
         },
     )

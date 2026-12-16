@@ -1028,6 +1028,14 @@ export function ExplorationMap({
     );
   }, [selectedPin?.id, selectedPin?.route_order]);
 
+  const hasMapConfig = Boolean(mapConfig);
+  const cfgMapKey = mapConfig?.map_key ?? "teyvat";
+  const cfgHasReferenceMap = Boolean(mapConfig?.has_reference_map);
+  const cfgReferenceUrl = mapConfig?.reference_url ?? null;
+  const cfgTilesUrl = mapConfig?.tiles_url ?? null;
+  const cfgMaxZoom = mapConfig?.max_zoom ?? 5;
+  const cfgMaxNativeZoom = mapConfig?.max_native_zoom;
+
   // Mount shared backend reference map overlay + HD tile layer for activeMapKey
   useEffect(() => {
     const map = mapRef.current;
@@ -1042,23 +1050,22 @@ export function ExplorationMap({
       referenceOverlayRef.current = null;
     }
 
-    const matchedConfig = isMapConfigForActiveSubmap(mapConfig, activeMapKey)
-      ? mapConfig
-      : null;
-    const maxZoom = matchedConfig?.max_zoom ?? 5;
+    const hasMatchedConfig = hasMapConfig && cfgMapKey === activeMapKey;
+    const maxZoom = hasMatchedConfig ? cfgMaxZoom : 5;
     const defaultMeta = getSubmapDisplayMeta(activeMapKey);
     const maxNativeZoom =
-      matchedConfig?.max_native_zoom ?? defaultMeta.defaultMaxNativeZoom;
+      (hasMatchedConfig ? cfgMaxNativeZoom : undefined) ??
+      defaultMeta.defaultMaxNativeZoom;
     const isUndergroundView =
       activeMapKey === "teyvat" && effectiveFloorModeRef.current === "underground";
     const surfaceOpacity = isUndergroundView ? 0.28 : 1;
     const tileOpacity = isUndergroundView ? 0.28 : 1;
     map.setMaxZoom(maxZoom);
 
-    if (matchedConfig?.has_reference_map && matchedConfig.reference_url) {
-      const refUrl = matchedConfig.reference_url.includes("?")
-        ? `${matchedConfig.reference_url}&v=clean1`
-        : `${matchedConfig.reference_url}?v=clean1`;
+    if (hasMatchedConfig && cfgHasReferenceMap && cfgReferenceUrl) {
+      const refUrl = cfgReferenceUrl.includes("?")
+        ? `${cfgReferenceUrl}&v=clean1`
+        : `${cfgReferenceUrl}?v=clean1`;
       const overlay = L.imageOverlay(refUrl, MAP_BOUNDS, {
         interactive: false,
         opacity: surfaceOpacity,
@@ -1068,10 +1075,10 @@ export function ExplorationMap({
       referenceOverlayRef.current = overlay;
     }
 
-    if (matchedConfig?.tiles_url) {
-      const cacheBustedUrl = matchedConfig.tiles_url.includes("?")
-        ? `${matchedConfig.tiles_url}&v=p0_2`
-        : `${matchedConfig.tiles_url}?v=p0_2`;
+    if (hasMatchedConfig && cfgTilesUrl) {
+      const cacheBustedUrl = cfgTilesUrl.includes("?")
+        ? `${cfgTilesUrl}&v=p0_2`
+        : `${cfgTilesUrl}?v=p0_2`;
       const hdLayer = L.tileLayer(cacheBustedUrl, {
         minZoom: 3,
         maxZoom,
@@ -1097,12 +1104,13 @@ export function ExplorationMap({
     };
   }, [
     activeMapKey,
-    mapConfig?.map_key,
-    mapConfig?.has_reference_map,
-    mapConfig?.reference_url,
-    mapConfig?.tiles_url,
-    mapConfig?.max_zoom,
-    mapConfig?.max_native_zoom,
+    hasMapConfig,
+    cfgMapKey,
+    cfgHasReferenceMap,
+    cfgReferenceUrl,
+    cfgTilesUrl,
+    cfgMaxZoom,
+    cfgMaxNativeZoom,
   ]);
 
   // Only show fallback TeyvatGridLayer when no reference map image is available; dim surface layers in underground mode

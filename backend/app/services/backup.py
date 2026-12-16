@@ -66,7 +66,8 @@ async def import_user_backup(
         or schema_version != BACKUP_SCHEMA_VERSION
     ):
         raise BackupValidationError(
-            f"Unsupported backup schema_version={schema_version!r}; expected integer {BACKUP_SCHEMA_VERSION}."
+            f"Unsupported backup schema_version={schema_version!r}; "
+            f"expected integer {BACKUP_SCHEMA_VERSION}."
         )
 
     unknown_tables = set(tables.keys()) - set(USER_BACKUP_TABLES)
@@ -105,12 +106,13 @@ async def import_user_backup(
                 bad_cols = set(row.keys()) - table_valid_cols
                 if bad_cols:
                     raise BackupValidationError(
-                        f"Table '{table}' row {idx} has unknown columns: {', '.join(sorted(bad_cols))}."
+                        f"Table '{table}' row {idx} has unknown columns: "
+                        f"{', '.join(sorted(bad_cols))}."
                     )
             if raw_rows:
                 # Use deterministic column order per row to handle partial dicts cleanly
                 for row in raw_rows:
-                    cols = [c for c in row.keys() if c in table_valid_cols]
+                    cols = [c for c in row if c in table_valid_cols]
                     if not cols:
                         raise BackupValidationError(
                             f"Table '{table}' contains an empty row object."

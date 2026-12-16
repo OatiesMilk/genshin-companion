@@ -332,7 +332,8 @@ def test_backup_import_cancellation_rolls_back_open_transaction(tmp_path: Path) 
             finally:
                 conn.execute = real_execute  # type: ignore[method-assign]
 
-            # A subsequent write + commit on the same connection must NOT persist the cancelled DELETE
+            # A subsequent write + commit on the same connection must NOT persist
+            # the cancelled DELETE
             await conn.execute(
                 "INSERT OR REPLACE INTO app_meta (key, value) VALUES ('after_cancel', '1');"
             )
@@ -394,7 +395,10 @@ def test_browser_cookie_import_session_only_default_and_cookie_header_parse(
         res2 = client.put(
             "/api/settings",
             json={
-                "cookie_header": f"foo=bar; ltuid_v2={fake_uid}; ltoken_v2={pasted_tok}; ltmid_v2={fake_mid}",
+                "cookie_header": (
+                    f"foo=bar; ltuid_v2={fake_uid}; "
+                    f"ltoken_v2={pasted_tok}; ltmid_v2={fake_mid}"
+                ),
                 "persist_cookies": False,
             },
         )
@@ -413,7 +417,9 @@ def test_browser_cookie_import_session_only_default_and_cookie_header_parse(
 def test_credential_updates_propagate_to_live_hoyolab_service_and_dedupe_env(
     tmp_path: Path, monkeypatch
 ) -> None:
-    """P1 regressions: live hoyolab_service sees session import/Disconnect & duplicate .env keys are all removed."""
+    """P1 regressions: live hoyolab_service sees session import/Disconnect
+    and duplicate .env keys are all removed.
+    """
     from app.routers import settings_backup as sb_router
 
     client, env_path = _make_client(tmp_path)
@@ -447,7 +453,8 @@ def test_credential_updates_propagate_to_live_hoyolab_service_and_dedupe_env(
         assert svc.settings.has_valid_cookie_pair() is True
         assert svc.settings.get_hoyolab_cookies()["ltoken_v2"] == "v2_live_session_token_abc"
 
-        # 2. Disconnect drops credentials from BOTH live hoyolab_service AND every duplicate line in .env
+        # 2. Disconnect drops credentials from BOTH live hoyolab_service
+        #    AND every duplicate line in .env
         disc = client.put("/api/settings", json={"clear_hoyolab_cookies": True})
         assert disc.status_code == 200
         assert disc.json()["has_hoyolab_cookies"] is False
@@ -465,8 +472,11 @@ def test_credential_updates_propagate_to_live_hoyolab_service_and_dedupe_env(
 def test_delayed_browser_import_cannot_undo_disconnect(
     tmp_path: Path, monkeypatch
 ) -> None:
-    """P1 regression: an in-flight browser import finishing after Disconnect must not restore credentials."""
+    """P1 regression: an in-flight browser import finishing after Disconnect
+    must not restore credentials.
+    """
     import threading
+
     from app.routers import settings_backup as sb_router
 
     client, env_path = _make_client(tmp_path)
@@ -517,8 +527,11 @@ def test_delayed_browser_import_cannot_undo_disconnect(
 def test_inflight_hoyolab_fetch_discarded_and_never_leaks_secret_on_disconnect(
     tmp_path: Path, caplog
 ) -> None:
-    """P1 regression: in-flight notes/roster fetches across Disconnect must not cache results or log old secrets."""
+    """P1 regression: in-flight notes/roster fetches across Disconnect
+    must not cache results or log old secrets.
+    """
     from types import SimpleNamespace
+
     from app.services.hoyolab import HoyolabConfigError, HoyolabService
 
     old_secret = "v2_super_secret_old_session_token_xyz"
