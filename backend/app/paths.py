@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Literal
 
 APP_NAME = "GenshinCompanion"
-APP_VERSION = "0.4.2"
+APP_VERSION = "0.4.3"
 
 _TOP_LEVEL_MAP_FILES = (
     "teyvat.png",

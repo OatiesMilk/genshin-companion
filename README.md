@@ -5,6 +5,8 @@ A **100% passive, read-only** dual-monitor companion dashboard for Genshin Impac
 - **Monitor 1 (Game):** 16:9 Borderless Windowed, English UI
 - **Monitor 2 (Companion):** Map-first interactive dashboard running in a clean standalone app window & system tray
 
+![Genshin Companion dual-monitor dashboard showing the interactive Teyvat exploration map alongside the Daily & Resin sidebar](docs/screenshots/dashboard-map-daily.jpg)
+
 ---
 
 ## Download (Windows 10/11 64-bit)
