@@ -487,5 +487,560 @@
       "eleMas": 0.55,
       "atk": 0.25
     }
+  },
+  {
+    "name": "Citlali",
+    "element": "Cryo",
+    "preferred_sets": ["Scroll of the Hero of Cinder City"],
+    "acceptable_sets": ["Tenacity of the Millelith", "Instructor", "Noblesse Oblige"],
+    "preferred_main_stats": {
+      "sands": ["enerRech_", "eleMas"],
+      "goblet": ["eleMas", "cryo_dmg_"],
+      "circlet": ["eleMas", "critRate_"]
+    },
+    "substat_weights": {
+      "eleMas": 1.0,
+      "enerRech_": 0.95,
+      "critRate_": 0.55,
+      "critDMG_": 0.45,
+      "atk_": 0.3
+    }
+  },
+  {
+    "name": "Kinich",
+    "element": "Dendro",
+    "preferred_sets": ["Obsidian Codex"],
+    "acceptable_sets": ["Unfinished Reverie", "Deepwood Memories", "Golden Troupe"],
+    "preferred_main_stats": {
+      "sands": ["atk_"],
+      "goblet": ["dendro_dmg_", "atk_"],
+      "circlet": ["critDMG_", "critRate_"]
+    },
+    "substat_weights": {
+      "critDMG_": 1.0,
+      "critRate_": 0.95,
+      "atk_": 0.9,
+      "enerRech_": 0.35,
+      "atk": 0.25
+    }
+  },
+  {
+    "name": "Mualani",
+    "element": "Hydro",
+    "preferred_sets": ["Obsidian Codex"],
+    "acceptable_sets": ["Heart of Depth", "Marechaussee Hunter", "Wanderer's Troupe"],
+    "preferred_main_stats": {
+      "sands": ["hp_", "eleMas"],
+      "goblet": ["hydro_dmg_", "hp_"],
+      "circlet": ["critDMG_", "critRate_", "hp_"]
+    },
+    "substat_weights": {
+      "critDMG_": 1.0,
+      "critRate_": 0.9,
+      "hp_": 0.95,
+      "eleMas": 0.85,
+      "hp": 0.35
+    }
+  },
+  {
+    "name": "Varesa",
+    "element": "Electro",
+    "preferred_sets": ["Long Night's Oath", "Obsidian Codex"],
+    "acceptable_sets": ["Thundering Fury", "Marechaussee Hunter", "Gladiator's Finale"],
+    "preferred_main_stats": {
+      "sands": ["atk_", "enerRech_"],
+      "goblet": ["electro_dmg_", "atk_"],
+      "circlet": ["critDMG_", "critRate_"]
+    },
+    "substat_weights": {
+      "critDMG_": 1.0,
+      "critRate_": 0.95,
+      "atk_": 0.85,
+      "enerRech_": 0.55,
+      "eleMas": 0.35,
+      "atk": 0.25
+    }
+  },
+  {
+    "name": "Escoffier",
+    "element": "Cryo",
+    "preferred_sets": ["Golden Troupe"],
+    "acceptable_sets": ["Blizzard Strayer", "Tenacity of the Millelith", "Noblesse Oblige"],
+    "preferred_main_stats": {
+      "sands": ["atk_", "enerRech_"],
+      "goblet": ["cryo_dmg_", "atk_"],
+      "circlet": ["critRate_", "critDMG_", "atk_"]
+    },
+    "substat_weights": {
+      "critRate_": 1.0,
+      "critDMG_": 1.0,
+      "atk_": 0.9,
+      "enerRech_": 0.8,
+      "atk": 0.25
+    }
+  },
+  {
+    "name": "Skirk",
+    "element": "Cryo",
+    "preferred_sets": ["Finale of the Deep Galleries"],
+    "acceptable_sets": ["Marechaussee Hunter", "Blizzard Strayer", "Gladiator's Finale"],
+    "preferred_main_stats": {
+      "sands": ["atk_"],
+      "goblet": ["cryo_dmg_", "atk_"],
+      "circlet": ["critDMG_", "critRate_"]
+    },
+    "substat_weights": {
+      "critDMG_": 1.0,
+      "critRate_": 0.95,
+      "atk_": 0.9,
+      "atk": 0.25
+    }
+  },
+  {
+    "name": "Iansan",
+    "element": "Electro",
+    "preferred_sets": ["Scroll of the Hero of Cinder City"],
+    "acceptable_sets": ["Noblesse Oblige", "Emblem of Severed Fate"],
+    "preferred_main_stats": {
+      "sands": ["enerRech_", "atk_"],
+      "goblet": ["atk_", "electro_dmg_"],
+      "circlet": ["atk_", "critRate_"]
+    },
+    "substat_weights": {
+      "atk_": 1.0,
+      "enerRech_": 0.95,
+      "atk": 0.4,
+      "critRate_": 0.5,
+      "critDMG_": 0.35
+    }
+  },
+  {
+    "name": "Ororon",
+    "element": "Electro",
+    "preferred_sets": ["Scroll of the Hero of Cinder City"],
+    "acceptable_sets": ["Golden Troupe", "Emblem of Severed Fate", "Thundering Fury"],
+    "preferred_main_stats": {
+      "sands": ["atk_", "enerRech_"],
+      "goblet": ["electro_dmg_", "atk_"],
+      "circlet": ["critRate_", "critDMG_"]
+    },
+    "substat_weights": {
+      "critRate_": 1.0,
+      "critDMG_": 1.0,
+      "atk_": 0.85,
+      "enerRech_": 0.8,
+      "eleMas": 0.45
+    }
+  },
+  {
+    "name": "Emilie",
+    "element": "Dendro",
+    "preferred_sets": ["Unfinished Reverie"],
+    "acceptable_sets": ["Deepwood Memories", "Golden Troupe", "Gladiator's Finale"],
+    "preferred_main_stats": {
+      "sands": ["atk_"],
+      "goblet": ["dendro_dmg_", "atk_"],
+      "circlet": ["critRate_", "critDMG_"]
+    },
+    "substat_weights": {
+      "critRate_": 1.0,
+      "critDMG_": 1.0,
+      "atk_": 0.9,
+      "enerRech_": 0.5,
+      "atk": 0.25
+    }
+  },
+  {
+    "name": "Ineffa",
+    "element": "Electro",
+    "preferred_sets": ["Aubade of Morningstar and Moon", "Silken Moon's Serenade"],
+    "acceptable_sets": ["Gilded Dreams", "Tenacity of the Millelith", "Golden Troupe"],
+    "preferred_main_stats": {
+      "sands": ["atk_", "eleMas"],
+      "goblet": ["atk_", "electro_dmg_", "eleMas"],
+      "circlet": ["critRate_", "critDMG_"]
+    },
+    "substat_weights": {
+      "critRate_": 1.0,
+      "critDMG_": 1.0,
+      "atk_": 0.85,
+      "eleMas": 0.75,
+      "enerRech_": 0.65
+    }
+  },
+  {
+    "name": "Lauma",
+    "element": "Dendro",
+    "preferred_sets": ["Silken Moon's Serenade", "Deepwood Memories"],
+    "acceptable_sets": ["Gilded Dreams", "Aubade of Morningstar and Moon"],
+    "preferred_main_stats": {
+      "sands": ["eleMas", "enerRech_"],
+      "goblet": ["eleMas", "dendro_dmg_"],
+      "circlet": ["eleMas", "critRate_", "critDMG_"]
+    },
+    "substat_weights": {
+      "eleMas": 1.0,
+      "enerRech_": 0.9,
+      "critRate_": 0.7,
+      "critDMG_": 0.7
+    }
+  },
+  {
+    "name": "Flins",
+    "element": "Electro",
+    "preferred_sets": ["Night of the Sky's Unveiling"],
+    "acceptable_sets": ["Gilded Dreams", "Thundering Fury", "Gladiator's Finale"],
+    "preferred_main_stats": {
+      "sands": ["atk_", "eleMas"],
+      "goblet": ["atk_", "electro_dmg_"],
+      "circlet": ["critDMG_", "critRate_"]
+    },
+    "substat_weights": {
+      "critDMG_": 1.0,
+      "critRate_": 0.95,
+      "atk_": 0.85,
+      "eleMas": 0.7,
+      "enerRech_": 0.6
+    }
+  },
+  {
+    "name": "Nefer",
+    "element": "Dendro",
+    "preferred_sets": ["Night of the Sky's Unveiling"],
+    "acceptable_sets": ["Gilded Dreams", "Deepwood Memories", "Wanderer's Troupe"],
+    "preferred_main_stats": {
+      "sands": ["eleMas", "atk_"],
+      "goblet": ["eleMas", "dendro_dmg_"],
+      "circlet": ["critDMG_", "critRate_", "eleMas"]
+    },
+    "substat_weights": {
+      "critDMG_": 1.0,
+      "critRate_": 0.95,
+      "eleMas": 0.9,
+      "enerRech_": 0.45,
+      "atk_": 0.4
+    }
+  },
+  {
+    "name": "Durin",
+    "element": "Pyro",
+    "preferred_sets": ["A Day Carved From Rising Winds", "Emblem of Severed Fate"],
+    "acceptable_sets": ["Noblesse Oblige", "Crimson Witch of Flames"],
+    "preferred_main_stats": {
+      "sands": ["atk_", "enerRech_"],
+      "goblet": ["pyro_dmg_", "atk_"],
+      "circlet": ["critDMG_", "critRate_"]
+    },
+    "substat_weights": {
+      "critRate_": 1.0,
+      "critDMG_": 1.0,
+      "atk_": 0.85,
+      "enerRech_": 0.75,
+      "eleMas": 0.5
+    }
+  },
+  {
+    "name": "Columbina",
+    "element": "Hydro",
+    "preferred_sets": ["Aubade of Morningstar and Moon", "Silken Moon's Serenade"],
+    "acceptable_sets": ["Tenacity of the Millelith", "Noblesse Oblige", "Golden Troupe"],
+    "preferred_main_stats": {
+      "sands": ["hp_", "enerRech_"],
+      "goblet": ["hp_", "hydro_dmg_"],
+      "circlet": ["critRate_", "critDMG_", "hp_"]
+    },
+    "substat_weights": {
+      "critRate_": 1.0,
+      "critDMG_": 1.0,
+      "hp_": 0.9,
+      "enerRech_": 0.85,
+      "eleMas": 0.65,
+      "hp": 0.3
+    }
+  },
+  {
+    "name": "Zibai",
+    "element": "Geo",
+    "preferred_sets": ["Night of the Sky's Unveiling", "A Day Carved From Rising Winds"],
+    "acceptable_sets": ["Husk of Opulent Dreams", "Golden Troupe"],
+    "preferred_main_stats": {
+      "sands": ["def_", "eleMas"],
+      "goblet": ["geo_dmg_"],
+      "circlet": ["critDMG_", "critRate_", "def_"]
+    },
+    "substat_weights": {
+      "critDMG_": 1.0,
+      "critRate_": 0.95,
+      "def_": 0.9,
+      "eleMas": 0.65,
+      "enerRech_": 0.5,
+      "def": 0.3
+    }
+  },
+  {
+    "name": "Xiao",
+    "element": "Anemo",
+    "preferred_sets": ["Long Night's Oath", "Vermillion Hereafter"],
+    "acceptable_sets": ["Marechaussee Hunter", "Desert Pavilion Chronicle", "Viridescent Venerer"],
+    "preferred_main_stats": {
+      "sands": ["atk_"],
+      "goblet": ["anemo_dmg_", "atk_"],
+      "circlet": ["critRate_", "critDMG_"]
+    },
+    "substat_weights": {
+      "critRate_": 1.0,
+      "critDMG_": 1.0,
+      "atk_": 0.85,
+      "enerRech_": 0.65,
+      "atk": 0.25
+    }
+  },
+  {
+    "name": "Ganyu",
+    "element": "Cryo",
+    "preferred_sets": ["Wanderer's Troupe", "Blizzard Strayer"],
+    "acceptable_sets": ["Shimenawa's Reminiscence", "Marechaussee Hunter"],
+    "preferred_main_stats": {
+      "sands": ["atk_", "eleMas"],
+      "goblet": ["cryo_dmg_"],
+      "circlet": ["critDMG_", "critRate_"]
+    },
+    "substat_weights": {
+      "critDMG_": 1.0,
+      "critRate_": 0.9,
+      "atk_": 0.85,
+      "eleMas": 0.7,
+      "atk": 0.25
+    }
+  },
+  {
+    "name": "Tartaglia",
+    "element": "Hydro",
+    "preferred_sets": ["Nymph's Dream", "Heart of Depth"],
+    "acceptable_sets": ["Shimenawa's Reminiscence", "Gladiator's Finale", "Noblesse Oblige"],
+    "preferred_main_stats": {
+      "sands": ["atk_"],
+      "goblet": ["hydro_dmg_"],
+      "circlet": ["critRate_", "critDMG_"]
+    },
+    "substat_weights": {
+      "critRate_": 1.0,
+      "critDMG_": 1.0,
+      "atk_": 0.85,
+      "eleMas": 0.6,
+      "enerRech_": 0.55
+    }
+  },
+  {
+    "name": "Keqing",
+    "element": "Electro",
+    "preferred_sets": ["Thundering Fury"],
+    "acceptable_sets": ["Gilded Dreams", "Thundersoother", "Gladiator's Finale"],
+    "preferred_main_stats": {
+      "sands": ["atk_", "eleMas"],
+      "goblet": ["electro_dmg_"],
+      "circlet": ["critRate_", "critDMG_"]
+    },
+    "substat_weights": {
+      "critRate_": 1.0,
+      "critDMG_": 1.0,
+      "atk_": 0.85,
+      "eleMas": 0.7,
+      "atk": 0.25
+    }
+  },
+  {
+    "name": "Wanderer",
+    "element": "Anemo",
+    "preferred_sets": ["Desert Pavilion Chronicle"],
+    "acceptable_sets": ["Shimenawa's Reminiscence", "Marechaussee Hunter", "Echoes of an Offering"],
+    "preferred_main_stats": {
+      "sands": ["atk_"],
+      "goblet": ["anemo_dmg_"],
+      "circlet": ["critRate_", "critDMG_"]
+    },
+    "substat_weights": {
+      "critRate_": 1.0,
+      "critDMG_": 1.0,
+      "atk_": 0.85,
+      "enerRech_": 0.35,
+      "atk": 0.25
+    }
+  },
+  {
+    "name": "Yae Miko",
+    "element": "Electro",
+    "preferred_sets": ["Golden Troupe", "Gilded Dreams"],
+    "acceptable_sets": ["Thundering Fury", "Gladiator's Finale", "Emblem of Severed Fate"],
+    "preferred_main_stats": {
+      "sands": ["atk_", "eleMas"],
+      "goblet": ["electro_dmg_"],
+      "circlet": ["critRate_", "critDMG_"]
+    },
+    "substat_weights": {
+      "critRate_": 1.0,
+      "critDMG_": 1.0,
+      "atk_": 0.85,
+      "eleMas": 0.7,
+      "enerRech_": 0.6
+    }
+  },
+  {
+    "name": "Tighnari",
+    "element": "Dendro",
+    "preferred_sets": ["Wanderer's Troupe", "Gilded Dreams"],
+    "acceptable_sets": ["Deepwood Memories"],
+    "preferred_main_stats": {
+      "sands": ["eleMas", "atk_"],
+      "goblet": ["dendro_dmg_"],
+      "circlet": ["critRate_", "critDMG_"]
+    },
+    "substat_weights": {
+      "critRate_": 1.0,
+      "critDMG_": 1.0,
+      "eleMas": 0.9,
+      "atk_": 0.75,
+      "enerRech_": 0.4
+    }
+  },
+  {
+    "name": "Shenhe",
+    "element": "Cryo",
+    "preferred_sets": ["Noblesse Oblige"],
+    "acceptable_sets": ["Gladiator's Finale", "Shimenawa's Reminiscence", "Emblem of Severed Fate"],
+    "preferred_main_stats": {
+      "sands": ["atk_", "enerRech_"],
+      "goblet": ["atk_"],
+      "circlet": ["atk_", "critRate_"]
+    },
+    "substat_weights": {
+      "atk_": 1.0,
+      "enerRech_": 0.95,
+      "atk": 0.5,
+      "critRate_": 0.45
+    }
+  },
+  {
+    "name": "Kamisato Ayato",
+    "element": "Hydro",
+    "preferred_sets": ["Gladiator's Finale", "Echoes of an Offering", "Heart of Depth"],
+    "acceptable_sets": ["Nymph's Dream", "Marechaussee Hunter"],
+    "preferred_main_stats": {
+      "sands": ["atk_"],
+      "goblet": ["hydro_dmg_"],
+      "circlet": ["critRate_", "critDMG_"]
+    },
+    "substat_weights": {
+      "critRate_": 1.0,
+      "critDMG_": 1.0,
+      "atk_": 0.85,
+      "enerRech_": 0.6,
+      "hp_": 0.3
+    }
+  },
+  {
+    "name": "Baizhu",
+    "element": "Dendro",
+    "preferred_sets": ["Deepwood Memories", "Song of Days Past"],
+    "acceptable_sets": ["Ocean-Hued Clam", "Noblesse Oblige", "Tenacity of the Millelith"],
+    "preferred_main_stats": {
+      "sands": ["hp_", "enerRech_"],
+      "goblet": ["hp_"],
+      "circlet": ["hp_", "heal_"]
+    },
+    "substat_weights": {
+      "hp_": 1.0,
+      "enerRech_": 0.95,
+      "hp": 0.5,
+      "eleMas": 0.3
+    }
+  },
+  {
+    "name": "Lyney",
+    "element": "Pyro",
+    "preferred_sets": ["Marechaussee Hunter"],
+    "acceptable_sets": ["Lavawalker", "Vermillion Hereafter", "Gladiator's Finale"],
+    "preferred_main_stats": {
+      "sands": ["atk_"],
+      "goblet": ["pyro_dmg_"],
+      "circlet": ["critDMG_", "critRate_"]
+    },
+    "substat_weights": {
+      "critDMG_": 1.0,
+      "critRate_": 0.9,
+      "atk_": 0.85,
+      "enerRech_": 0.45,
+      "atk": 0.25
+    }
+  },
+  {
+    "name": "Chiori",
+    "element": "Geo",
+    "preferred_sets": ["Golden Troupe", "Husk of Opulent Dreams"],
+    "acceptable_sets": ["Archaic Petra"],
+    "preferred_main_stats": {
+      "sands": ["def_", "atk_"],
+      "goblet": ["geo_dmg_", "def_"],
+      "circlet": ["critRate_", "critDMG_"]
+    },
+    "substat_weights": {
+      "critRate_": 1.0,
+      "critDMG_": 1.0,
+      "def_": 0.9,
+      "atk_": 0.45,
+      "def": 0.3
+    }
+  },
+  {
+    "name": "Xianyun",
+    "element": "Anemo",
+    "preferred_sets": ["Viridescent Venerer", "Song of Days Past"],
+    "acceptable_sets": ["Noblesse Oblige", "Gladiator's Finale", "Shimenawa's Reminiscence"],
+    "preferred_main_stats": {
+      "sands": ["atk_", "enerRech_"],
+      "goblet": ["atk_"],
+      "circlet": ["atk_", "heal_"]
+    },
+    "substat_weights": {
+      "atk_": 1.0,
+      "enerRech_": 0.95,
+      "atk": 0.5,
+      "critRate_": 0.35
+    }
+  },
+  {
+    "name": "Chevreuse",
+    "element": "Pyro",
+    "preferred_sets": ["Noblesse Oblige", "Song of Days Past"],
+    "acceptable_sets": ["Scroll of the Hero of Cinder City", "Tenacity of the Millelith"],
+    "preferred_main_stats": {
+      "sands": ["hp_", "enerRech_"],
+      "goblet": ["hp_"],
+      "circlet": ["hp_", "heal_"]
+    },
+    "substat_weights": {
+      "hp_": 1.0,
+      "enerRech_": 0.8,
+      "hp": 0.55,
+      "critRate_": 0.35
+    }
+  },
+  {
+    "name": "Gaming",
+    "element": "Pyro",
+    "preferred_sets": ["Marechaussee Hunter", "Crimson Witch of Flames"],
+    "acceptable_sets": ["Gilded Dreams", "Long Night's Oath"],
+    "preferred_main_stats": {
+      "sands": ["eleMas", "atk_"],
+      "goblet": ["pyro_dmg_"],
+      "circlet": ["critDMG_", "critRate_"]
+    },
+    "substat_weights": {
+      "critDMG_": 1.0,
+      "critRate_": 0.9,
+      "eleMas": 0.85,
+      "atk_": 0.75,
+      "enerRech_": 0.6
+    }
   }
 ]

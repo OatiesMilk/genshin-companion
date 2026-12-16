@@ -114,6 +114,10 @@ ARTIFACT_SET_KEY_MAP: dict[str, str] = {
     "Obsidian Codex": "ObsidianCodex",
     "Long Night's Oath": "LongNightsOath",
     "Finale of the Deep Galleries": "FinaleOfTheDeepGalleries",
+    "Night of the Sky's Unveiling": "NightOfTheSkysUnveiling",
+    "Silken Moon's Serenade": "SilkenMoonsSerenade",
+    "Aubade of Morningstar and Moon": "AubadeOfMorningstarAndMoon",
+    "A Day Carved From Rising Winds": "ADayCarvedFromRisingWinds",
     # Common 4-Star Sets
     "Instructor": "Instructor",
     "The Exile": "TheExile",

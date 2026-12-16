@@ -363,22 +363,48 @@ def _detect_set_name(lines: list[str], set_section_idx: int | None) -> str:
     # Prioritize lines around/before "2-Piece Set:" and after substats
     search_pool = lines[: set_section_idx + 1] if set_section_idx is not None else lines
 
-    best_name: str | None = None
-    best_score = 0.0
-
+    blocks: list[list[str]] = []
+    current_block: list[str] = []
     for raw_line in search_pool:
+        stripped = raw_line.strip()
         cleaned = re.sub(r"[^A-Za-z0-9'’\- ]", " ", raw_line).strip()
         cleaned = re.sub(r"\s+", " ", cleaned)
-        if len(cleaned) < 4:
+        if not cleaned:
             continue
-        if _SET_SECTION_RE.match(cleaned):
+        if _SET_SECTION_RE.match(stripped) or _SET_SECTION_RE.match(cleaned):
+            if current_block:
+                blocks.append(current_block)
+                current_block = []
             continue
+        current_block.append(cleaned)
+    if current_block:
+        blocks.append(current_block)
 
-        exact = canonicalize_set_name(cleaned)
+    single_candidates = [line for block in blocks for line in block if len(line) >= 4]
+    pair_candidates = [
+        joined
+        for block in blocks
+        for i in range(len(block) - 1)
+        if len(joined := f"{block[i]} {block[i + 1]}") >= 4
+    ]
+
+    # 1. All single-line exact/alias matches first (preserves single-line fixture precedence)
+    for candidate in single_candidates:
+        exact = canonicalize_set_name(candidate)
         if exact is not None:
             return exact
 
-        low = cleaned.lower()
+    # 2. All adjacent 2-line joined exact/alias matches within contiguous blocks second
+    for candidate in pair_candidates:
+        exact = canonicalize_set_name(candidate)
+        if exact is not None:
+            return exact
+
+    # 3. Fuzzy match across single-line and adjacent 2-line candidates third
+    best_name: str | None = None
+    best_score = 0.0
+    for candidate in (*single_candidates, *pair_candidates):
+        low = candidate.lower()
         for k_low, k_orig in known_lower.items():
             ratio = difflib.SequenceMatcher(None, low, k_low).ratio()
             if ratio > best_score:
