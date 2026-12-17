@@ -6,6 +6,7 @@ import logging
 import math
 import sys
 import time
+from collections import OrderedDict
 from collections.abc import Sequence
 from contextlib import suppress
 from dataclasses import dataclass
@@ -112,6 +113,7 @@ _CITY_HUBS: tuple[tuple[str, float, float, int], ...] = (
     ("Nasha Town", -1645.0, 500.0, 240),
     ("Zapolyarny Palace", -240.0, 2395.0, 260),
     ("Snezhnograd", -566.0, 2508.0, 240),
+    ("Port Belovodye", 595.0, 2255.0, 220),
 )
 
 
@@ -244,6 +246,7 @@ def estimate_player_angle(minimap_bgr: np.ndarray) -> float:
     c = MINIMAP_CROP_SIZE // 2
     patch = bgr[c - half_patch : c + half_patch, c - half_patch : c + half_patch]
     hsv = cv2.cvtColor(patch, cv2.COLOR_BGR2HSV)
+    s_chan = hsv[:, :, 1]
     v_chan = hsv[:, :, 2]
 
     yy, xx = np.mgrid[0 : 2 * half_patch, 0 : 2 * half_patch]
@@ -253,10 +256,10 @@ def estimate_player_angle(minimap_bgr: np.ndarray) -> float:
     radius = np.hypot(dx, dy)
     annulus = (radius >= 2.0) & (radius <= 20.0)
 
-    # Try high-brightness thresholds first so bright terrain landmarks do not leak into the arrow
+    # Try pure-white low-saturation thresholds first so bright snow does not leak into the arrow
     arrow_mask = np.zeros_like(annulus, dtype=bool)
-    for v_thresh in (230, 210, 190):
-        cand = annulus & (v_chan >= v_thresh)
+    for v_thresh, s_max in ((242, 55), (230, 255), (210, 255), (190, 255)):
+        cand = annulus & (v_chan >= v_thresh) & (s_chan <= s_max)
         count = int(np.count_nonzero(cand))
         if 12 <= count <= 450:
             arrow_mask = cand
@@ -637,7 +640,8 @@ def _run_masked_template_match(
         )
         if not np.all(np.isfinite(sqdiff)):
             sqdiff = np.nan_to_num(sqdiff, nan=1.0, posinf=1.0, neginf=1.0)
-        res = 0.55 * np.clip(ccoeff, 0.0, 1.0) + 0.45 * np.clip(1.0 - sqdiff, 0.0, 1.0)
+        # Multiplicative gating keeps bright-snow terrain from inflating weak correlations
+        res = np.clip(ccoeff, 0.0, 1.0) * (0.65 + 0.35 * np.clip(1.0 - sqdiff, 0.0, 1.0))
     else:
         res = ccoeff
 
@@ -700,11 +704,22 @@ def _build_camera_cone_mask(minimap_bgr: np.ndarray) -> np.ndarray:
         return np.zeros((h, w), dtype=np.uint8)
 
     angles = np.arctan2(dy[cyan_cone], dx[cyan_cone])
-    mean_angle = float(np.arctan2(np.mean(np.sin(angles)), np.mean(np.cos(angles))))
+    sin_m = float(np.mean(np.sin(angles)))
+    cos_m = float(np.mean(np.cos(angles)))
+    if math.hypot(sin_m, cos_m) < 0.50:
+        return np.zeros((h, w), dtype=np.uint8)
+    mean_angle = float(math.atan2(sin_m, cos_m))
     all_angles = np.arctan2(dy, dx)
     ang_diff = np.abs(np.arctan2(np.sin(all_angles - mean_angle), np.cos(all_angles - mean_angle)))
 
     wedge = in_band & (ang_diff <= math.radians(42.0))
+    outside = in_band & ~wedge
+    in_density = int(np.count_nonzero(wedge & cyan_cone)) / max(1, int(np.count_nonzero(wedge)))
+    out_density = int(np.count_nonzero(outside & cyan_cone)) / max(
+        1, int(np.count_nonzero(outside))
+    )
+    if in_density < max(0.15, out_density * 2.0):
+        return np.zeros((h, w), dtype=np.uint8)
     mask = (wedge & cyan_cone).astype(np.uint8) * 255
     return cv2.dilate(mask, np.ones((5, 5), np.uint8), iterations=1)
 
@@ -713,13 +728,18 @@ def _build_ui_icon_free_mask(minimap_bgr: np.ndarray, base_ring_mask: np.ndarray
     """Exclude dark shop icons, filled white-ringed boss/leyline icons, and camera-FOV cone."""
     hsv = cv2.cvtColor(minimap_bgr, cv2.COLOR_BGR2HSV)
     ui_dark = (hsv[:, :, 2] < 65).astype(np.uint8) * 255
-    white_ring = ((hsv[:, :, 1] < 55) & (hsv[:, :, 2] > 195)).astype(np.uint8) * 255
+    white_ring = ((hsv[:, :, 1] < 45) & (hsv[:, :, 2] > 215)).astype(np.uint8) * 255
     white_ring_d = cv2.dilate(white_ring, np.ones((3, 3), np.uint8), iterations=1)
     contours, _ = cv2.findContours(white_ring_d, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    filled_icons = white_ring_d.copy()
+    filled_icons = np.zeros_like(white_ring_d)
     for cnt in contours:
-        if 80.0 <= cv2.contourArea(cnt) <= 4500.0:
-            cv2.drawContours(filled_icons, [cnt], -1, 255, thickness=-1)
+        area = cv2.contourArea(cnt)
+        if 80.0 <= area <= 1800.0:
+            _x, _y, bw, bh = cv2.boundingRect(cnt)
+            aspect = bw / max(1.0, float(bh))
+            extent = area / max(1.0, float(bw * bh))
+            if 0.45 <= aspect <= 2.2 and extent >= 0.35:
+                cv2.drawContours(filled_icons, [cnt], -1, 255, thickness=-1)
 
     ui_pixels = cv2.dilate(
         cv2.bitwise_or(ui_dark, filled_icons), np.ones((5, 5), np.uint8), iterations=1
@@ -727,7 +747,7 @@ def _build_ui_icon_free_mask(minimap_bgr: np.ndarray, base_ring_mask: np.ndarray
     cone_pixels = _build_camera_cone_mask(minimap_bgr)
     excluded = cv2.bitwise_or(ui_pixels, cone_pixels)
 
-    # Also detect the full-radius translucent camera-FOV wedge (especially visible over flat water)
+    # Also detect the full-radius translucent camera-FOV wedge on flat low-contrast surfaces
     h, w = minimap_bgr.shape[:2]
     yy, xx = np.mgrid[0:h, 0:w]
     dx = xx.astype(np.float32) - (w - 1) / 2.0
@@ -737,12 +757,13 @@ def _build_ui_icon_free_mask(minimap_bgr: np.ndarray, base_ring_mask: np.ndarray
     valid_ring = (rad >= 20.0) & (rad <= 95.0) & (excluded == 0)
     v_chan = hsv[:, :, 2].astype(np.float32)
     sector_vals: list[tuple[float, float]] = []
-    for deg in range(0, 360, 10):
-        a0 = math.radians(deg - 180)
-        diff = np.abs(np.arctan2(np.sin(ang - a0), np.cos(ang - a0)))
-        sec = valid_ring & (diff <= math.radians(42.0))
-        if int(np.count_nonzero(sec)) > 50:
-            sector_vals.append((float(v_chan[sec].mean()), a0))
+    if int(np.count_nonzero(valid_ring)) > 100 and float(np.std(v_chan[valid_ring])) < 26.0:
+        for deg in range(0, 360, 10):
+            a0 = math.radians(deg - 180)
+            diff = np.abs(np.arctan2(np.sin(ang - a0), np.cos(ang - a0)))
+            sec = valid_ring & (diff <= math.radians(42.0))
+            if int(np.count_nonzero(sec)) > 50:
+                sector_vals.append((float(v_chan[sec].mean()), a0))
     if sector_vals:
         best_v, best_a = max(sector_vals, key=lambda t: t[0])
         med_v = float(np.median([t[0] for t in sector_vals]))
@@ -852,13 +873,14 @@ def match_minimap_to_world(
         return wx, wy, best_score
 
     is_teyvat = reference_map.map_key == "teyvat"
+    local_fallback: tuple[float, float, float] | None = None
 
     # 1. Fast local ROI refinement around previous tracked coordinate
     if prev_world_pos is not None:
         prev_px, prev_py = reference_map.world_to_atlas_px(*prev_world_pos)
         res_ratio = reference_map.width / 4096.0
         if is_teyvat:
-            local_half = max(96, int(round(144 * res_ratio))) if use_blur else 112
+            local_half = max(96, int(round(104 * res_ratio))) if use_blur else 112
             local_scales = scales
         else:
             local_half = max(112, int(round(base_tpl * 0.90)))
@@ -871,12 +893,18 @@ def match_minimap_to_world(
             search_scales=local_scales,
             use_icon_mask=use_blur,
         )
-        if score >= 0.72:
+        local_dist = math.hypot(wx - prev_world_pos[0], wy - prev_world_pos[1])
+        if score >= 0.72 and (not (is_teyvat and use_blur) or local_dist <= 75.0 or score >= 0.88):
             return wx, wy, score
+        local_fallback = (wx, wy, score)
 
-        # 1b. City-zoom fallback: Genshin zooms the minimap ~3.1x in Teyvat cities (span ~32..47)
-        if is_teyvat and use_blur:
-            city_half = max(64, int(round(88 * res_ratio)))
+        # 1b. City-zoom fallback: Genshin zooms the minimap ~3.1x inside major city hubs
+        near_city_hub = any(
+            x0 <= prev_px <= x0 + roi_blur.shape[1] and y0 <= prev_py <= y0 + roi_blur.shape[0]
+            for _name, x0, y0, roi_blur in reference_map.city_rois
+        )
+        if is_teyvat and use_blur and near_city_hub:
+            city_half = max(48, int(round(64 * res_ratio)))
             cwx, cwy, cscore = _refine_in_roi(
                 prev_px,
                 prev_py,
@@ -884,9 +912,12 @@ def match_minimap_to_world(
                 search_scales=(0.29, 0.32, 0.36, 0.42),
                 use_icon_mask=True,
             )
-            if cscore >= 0.65 and cscore >= score:
+            city_dist = math.hypot(cwx - prev_world_pos[0], cwy - prev_world_pos[1])
+            if cscore >= 0.65 and cscore >= score and (city_dist <= 60.0 or cscore >= 0.88):
                 return cwx, cwy, cscore
-        if use_blur and score >= 0.58:
+            if cscore > local_fallback[2]:
+                local_fallback = (cwx, cwy, cscore)
+        if use_blur and score >= 0.58 and (not is_teyvat or local_dist <= 75.0):
             return wx, wy, score
 
     # 2. Coarse pass across downsampled BGR atlas -> refine top peaks at full resolution
@@ -922,8 +953,8 @@ def match_minimap_to_world(
         )
         if not np.all(np.isfinite(coarse_sq)):
             coarse_sq = np.nan_to_num(coarse_sq, nan=1.0, posinf=1.0, neginf=1.0)
-        coarse_res = 0.55 * np.clip(coarse_cc, 0.0, 1.0) + 0.45 * np.clip(
-            1.0 - coarse_sq, 0.0, 1.0
+        coarse_res = np.clip(coarse_cc, 0.0, 1.0) * (
+            0.65 + 0.35 * np.clip(1.0 - coarse_sq, 0.0, 1.0)
         )
     else:
         coarse_res = coarse_cc
@@ -994,7 +1025,10 @@ def match_minimap_to_world(
                 break
 
         if best_city[2] > best_result[2]:
-            return best_city
+            best_result = best_city
+
+    if local_fallback is not None and local_fallback[2] > best_result[2]:
+        return local_fallback
 
     return best_result
 
@@ -1030,6 +1064,93 @@ def detect_underground_minimap_style(minimap_bgr: np.ndarray) -> tuple[bool, flo
     return is_cave_style, slate_ratio
 
 
+_UNDERGROUND_FLOOR_CACHE_MAX = 64
+_UNDERGROUND_FLOOR_CACHE: OrderedDict[
+    tuple[str, int, int, float, float],
+    tuple[np.ndarray, int, int, int, int],
+] = OrderedDict()
+
+
+def _load_prepared_underground_floor(
+    img_path: Path,
+    minimap_world_span: float,
+    world_bounds: tuple[float, float, float, float],
+) -> tuple[np.ndarray, int, int, int, int] | None:
+    """Load, alpha-composite, downscale (base_tpl <= 64px), pad, and blur a floor PNG."""
+    min_x, min_y, max_x, max_y = world_bounds
+    span_x = max_x - min_x
+    if span_x <= 0.0 or max_y <= min_y:
+        return None
+
+    try:
+        st = img_path.stat()
+    except OSError:
+        return None
+
+    cache_key = (
+        str(img_path.resolve()),
+        int(st.st_mtime_ns),
+        int(st.st_size),
+        round(float(minimap_world_span), 2),
+        round(float(span_x), 2),
+    )
+    cached = _UNDERGROUND_FLOOR_CACHE.get(cache_key)
+    if cached is not None:
+        _UNDERGROUND_FLOOR_CACHE.move_to_end(cache_key)
+        return cached
+
+    raw = cv2.imread(str(img_path), cv2.IMREAD_UNCHANGED)
+    if raw is None or raw.size == 0:
+        return None
+
+    if raw.ndim == 3 and raw.shape[2] == 4:
+        alpha = raw[:, :, 3]
+        composited = raw[:, :, :3].copy()
+        composited[alpha <= 128] = (38, 35, 32)
+    else:
+        composited = _ensure_bgr(raw)
+
+    img_h, img_w = composited.shape[:2]
+    if img_w <= 0 or img_h <= 0:
+        return None
+
+    world_per_px = span_x / float(img_w)
+    if world_per_px <= 0.0:
+        return None
+
+    base_tpl_native = minimap_world_span / world_per_px
+    if base_tpl_native > 64.0:
+        downscale = 64.0 / base_tpl_native
+        sw = max(32, int(round(img_w * downscale)))
+        sh = max(32, int(round(img_h * downscale)))
+        scaled = cv2.resize(composited, (sw, sh), interpolation=cv2.INTER_AREA)
+    else:
+        sw, sh = img_w, img_h
+        scaled = composited
+
+    base_tpl = max(16, int(round(minimap_world_span / (span_x / float(sw)))))
+    max_tpl = max(16, int(round(base_tpl * 1.15)))
+    pad = max((max_tpl + 1) // 2, 24)
+
+    padded_floor = cv2.copyMakeBorder(
+        scaled,
+        pad,
+        pad,
+        pad,
+        pad,
+        cv2.BORDER_CONSTANT,
+        value=(38, 35, 32),
+    )
+    padded_blur = cv2.GaussianBlur(padded_floor, (3, 3), 0)
+    padded_blur.setflags(write=False)
+
+    entry = (padded_blur, sw, sh, base_tpl, pad)
+    _UNDERGROUND_FLOOR_CACHE[cache_key] = entry
+    while len(_UNDERGROUND_FLOOR_CACHE) > _UNDERGROUND_FLOOR_CACHE_MAX:
+        _UNDERGROUND_FLOOR_CACHE.popitem(last=False)
+    return entry
+
+
 def match_minimap_against_underground_floors(
     minimap_bgr: np.ndarray,
     candidate_floors: Sequence[UndergroundFloorOverlay],
@@ -1058,40 +1179,13 @@ def match_minimap_against_underground_floors(
         img_path = images_dir / f"{floor.floor_id}.png"
         if not img_path.is_file():
             continue
-        raw = cv2.imread(str(img_path), cv2.IMREAD_UNCHANGED)
-        if raw is None or raw.size == 0:
-            continue
-
-        if raw.ndim == 3 and raw.shape[2] == 4:
-            alpha = raw[:, :, 3]
-            composited = raw[:, :, :3].copy()
-            composited[alpha <= 128] = (38, 35, 32)
-        else:
-            composited = _ensure_bgr(raw)
-
-        img_h, img_w = composited.shape[:2]
-        min_x, min_y, max_x, max_y = floor.world_bounds
-        if img_w <= 0 or img_h <= 0 or max_x <= min_x or max_y <= min_y:
-            continue
-
-        world_per_px = (max_x - min_x) / float(img_w)
-        if world_per_px <= 0.0:
-            continue
-
-        base_tpl = max(16, int(round(minimap_world_span / world_per_px)))
-        max_tpl = max(16, int(round(base_tpl * 1.15)))
-        pad = max((max_tpl + 1) // 2, 32)
-
-        padded_floor = cv2.copyMakeBorder(
-            composited,
-            pad,
-            pad,
-            pad,
-            pad,
-            cv2.BORDER_CONSTANT,
-            value=(38, 35, 32),
+        prepared = _load_prepared_underground_floor(
+            img_path, minimap_world_span, floor.world_bounds
         )
-        padded_blur = cv2.GaussianBlur(padded_floor, (3, 3), 0)
+        if prepared is None:
+            continue
+        padded_blur, img_w, img_h, base_tpl, pad = prepared
+        min_x, min_y, max_x, max_y = floor.world_bounds
 
         for scale in (0.85, 1.0, 1.15):
             tpl_size = max(16, int(round(base_tpl * scale)))
@@ -1282,7 +1376,8 @@ def capture_minimap_monitor_frame(monitor_index: int) -> np.ndarray:
 
 
 LOST_FIX_REJECTED_FRAMES = 3
-SURFACE_UNDERGROUND_FALLBACK_CONF = 0.60
+SURFACE_UNDERGROUND_FALLBACK_CONF = 0.65
+NEARBY_UNDERGROUND_MAX_CANDIDATES = 14
 
 
 @dataclass(frozen=True)
@@ -1309,6 +1404,7 @@ def _match_frame_pure(
     active_map_key: SubMapKey,
     region_label: str,
     prev_coords: tuple[float, float] | None,
+    prev_floor_id: int | None = None,
     underground_dir: Path,
     confidence_threshold: float,
     underground_scan_offset: int = 0,
@@ -1320,6 +1416,58 @@ def _match_frame_pure(
         )
 
     minimap = crop_minimap_from_frame(frame_bgr)
+    minimap_gray = cv2.cvtColor(minimap, cv2.COLOR_BGR2GRAY)
+    mask_256 = build_minimap_terrain_mask(MINIMAP_CROP_SIZE)
+    _, stddev = cv2.meanStdDev(minimap_gray, mask=mask_256)
+    gray_std = float(stddev[0][0])
+
+    # Fast path when already locked onto an underground floor: stay locked without a surface pass
+    if (
+        active_map_key == "teyvat"
+        and prev_floor_id is not None
+        and prev_coords is not None
+        and gray_std >= 12.0
+    ):
+        active_candidates: list[UndergroundFloorOverlay] = []
+        seen_active: set[int] = set()
+        prev_fl = underground_floors_service.get_floor_by_id(
+            prev_floor_id, underground_dir=underground_dir
+        )
+        if prev_fl is not None:
+            seen_active.add(prev_fl.floor_id)
+            active_candidates.append(prev_fl)
+        for fl in underground_floors_service.find_nearby_floors(
+            prev_coords[0],
+            prev_coords[1],
+            radius=120.0,
+            underground_dir=underground_dir,
+        ):
+            if fl.floor_id not in seen_active:
+                seen_active.add(fl.floor_id)
+                active_candidates.append(fl)
+        if active_candidates:
+            active_match = match_minimap_against_underground_floors(
+                minimap,
+                active_candidates,
+                underground_dir / "images",
+                minimap_world_span=reference_map.minimap_world_span,
+                min_confidence=max(0.72, confidence_threshold),
+                max_candidates=4,
+            )
+            if active_match is not None:
+                floor_id, floor_name, fwx, fwy, fconf = active_match
+                angle = estimate_player_angle(minimap)
+                return _RawCvMatch(
+                    x=fwx,
+                    y=fwy,
+                    angle=angle,
+                    confidence=fconf,
+                    region=region_label,
+                    is_underground=True,
+                    active_floor_id=floor_id,
+                    active_floor_name=floor_name,
+                )
+
     surface_wx, surface_wy, surface_conf = match_minimap_to_world(
         minimap,
         reference_map,
@@ -1328,9 +1476,9 @@ def _match_frame_pure(
 
     if active_map_key == "teyvat" and surface_conf < SURFACE_UNDERGROUND_FALLBACK_CONF:
         cave_style, _ = detect_underground_minimap_style(minimap)
-        if cave_style:
+        if cave_style or gray_std >= 12.0:
             candidates: list[UndergroundFloorOverlay] = []
-            max_floor_candidates = 6
+            max_floor_candidates = NEARBY_UNDERGROUND_MAX_CANDIDATES
             if prev_coords is not None:
                 candidates = list(
                     underground_floors_service.find_nearby_floors(
@@ -1371,12 +1519,17 @@ def _match_frame_pure(
                 max_floor_candidates = UNDERGROUND_COLD_BATCH_SIZE
 
             if candidates:
+                ug_min_conf = (
+                    max(0.55, confidence_threshold)
+                    if cave_style
+                    else max(0.64, confidence_threshold, surface_conf + 0.08)
+                )
                 floor_match = match_minimap_against_underground_floors(
                     minimap,
                     candidates,
                     underground_dir / "images",
                     minimap_world_span=reference_map.minimap_world_span,
-                    min_confidence=max(0.55, confidence_threshold),
+                    min_confidence=ug_min_conf,
                     max_candidates=max_floor_candidates,
                 )
                 if floor_match is not None:
@@ -1393,19 +1546,20 @@ def _match_frame_pure(
                         active_floor_name=floor_name,
                     )
 
-            if surface_conf > 0.0 and surface_conf >= confidence_threshold:
-                angle = estimate_player_angle(minimap)
-                return _RawCvMatch(
-                    x=surface_wx,
-                    y=surface_wy,
-                    angle=angle,
-                    confidence=surface_conf,
-                    region=region_label,
-                    is_underground=True,
-                    active_floor_id=None,
-                    active_floor_name=None,
-                )
-            return None
+            if cave_style:
+                if surface_conf > 0.0 and surface_conf >= confidence_threshold:
+                    angle = estimate_player_angle(minimap)
+                    return _RawCvMatch(
+                        x=surface_wx,
+                        y=surface_wy,
+                        angle=angle,
+                        confidence=surface_conf,
+                        region=region_label,
+                        is_underground=True,
+                        active_floor_id=None,
+                        active_floor_name=None,
+                    )
+                return None
 
     if surface_conf <= 0.0 or surface_conf < confidence_threshold:
         return None
@@ -1428,6 +1582,7 @@ def _capture_and_match_snapshot(
     reference_map: ReferenceMap | None,
     active_map_key: SubMapKey,
     prev_coords: tuple[float, float] | None,
+    prev_floor_id: int | None = None,
     underground_dir: Path,
     confidence_threshold: float,
     underground_scan_offset: int = 0,
@@ -1439,6 +1594,7 @@ def _capture_and_match_snapshot(
         active_map_key=active_map_key,
         region_label=active_map_key,
         prev_coords=prev_coords,
+        prev_floor_id=prev_floor_id,
         underground_dir=underground_dir,
         confidence_threshold=confidence_threshold,
         underground_scan_offset=underground_scan_offset,
@@ -1542,6 +1698,13 @@ class MinimapTrackerService:
             return (self.smoother.current.x, self.smoother.current.y)
         return None
 
+    def _current_prev_floor_id(self) -> int | None:
+        if self._last_position is not None and not self._last_position.stale:
+            return self._last_position.active_floor_id
+        if self.smoother.current is not None and not self._fix_lost:
+            return self.smoother.current.active_floor_id
+        return None
+
     def _apply_raw_match_locked(self, raw_match: _RawCvMatch | None) -> PlayerPosition | None:
         if raw_match is None:
             self._underground_scan_offset += UNDERGROUND_COLD_BATCH_SIZE
@@ -1571,6 +1734,7 @@ class MinimapTrackerService:
             active_map_key=self._active_map_key,
             region_label=region or self._active_map_key,
             prev_coords=self._current_prev_coords(),
+            prev_floor_id=self._current_prev_floor_id(),
             underground_dir=self._underground_dir,
             confidence_threshold=self.smoother.confidence_threshold,
             underground_scan_offset=self._underground_scan_offset,
@@ -1801,6 +1965,7 @@ class MinimapTrackerService:
                         snap_map_key = self._active_map_key
                         snap_ref = self.reference_map
                         snap_prev_coords = self._current_prev_coords()
+                        snap_prev_floor_id = self._current_prev_floor_id()
                         snap_underground_dir = self._underground_dir
                         snap_conf_threshold = self.smoother.confidence_threshold
                         snap_monitor_index = self.settings.MONITOR_INDEX
@@ -1813,6 +1978,7 @@ class MinimapTrackerService:
                             reference_map=snap_ref,
                             active_map_key=snap_map_key,
                             prev_coords=snap_prev_coords,
+                            prev_floor_id=snap_prev_floor_id,
                             underground_dir=snap_underground_dir,
                             confidence_threshold=snap_conf_threshold,
                             underground_scan_offset=snap_scan_offset,

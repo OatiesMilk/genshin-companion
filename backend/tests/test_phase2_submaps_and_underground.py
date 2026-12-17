@@ -1209,3 +1209,129 @@ def test_underground_path_traversal_and_cdn_redirect_size_caps(
         assert ok_ref.status_code == 200
         assert ok_ref.headers.get("content-type", "").startswith("image/png")
 
+
+@pytest.mark.asyncio
+async def test_bright_icy_underground_floor_matching_and_downscaled_latency(
+    tmp_path: Path,
+) -> None:
+    """Wingspan Peak regression: bright icy/teal caverns lock fast without slate style."""
+    import time
+
+    # 1. Build a bright high-res icy/teal underground floor (1200x1000, meanV > 150, meanS > 70)
+    w, h = 1200, 1000
+    floor_bgra = np.zeros((h, w, 4), dtype=np.uint8)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    b = np.clip(215.0 + 25.0 * np.sin(xx * 0.04 + yy * 0.025), 140, 248)
+    g = np.clip(185.0 + 28.0 * np.cos(yy * 0.035 - xx * 0.02), 120, 235)
+    r = np.clip(125.0 + 22.0 * np.sin((xx - yy) * 0.03), 75, 190)
+    floor_bgra[:, :, 0] = b.astype(np.uint8)
+    floor_bgra[:, :, 1] = g.astype(np.uint8)
+    floor_bgra[:, :, 2] = r.astype(np.uint8)
+    floor_bgra[:, :, 3] = 255
+    # Distinct crystal cavern structures & rail lines
+    cv2.circle(floor_bgra, (600, 500), 110, (240, 215, 150, 255), thickness=-1)
+    cv2.circle(floor_bgra, (600, 500), 65, (150, 115, 70, 255), thickness=-1)
+    cv2.line(floor_bgra, (180, 240), (1020, 760), (95, 140, 195, 255), thickness=24)
+    cv2.rectangle(floor_bgra, (450, 320), (740, 680), (225, 190, 130, 255), thickness=18)
+
+    world_bounds = (100.0, 2300.0, 580.0, 2700.0)
+    cave_frame = _render_cave_minimap_from_floor(floor_bgra, world_bounds, 340.0, 2500.0)
+    cave_crop = minimap_cv.crop_minimap_from_frame(cave_frame)
+
+    # Confirm non-slate bright cavern is rejected by dark-slate detector
+    is_slate_cave, slate_ratio = detect_underground_minimap_style(cave_crop)
+    assert is_slate_cave is False
+    assert slate_ratio < 0.25
+
+    ug_dir = tmp_path / "underground"
+    images_dir = ug_dir / "images"
+    images_dir.mkdir(parents=True, exist_ok=True)
+    cv2.imwrite(str(images_dir / "349.png"), floor_bgra)
+    (ug_dir / "floors.json").write_text(
+        json.dumps(
+            {
+                "source": "test",
+                "map_key": "teyvat",
+                "floors": [
+                    {
+                        "floor_id": 349,
+                        "group_id": 90,
+                        "name": "Novokitezhgrad Test Cavern",
+                        "short_name": "NK",
+                        "region": "Snezhnaya",
+                        "world_bounds": list(world_bounds),
+                        "lat_lng_bounds": [[143.75, 6.25], [168.75, 36.25]],
+                        "width": w,
+                        "height": h,
+                        "entrance_x": 340.0,
+                        "entrance_y": 2500.0,
+                        "source_url": "https://act-upload.hoyoverse.com/map_manage/349.png",
+                        "local_image": "images/349.png",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    # Surface atlas with crisp landmarks at (340, 2500) on 2048x2048 canvas
+    synth_base = ReferenceMap.build_synthetic_atlas(1024, seed=4242)
+    up_2048 = cv2.resize(synth_base.atlas_bgr, (2048, 2048), interpolation=cv2.INTER_LINEAR)
+    px_s, py_s = 1109, 399
+    cv2.circle(up_2048, (px_s, py_s), 18, (130, 210, 145), -1)
+    cv2.line(up_2048, (px_s - 30, py_s - 20), (px_s + 30, py_s + 25), (230, 215, 165), 4)
+    cv2.rectangle(up_2048, (px_s - 22, py_s + 5), (px_s - 4, py_s + 24), (115, 165, 215), -1)
+    synth_surface = ReferenceMap.from_bgr(
+        up_2048,
+        max_dim=2048,
+        minimap_world_span=112.0,
+        coarse_scale=0.5,
+        map_key="teyvat",
+    )
+    surface_frame = synth_surface.render_synthetic_frame(340.0, 2500.0, 0.0)
+
+    ws_hub = WebSocketHub()
+    svc = MinimapTrackerService(
+        Settings(_env_file=None, MOCK_MODE=True, MAP_CONFIDENCE_THRESHOLD=0.55),
+        ws_hub,
+        reference_map=synth_surface,
+        submaps_dir=tmp_path / "submaps",
+        underground_dir=ug_dir,
+    )
+    svc._running = True
+
+    # 2. Transition from nearby surface position into bright underground floor
+    p_surf = svc.process_frame(surface_frame)
+    assert p_surf is not None
+    assert p_surf.is_underground is False
+    await svc._handle_tick_result(p_surf)
+
+    t0 = time.perf_counter()
+    p_ug_nearby = svc.process_frame(cave_frame)
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    assert p_ug_nearby is not None
+    assert p_ug_nearby.is_underground is True
+    assert p_ug_nearby.active_floor_id == 349
+    assert abs(p_ug_nearby.x - 340.0) <= 25.0
+    assert abs(p_ug_nearby.y - 2500.0) <= 25.0
+    assert elapsed_ms < 2000.0, f"Surface->underground transition took {elapsed_ms:.1f}ms"
+    await svc._handle_tick_result(p_ug_nearby)
+
+    # Second tick uses cached downscaled floor + active_floor_id fast path
+    t1 = time.perf_counter()
+    p_ug_fast = svc.process_frame(cave_frame)
+    fast_ms = (time.perf_counter() - t1) * 1000.0
+    assert p_ug_fast is not None
+    assert p_ug_fast.is_underground is True
+    assert p_ug_fast.active_floor_id == 349
+    assert fast_ms < 500.0, f"Steady-state underground match took {fast_ms:.1f}ms"
+
+    # 3. Cold start / post-resync also acquires the bright non-slate underground floor
+    await svc.resync()
+    p_cold = svc.process_frame(cave_frame)
+    assert p_cold is not None
+    assert p_cold.is_underground is True
+    assert p_cold.active_floor_id == 349
+    assert abs(p_cold.x - 340.0) <= 25.0
+    assert abs(p_cold.y - 2500.0) <= 25.0
+

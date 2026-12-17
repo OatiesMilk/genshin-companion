@@ -303,6 +303,10 @@ export function PlannerPanel({
     Record<string, boolean>
   >({});
   const [sliderDrafts, setSliderDrafts] = useState<Record<string, number>>({});
+  const sliderDraftsRef = useRef<Record<string, number>>({});
+  sliderDraftsRef.current = sliderDrafts;
+  const sliderCommitSeqRef = useRef<Record<string, number>>({});
+  const activeDragKeysRef = useRef<Set<string>>(new Set());
   const [editingMaterialKey, setEditingMaterialKey] = useState<string | null>(
     null
   );
@@ -859,16 +863,39 @@ export function PlannerPanel({
     const isEditing = editingMaterialKey === busyKey;
 
     const commitSliderValue = (nextVal: number) => {
-      setSliderDrafts((prev) => {
-        if (!(busyKey in prev)) return prev;
-        const copy = { ...prev };
-        delete copy[busyKey];
-        return copy;
-      });
-      const clamped = Math.min(item.required, Math.max(0, Math.round(nextVal)));
-      if (clamped !== item.owned) {
-        void handleUpdateMaterial(kind, buildId, item.key, clamped, updater);
+      if (!activeDragKeysRef.current.has(busyKey)) {
+        return;
       }
+      activeDragKeysRef.current.delete(busyKey);
+
+      const clamped = Math.min(item.required, Math.max(0, Math.round(nextVal)));
+      const seq = (sliderCommitSeqRef.current[busyKey] ?? 0) + 1;
+      sliderCommitSeqRef.current[busyKey] = seq;
+
+      const clearDraftIfCurrent = () => {
+        if (sliderCommitSeqRef.current[busyKey] !== seq) return;
+        setSliderDrafts((prev) => {
+          if (!(busyKey in prev)) return prev;
+          const copy = { ...prev };
+          delete copy[busyKey];
+          return copy;
+        });
+      };
+
+      if (clamped === item.owned) {
+        clearDraftIfCurrent();
+        return;
+      }
+
+      // Keep draft visible until the async update resolves to prevent thumb snap-back flicker
+      setSliderDrafts((prev) => ({ ...prev, [busyKey]: clamped }));
+      void handleUpdateMaterial(
+        kind,
+        buildId,
+        item.key,
+        clamped,
+        updater
+      ).finally(clearDraftIfCurrent);
     };
 
     const commitInlineEdit = () => {
@@ -1009,9 +1036,15 @@ export function PlannerPanel({
               aria-label={`${item.name} progress slider`}
               onChange={(e) => {
                 const raw = Number(e.target.value);
-                const val = Math.min(item.required, raw);
+                const val = Math.min(item.required, Math.max(0, raw));
+                activeDragKeysRef.current.add(busyKey);
+                sliderCommitSeqRef.current[busyKey] =
+                  (sliderCommitSeqRef.current[busyKey] ?? 0) + 1;
                 setSliderDrafts((prev) => ({ ...prev, [busyKey]: val }));
               }}
+              onPointerUp={(e) =>
+                commitSliderValue(Number((e.target as HTMLInputElement).value))
+              }
               onMouseUp={(e) =>
                 commitSliderValue(Number((e.target as HTMLInputElement).value))
               }
@@ -1021,29 +1054,37 @@ export function PlannerPanel({
               onKeyUp={(e) =>
                 commitSliderValue(Number((e.target as HTMLInputElement).value))
               }
+              onBlur={() => {
+                const draft = sliderDraftsRef.current[busyKey];
+                if (draft !== undefined) {
+                  commitSliderValue(draft);
+                }
+              }}
               className={`h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-ui-card ${
                 done ? "accent-emerald-500" : "ui-slider"
               }`}
             />
-            {!done && (
-              <button
-                type="button"
-                disabled={itemBusy}
-                onClick={() =>
-                  void handleUpdateMaterial(
-                    kind,
-                    buildId,
-                    item.key,
-                    item.required,
-                    updater
-                  )
-                }
-                title={`Set ${item.name} to ${item.required.toLocaleString()}`}
-                className="rounded border border-ui-strong bg-ui-card hover:border-ui-gold-border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-ui-secondary hover:text-ui-gold-text transition-colors disabled:opacity-40"
-              >
-                Max
-              </button>
-            )}
+            <button
+              type="button"
+              disabled={itemBusy || done}
+              tabIndex={done ? -1 : 0}
+              aria-hidden={done}
+              onClick={() =>
+                void handleUpdateMaterial(
+                  kind,
+                  buildId,
+                  item.key,
+                  item.required,
+                  updater
+                )
+              }
+              title={`Set ${item.name} to ${item.required.toLocaleString()}`}
+              className={`shrink-0 min-w-[34px] rounded border border-ui-strong bg-ui-card hover:border-ui-gold-border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-ui-secondary hover:text-ui-gold-text transition-colors disabled:opacity-40 ${
+                done ? "invisible pointer-events-none" : ""
+              }`}
+            >
+              Max
+            </button>
           </div>
         )}
       </div>

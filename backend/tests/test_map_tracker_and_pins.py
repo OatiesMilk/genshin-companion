@@ -606,3 +606,70 @@ def test_legacy_starter_pins_cleaned_once_while_preserving_custom_pins(
         pins = tc.get("/api/map/pins").json()
         assert [p["title"] for p in pins] == ["My Keep Pin"]
         assert pins[0]["is_custom"] is True
+
+
+def test_snow_minimap_masking_scoring_and_angle_estimation() -> None:
+    """Wingspan Peak regression: snowy patches keep mask, reject mismatches, & keep heading."""
+    rng = np.random.default_rng(20261217)
+
+    # 1. Uniform cyan-blue snow (H=100, S=95, V=220) without a localized FOV cone
+    snow_uniform = np.full((256, 256, 3), (220, 193, 138), dtype=np.uint8)
+    noise = rng.integers(-6, 7, size=(256, 256, 3), dtype=np.int16)
+    snow_uniform = np.clip(snow_uniform.astype(np.int16) + noise, 0, 255).astype(np.uint8)
+    assert int(np.count_nonzero(minimap_cv._build_camera_cone_mask(snow_uniform))) == 0
+
+    # Real localized cyan FOV cone still gets detected cleanly
+    cone_patch = np.full((256, 256, 3), (75, 115, 70), dtype=np.uint8)
+    cone_pts = np.array([[128, 128], [160, 62], [194, 96]], dtype=np.int32)
+    cv2.fillPoly(cone_patch, [cone_pts], (240, 220, 90))
+    assert int(np.count_nonzero(minimap_cv._build_camera_cone_mask(cone_patch))) > 100
+
+    # 2. Bright white-blue snow preserves > 80% of base terrain mask (no snow-peak erasure)
+    base_mask = minimap_cv.build_minimap_terrain_mask(256)
+    snow_scene = np.full((256, 256, 3), (242, 232, 215), dtype=np.uint8)
+    cv2.line(snow_scene, (20, 50), (230, 200), (175, 150, 120), thickness=8)
+    cv2.rectangle(snow_scene, (40, 140), (110, 220), (215, 195, 165), thickness=-1)
+    icon_free = minimap_cv._build_ui_icon_free_mask(snow_scene, base_mask)
+    assert np.count_nonzero(icon_free) >= 0.80 * np.count_nonzero(base_mask)
+
+    # 3. Multiplicative color-similarity scoring does not inflate unrelated bright-snow patches
+    tpl_a = np.full((64, 64, 3), (240, 226, 208), dtype=np.uint8)
+    cv2.line(tpl_a, (6, 12), (56, 52), (165, 142, 118), thickness=5)
+    cv2.circle(tpl_a, (44, 18), 9, (190, 168, 138), thickness=-1)
+
+    search_b = np.full((96, 96, 3), (238, 224, 206), dtype=np.uint8)
+    cv2.line(search_b, (78, 10), (18, 82), (162, 140, 115), thickness=5)
+    cv2.rectangle(search_b, (12, 12), (34, 34), (195, 175, 145), thickness=-1)
+
+    mask_64 = cv2.resize(base_mask, (64, 64), interpolation=cv2.INTER_NEAREST)
+    mismatch_score, _, _ = minimap_cv._run_masked_template_match(
+        search_b, tpl_a, mask_64, use_color_similarity=True
+    )
+    assert mismatch_score < 0.45
+
+    search_match = np.full((96, 96, 3), (240, 226, 208), dtype=np.uint8)
+    search_match[16:80, 16:80] = tpl_a
+    true_score, _, _ = minimap_cv._run_masked_template_match(
+        search_match, tpl_a, mask_64, use_color_similarity=True
+    )
+    assert true_score >= 0.85
+
+    # 4. Player heading arrow remains readable over bright snow (BGR=(242, 232, 215))
+    bright_snow_mm = np.full((256, 256, 3), (242, 232, 215), dtype=np.uint8)
+    rad = math.radians(45.0)
+    fx, fy = math.sin(rad), -math.cos(rad)
+    rx, ry = math.cos(rad), math.sin(rad)
+    c = 128
+    arrow_poly = np.array(
+        [
+            [int(round(c + fx * 15)), int(round(c + fy * 15))],
+            [int(round(c - fx * 10 - rx * 9)), int(round(c - fy * 10 - ry * 9))],
+            [int(round(c - fx * 4)), int(round(c - fy * 4))],
+            [int(round(c - fx * 10 + rx * 9)), int(round(c - fy * 10 + ry * 9))],
+        ],
+        dtype=np.int32,
+    )
+    cv2.fillPoly(bright_snow_mm, [arrow_poly], (255, 252, 248))
+    est_angle = estimate_player_angle(bright_snow_mm)
+    angle_diff = abs(((est_angle - 45.0 + 540.0) % 360.0) - 180.0)
+    assert angle_diff <= 15.0
