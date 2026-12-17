@@ -177,7 +177,11 @@ def test_tracker_origin_guard_idempotency_and_mock_ws_stream(
     )
     app = create_app(settings, ws_interval_seconds=60.0)
 
-    with TestClient(app) as tc:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as tc:
         # Health check M1/M2 compatibility intact
         assert tc.get("/api/health").json() == {
             "status": "ok",
@@ -216,7 +220,7 @@ def test_tracker_origin_guard_idempotency_and_mock_ws_stream(
         )
         assert mss_called is False
 
-        with tc.websocket_connect("/ws") as ws:
+        with tc.websocket_connect("ws://127.0.0.1:8000/ws") as ws:
             # First WS frame MUST remain notes_update; ping->pong immediate
             first_frame = ws.receive_json()
             assert first_frame["type"] == "notes_update"
@@ -319,7 +323,11 @@ def test_live_mode_missing_monitors_503_and_midrun_capture_error_clean_stop(
             "Client",
             side_effect=AssertionError("genshin.Client must never be called in offline test"),
         ) as mock_hoyolab_client,
-        TestClient(app) as tc,
+        TestClient(
+            app,
+            base_url="http://127.0.0.1:8000",
+            headers={"X-Genshin-Companion-Action": "api"},
+        ) as tc,
     ):
         fail_res = tc.post("/api/map/tracker/start")
         assert fail_res.status_code == 503
@@ -360,7 +368,7 @@ def test_live_mode_missing_monitors_503_and_midrun_capture_error_clean_stop(
 
         monkeypatch.setattr(minimap_cv.mss, "mss", _FlakyMSS)
 
-        with tc.websocket_connect("/ws") as ws:
+        with tc.websocket_connect("ws://127.0.0.1:8000/ws") as ws:
             ws.receive_json()  # initial error or notes_update
 
             start_ok = tc.post("/api/map/tracker/start")
@@ -392,7 +400,11 @@ def test_lifespan_shutdown_stops_running_tracker_before_db_close(tmp_path: Path)
     )
     app = create_app(settings, ws_interval_seconds=60.0)
 
-    with TestClient(app) as tc:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as tc:
         res = tc.post("/api/map/tracker/start")
         assert res.status_code == 200
         assert app.state.tracker_service.status().running is True
@@ -409,7 +421,11 @@ def test_map_pins_seed_crud_null_validation_and_restart_persistence(
     settings = Settings(MOCK_MODE=True, DATABASE_PATH=db_path)
 
     app1 = create_app(settings)
-    with TestClient(app1) as tc1:
+    with TestClient(
+        app1,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as tc1:
         # Fresh installs start pin-free (no cluttered starter pins)
         seeded_res = tc1.get("/api/map/pins")
         assert seeded_res.status_code == 200
@@ -526,7 +542,11 @@ def test_map_pins_seed_crud_null_validation_and_restart_persistence(
 
     # Restart app against same SQLite DB -> edits, deletions, custom pin, and NULL route persist
     app2 = create_app(settings)
-    with TestClient(app2) as tc2:
+    with TestClient(
+        app2,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as tc2:
         reloaded = tc2.get("/api/map/pins").json()
         assert len(reloaded) == expected_count
         by_id = {p["id"]: p for p in reloaded}
@@ -578,7 +598,11 @@ def test_legacy_starter_pins_cleaned_once_while_preserving_custom_pins(
     asyncio.run(_seed_legacy_db())
 
     app = create_app(Settings(MOCK_MODE=True, DATABASE_PATH=db_path))
-    with TestClient(app) as tc:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as tc:
         pins = tc.get("/api/map/pins").json()
         assert [p["title"] for p in pins] == ["My Keep Pin"]
         assert pins[0]["is_custom"] is True

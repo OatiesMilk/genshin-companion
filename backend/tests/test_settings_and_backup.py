@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import sys
 from pathlib import Path
 
 import pytest
@@ -14,6 +15,16 @@ from app.config import Settings
 from app.db import Database
 from app.main import create_app
 from app.services import backup as backup_service
+
+
+def _assert_persisted_cookie(env_path: Path, cookie_key: str, raw_token: str) -> None:
+    env_text = env_path.read_text(encoding="utf-8")
+    if sys.platform == "win32":
+        assert raw_token not in env_text
+        assert "dpapi:" in env_text
+    else:
+        assert raw_token in env_text
+    assert Settings(_env_file=env_path).get_hoyolab_cookies()[cookie_key] == raw_token
 
 
 def _make_client(tmp_path: Path, **setting_overrides) -> tuple[TestClient, Path]:
@@ -36,7 +47,14 @@ def _make_client(tmp_path: Path, **setting_overrides) -> tuple[TestClient, Path]
     )
     app = create_app(settings=settings)
     app.state.env_file_path = env_path
-    return TestClient(app), env_path
+    return (
+        TestClient(
+            app,
+            base_url="http://127.0.0.1:8000",
+            headers={"X-Genshin-Companion-Action": "api"},
+        ),
+        env_path,
+    )
 
 
 def test_settings_get_never_leaks_raw_cookies_and_put_preserves_env(
@@ -93,7 +111,7 @@ def test_settings_get_never_leaks_raw_cookies_and_put_preserves_env(
         assert "UNRELATED_CUSTOM_KEY=keep_me_intact" in env_contents
         assert "SERVER_REGION=europe" in env_contents
         assert "ARTIFACT_HOTKEY=F10" in env_contents
-        assert f"HOYOLAB_LTOKEN_V2={new_token}" in env_contents
+        _assert_persisted_cookie(env_path, "ltoken_v2", new_token)
 
         # Secrets must never appear in logs
         assert secret_ltoken not in caplog.text
@@ -311,7 +329,10 @@ def test_backup_import_cancellation_rolls_back_open_transaction(tmp_path: Path) 
 
             def _cancelling_execute(sql: str, *args, **kwargs):
                 nonlocal delete_seen
-                if sql.strip().upper().startswith("DELETE FROM MAP_PINS") and not delete_seen:
+                if (
+                    sql.strip().upper().replace('"', "").startswith("DELETE FROM MAP_PINS")
+                    and not delete_seen
+                ):
                     delete_seen = True
 
                     async def _delete_then_cancel():
@@ -1170,13 +1191,13 @@ def test_remember_opt_out_after_import_removes_disk_credentials_and_keeps_ram_se
         )
         assert imp.status_code == 200
         assert imp.json()["cookie_storage"] == "env"
-        assert tok in env_path.read_text(encoding="utf-8")
+        _assert_persisted_cookie(env_path, "ltoken_v2", tok)
 
         # 2. Unrelated preference save (omitting persist_cookies) keeps .env storage intact
         pref_only = client.put("/api/settings", json={"monitor_index": 2})
         assert pref_only.status_code == 200
         assert pref_only.json()["cookie_storage"] == "env"
-        assert tok in env_path.read_text(encoding="utf-8")
+        _assert_persisted_cookie(env_path, "ltoken_v2", tok)
 
         # 3. User goes Back, turns Remember off, and finishes Step 2 -> session RAM-only
         opt_out = client.put(
@@ -1209,7 +1230,7 @@ def test_remember_opt_out_after_import_removes_disk_credentials_and_keeps_ram_se
         opt_in = client.put("/api/settings", json={"persist_cookies": True})
         assert opt_in.status_code == 200
         assert opt_in.json()["cookie_storage"] == "env"
-        assert tok in env_path.read_text(encoding="utf-8")
+        _assert_persisted_cookie(env_path, "ltoken_v2", tok)
 
 
 def test_monitor_index_update_propagates_to_live_artifact_scan(
@@ -1263,7 +1284,11 @@ def test_monitor_index_update_propagates_to_live_artifact_scan(
     monkeypatch.setattr(ocr_mod, "capture_monitor_frame", _fake_capture)
     monkeypatch.setattr(ocr_mod, "run_ocr_on_frame", _fake_ocr)
 
-    with TestClient(app, base_url="http://127.0.0.1:8000") as client:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as client:
         put_res = client.put("/api/settings", json={"monitor_index": 2})
         assert put_res.status_code == 200
         assert put_res.json()["monitor_index"] == 2
@@ -1274,7 +1299,10 @@ def test_monitor_index_update_propagates_to_live_artifact_scan(
 
         scan_res = client.post(
             "/api/artifacts/scan",
-            headers={"Origin": "http://127.0.0.1:8000"},
+            headers={
+                "Origin": "http://127.0.0.1:8000",
+                "X-Genshin-Companion-Action": "api",
+            },
         )
         assert scan_res.status_code == 200
         assert captured_monitors == [2]
@@ -1308,7 +1336,7 @@ def test_repeat_ram_only_import_removes_persisted_env_credentials(
         )
         assert imp1.status_code == 200
         assert imp1.json()["cookie_storage"] == "env"
-        assert tok in env_path.read_text(encoding="utf-8")
+        _assert_persisted_cookie(env_path, "ltoken_v2", tok)
 
         # 2. Repeat import for the same account with Remember turned off (RAM-only)
         imp2 = client.post(
@@ -1337,3 +1365,588 @@ def test_repeat_ram_only_import_removes_persisted_env_credentials(
         assert "HOYOLAB_LTOKEN_V2" not in env_disk
         fresh_settings = Settings(_env_file=env_path)
         assert fresh_settings.has_valid_cookie_pair() is False
+
+
+def test_backup_import_enforces_size_row_limits_and_schema_validation(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    """P1-5 regression: oversized, over-row, or malformed backups fail before mutating DB."""
+    import json
+
+    from app.routers import settings_backup as sb_router
+
+    client, _ = _make_client(tmp_path)
+    expected_tables = list(backup_service.USER_BACKUP_TABLES)
+
+    with client:
+        # Seed a valid character build + pin first
+        build_res = client.post(
+            "/api/planner/builds",
+            json={
+                "character_key": "amber",
+                "current_level": 1,
+                "current_ascended": False,
+                "target_level": 90,
+            },
+        )
+        assert build_res.status_code == 201
+
+        # 1. Oversized payload returns 413
+        monkeypatch.setattr(sb_router, "MAX_BACKUP_IMPORT_BYTES", 256)
+        big_payload = json.dumps(
+            {
+                "schema_version": 1,
+                "tables": {t: [] for t in expected_tables},
+                "pad": "x" * 400,
+            }
+        )
+        r_413 = client.post(
+            "/api/backup/import",
+            content=big_payload,
+            headers={"Content-Type": "application/json"},
+        )
+        assert r_413.status_code == 413
+        monkeypatch.undo()
+
+        # 2. Excessive row count returns 422
+        monkeypatch.setattr(backup_service, "MAX_BACKUP_ROWS_PER_TABLE", 2)
+        over_rows_payload = {
+            "schema_version": 1,
+            "tables": {
+                **{t: [] for t in expected_tables},
+                "exploration_node_states": [
+                    {
+                        "layer_key": "waypoints",
+                        "node_id": f"n{i}",
+                        "collected_at": "2026-12-16T00:00:00Z",
+                        "map_key": "teyvat",
+                    }
+                    for i in range(3)
+                ],
+            },
+        }
+        assert client.post("/api/backup/import", json=over_rows_payload).status_code == 422
+        monkeypatch.undo()
+
+        # 3. Malformed character_builds rows (unknown key, corrupt JSON, bad ISO date) return 422
+        base_build_row = {
+            "character_key": "amber",
+            "character_name": "Amber",
+            "element": "Pyro",
+            "is_prefarm": 0,
+            "current_level": 20,
+            "current_ascended": 0,
+            "target_level": 50,
+            "normal_current": 1,
+            "normal_target": 6,
+            "skill_current": 1,
+            "skill_target": 6,
+            "burst_current": 1,
+            "burst_target": 6,
+            "progress_json": "{}",
+            "completed": 0,
+            "created_at": "2026-12-16T00:00:00Z",
+            "updated_at": "2026-12-16T00:00:00Z",
+        }
+        for bad_patch in (
+            {"character_key": "nonexistent_char"},
+            {"progress_json": "{not-json"},
+            {"created_at": "bad-date"},
+        ):
+            bad_backup = {
+                "schema_version": 1,
+                "tables": {
+                    **{t: [] for t in expected_tables},
+                    "character_builds": [{**base_build_row, **bad_patch}],
+                },
+            }
+            assert client.post("/api/backup/import", json=bad_backup).status_code == 422
+
+        # Existing build remains intact and GET /api/planner/builds returns 200
+        builds_res = client.get("/api/planner/builds")
+        assert builds_res.status_code == 200
+        assert len(builds_res.json()) == 1
+
+        # 4. Valid multi-table export -> import round-trip succeeds cleanly
+        assert (
+            client.post(
+                "/api/planner/weapons/builds",
+                json={"weapon_key": "favonius_sword", "current_level": 20, "target_level": 50},
+            ).status_code
+            == 201
+        )
+        assert (
+            client.post(
+                "/api/planner/goals",
+                json={
+                    "goal_type": "character",
+                    "target_name": "Amber",
+                    "material_name": "Teachings of Freedom",
+                    "domain_name": "Forsaken Rift",
+                    "open_days": ["Monday", "Thursday", "Sunday"],
+                },
+            ).status_code
+            == 201
+        )
+        assert (
+            client.post(
+                "/api/timers",
+                json={"label": "Test Timer", "category": "custom", "duration_seconds": 60},
+            ).status_code
+            == 201
+        )
+        assert (
+            client.post(
+                "/api/map/pins",
+                json={
+                    "title": "RoundTrip Pin",
+                    "category": "custom",
+                    "region": "Mondstadt",
+                    "x": 15.0,
+                    "y": 25.0,
+                },
+            ).status_code
+            == 201
+        )
+        exported = client.get("/api/backup/export").json()
+        restored = client.post("/api/backup/import", json=exported)
+        assert restored.status_code == 200
+        assert restored.json()["total_rows"] >= 5
+        assert client.get("/api/planner/builds").status_code == 200
+        assert client.get("/api/planner/weapons/builds").status_code == 200
+
+
+def test_credential_replacement_clears_stale_cookie_keys_and_firefox_ro_import(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    """P2-1 regression: replacing credentials clears stale cookie keys & Firefox uses RO URI."""
+    import sqlite3
+
+    from app import paths as app_paths
+    from app.routers import settings_backup as sb_router
+
+    client, env_path = _make_client(
+        tmp_path,
+        HOYOLAB_LTUID="111",
+        HOYOLAB_LTOKEN="old_legacy_tok",
+        HOYOLAB_LTMID_V2="old_ltmid_tok",
+    )
+    with client:
+        # 1. Persist new v2 pair without ltmid_v2 -> stale legacy & ltmid keys cleared in RAM + .env
+        res = client.put(
+            "/api/settings",
+            json={
+                "ltuid_v2": "222333",
+                "ltoken_v2": "v2_fresh_token_only",
+                "persist_cookies": True,
+            },
+        )
+        assert res.status_code == 200
+        cookies = client.app.state.hoyolab_service.settings.get_hoyolab_cookies()
+        assert cookies == {"ltuid_v2": "222333", "ltoken_v2": "v2_fresh_token_only"}
+
+        env_text = env_path.read_text(encoding="utf-8")
+        assert "HOYOLAB_LTUID=" not in env_text
+        assert "HOYOLAB_LTOKEN=" not in env_text
+        assert "HOYOLAB_LTMID_V2=" not in env_text
+        _assert_persisted_cookie(env_path, "ltoken_v2", "v2_fresh_token_only")
+
+        # 2. Browser import replaces previous keys cleanly as well
+        monkeypatch.setattr(
+            sb_router,
+            "_read_hoyolab_browser_cookies",
+            lambda _b: {"ltuid_v2": "444555", "ltoken_v2": "v2_imported_only"},
+        )
+        imp = client.post(
+            "/api/settings/import-browser-cookies",
+            json={"browser": "edge", "persist_cookies": True},
+        )
+        assert imp.status_code == 200
+        assert client.app.state.hoyolab_service.settings.get_hoyolab_cookies() == {
+            "ltuid_v2": "444555",
+            "ltoken_v2": "v2_imported_only",
+        }
+
+    # 3. Firefox reader opens unlocked SQLite via read-only URI without staging copies
+    ff_db = tmp_path / "cookies.sqlite"
+    con = sqlite3.connect(str(ff_db))
+    con.execute(
+        "CREATE TABLE moz_cookies (id INTEGER PRIMARY KEY, originAttributes TEXT, "
+        "name TEXT, value TEXT, host TEXT, expiry INTEGER, lastAccessed INTEGER);"
+    )
+    con.execute(
+        "INSERT INTO moz_cookies (originAttributes, name, value, host, expiry, lastAccessed) "
+        "VALUES ('', 'ltuid_v2', '987654', '.hoyolab.com', 4102444800, 100);"
+    )
+    con.execute(
+        "INSERT INTO moz_cookies (originAttributes, name, value, host, expiry, lastAccessed) "
+        "VALUES ('', 'ltoken_v2', 'v2_ff_ro_secret', '.hoyolab.com', 4102444800, 100);"
+    )
+    con.commit()
+    con.close()
+
+    stage_dir = tmp_path / "app_data" / "tmp_browser_import"
+    monkeypatch.setattr(sb_router, "get_browser_import_temp_dir", lambda: stage_dir)
+    monkeypatch.setattr(app_paths, "get_browser_import_temp_dir", lambda: stage_dir)
+    extracted = sb_router._read_firefox_sqlite_copy(ff_db)
+    assert {c["name"]: c["value"] for c in extracted} == {
+        "ltuid_v2": "987654",
+        "ltoken_v2": "v2_ff_ro_secret",
+    }
+    assert not stage_dir.exists()
+
+    # 4. Leftover staging files are cleaned on startup via cleanup_browser_import_temp
+    stale_sub = stage_dir / "orphan"
+    stale_sub.mkdir(parents=True, exist_ok=True)
+    (stale_sub / "cookies.sqlite").write_bytes(b"stale")
+    assert app_paths.cleanup_browser_import_temp(stage_dir) >= 1
+    assert list(stage_dir.iterdir()) == []
+
+
+def test_env_case_insensitive_replacement_and_disconnect_survives_reload(
+    tmp_path: Path,
+) -> None:
+    """Round 1 P1 #1: mixed-case .env cookie keys must be cleared on replacement & disconnect."""
+    env_path = tmp_path / ".env"
+    old_uid = "101010101"
+    old_tok = "v2_old_lowercase_secret_111"
+    old_mid = "mid_old_lowercase_secret_222"
+    env_path.write_text(
+        "MOCK_MODE=true\n"
+        "UNRELATED_KEEP=yes\n"
+        f"hoyolab_ltuid_v2={old_uid}\n"
+        f"HoYoLab_LToken_V2={old_tok}\n"
+        f"hoyolab_ltmid_v2={old_mid}\n",
+        encoding="utf-8",
+    )
+
+    initial_settings = Settings(
+        _env_file=env_path,
+        MOCK_MODE=True,
+        DATABASE_PATH=str(tmp_path / "case_env.db"),
+        ENABLE_HOTKEY=False,
+    )
+    assert initial_settings.get_hoyolab_cookies() == {
+        "ltuid_v2": old_uid,
+        "ltoken_v2": old_tok,
+        "ltmid_v2": old_mid,
+    }
+
+    app = create_app(settings=initial_settings)
+    app.state.env_file_path = env_path
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as client:
+        new_uid = "202020202"
+        new_tok = "v2_new_pair_secret_333"
+        rep_res = client.put(
+            "/api/settings",
+            json={
+                "ltuid_v2": new_uid,
+                "ltoken_v2": new_tok,
+                "persist_cookies": True,
+            },
+        )
+        assert rep_res.status_code == 200
+        reloaded = Settings(_env_file=env_path)
+        assert reloaded.get_hoyolab_cookies() == {
+            "ltuid_v2": new_uid,
+            "ltoken_v2": new_tok,
+        }
+        disk_after_replace = env_path.read_text(encoding="utf-8")
+        assert old_mid not in disk_after_replace
+        assert "hoyolab_ltmid_v2" not in disk_after_replace.lower()
+
+        disc_res = client.put("/api/settings", json={"clear_hoyolab_cookies": True})
+        assert disc_res.status_code == 200
+        assert disc_res.json()["has_hoyolab_cookies"] is False
+
+        reloaded_after_disc = Settings(_env_file=env_path)
+        assert reloaded_after_disc.has_valid_cookie_pair() is False
+        assert reloaded_after_disc.get_hoyolab_cookies() == {}
+        disk_after_disc = env_path.read_text(encoding="utf-8")
+        assert "UNRELATED_KEEP=yes" in disk_after_disc
+        assert old_tok not in disk_after_disc
+        assert new_tok not in disk_after_disc
+
+
+def test_explicit_persistence_encrypts_complete_cookie_set_across_legacy_and_session(
+    tmp_path: Path,
+) -> None:
+    """Round 1 P1 #2: persist_cookies=True encrypts and persists the full resulting cookie set."""
+    # Case A & B: starting from an uppercase plaintext .env v2 triplet
+    env_a = tmp_path / "legacy.env"
+    uid_a = "303030303"
+    tok_a = "v2_plaintext_legacy_tok_aaa"
+    mid_a = "mid_plaintext_legacy_bbb"
+    env_a.write_text(
+        "MOCK_MODE=true\n"
+        f"HOYOLAB_LTUID_V2={uid_a}\n"
+        f"HOYOLAB_LTOKEN_V2={tok_a}\n"
+        f"HOYOLAB_LTMID_V2={mid_a}\n",
+        encoding="utf-8",
+    )
+    settings_a = Settings(
+        _env_file=env_a,
+        MOCK_MODE=True,
+        DATABASE_PATH=str(tmp_path / "legacy_persist.db"),
+        ENABLE_HOTKEY=False,
+    )
+    app_a = create_app(settings=settings_a)
+    app_a.state.env_file_path = env_a
+    with TestClient(
+        app_a,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as client_a:
+        confirm_res = client_a.put("/api/settings", json={"persist_cookies": True})
+        assert confirm_res.status_code == 200
+        assert confirm_res.json()["cookie_storage"] == "env"
+        _assert_persisted_cookie(env_a, "ltuid_v2", uid_a)
+        _assert_persisted_cookie(env_a, "ltoken_v2", tok_a)
+        _assert_persisted_cookie(env_a, "ltmid_v2", mid_a)
+        assert Settings(_env_file=env_a).get_hoyolab_cookies() == {
+            "ltuid_v2": uid_a,
+            "ltoken_v2": tok_a,
+            "ltmid_v2": mid_a,
+        }
+
+        rotated_a = "v2_rotated_legacy_tok_ccc"
+        rot_res = client_a.put(
+            "/api/settings",
+            json={"ltoken_v2": rotated_a, "persist_cookies": True},
+        )
+        assert rot_res.status_code == 200
+        _assert_persisted_cookie(env_a, "ltuid_v2", uid_a)
+        _assert_persisted_cookie(env_a, "ltoken_v2", rotated_a)
+        _assert_persisted_cookie(env_a, "ltmid_v2", mid_a)
+        assert Settings(_env_file=env_a).get_hoyolab_cookies() == {
+            "ltuid_v2": uid_a,
+            "ltoken_v2": rotated_a,
+            "ltmid_v2": mid_a,
+        }
+
+    # Case C: starting from a session-only RAM triplet, rotating token with persist_cookies=True
+    env_b = tmp_path / "session.env"
+    env_b.write_text("MOCK_MODE=true\n", encoding="utf-8")
+    uid_b = "404040404"
+    tok_b1 = "v2_session_initial_ddd"
+    tok_b2 = "v2_session_rotated_eee"
+    mid_b = "mid_session_fff"
+    settings_b = Settings(
+        _env_file=env_b,
+        MOCK_MODE=True,
+        DATABASE_PATH=str(tmp_path / "session_persist.db"),
+        ENABLE_HOTKEY=False,
+    )
+    app_b = create_app(settings=settings_b)
+    app_b.state.env_file_path = env_b
+    with TestClient(
+        app_b,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as client_b:
+        ses_res = client_b.put(
+            "/api/settings",
+            json={
+                "ltuid_v2": uid_b,
+                "ltoken_v2": tok_b1,
+                "ltmid_v2": mid_b,
+                "persist_cookies": False,
+            },
+        )
+        assert ses_res.status_code == 200
+        assert ses_res.json()["cookie_storage"] == "session"
+
+        rot_ses_res = client_b.put(
+            "/api/settings",
+            json={"ltoken_v2": tok_b2, "persist_cookies": True},
+        )
+        assert rot_ses_res.status_code == 200
+        assert rot_ses_res.json()["cookie_storage"] == "env"
+        _assert_persisted_cookie(env_b, "ltuid_v2", uid_b)
+        _assert_persisted_cookie(env_b, "ltoken_v2", tok_b2)
+        _assert_persisted_cookie(env_b, "ltmid_v2", mid_b)
+        assert Settings(_env_file=env_b).get_hoyolab_cookies() == {
+            "ltuid_v2": uid_b,
+            "ltoken_v2": tok_b2,
+            "ltmid_v2": mid_b,
+        }
+
+
+def test_backup_import_rejects_padded_timestamps_without_breaking_reads(
+    tmp_path: Path,
+) -> None:
+    """Round 1 P1 #3: whitespace-padded timestamps must fail 422 before mutating SQLite."""
+    client, _ = _make_client(tmp_path)
+    with client:
+        assert (
+            client.post(
+                "/api/timers",
+                json={"label": "Timer A", "category": "custom", "duration_seconds": 120},
+            ).status_code
+            == 201
+        )
+        assert (
+            client.post(
+                "/api/map/pins",
+                json={
+                    "title": "Pin A",
+                    "category": "custom",
+                    "region": "Mondstadt",
+                    "x": 10.0,
+                    "y": 20.0,
+                },
+            ).status_code
+            == 201
+        )
+        exported = client.get("/api/backup/export").json()
+
+        bad_timer = dict(exported)
+        bad_timer_tables = {k: [dict(r) for r in v] for k, v in exported["tables"].items()}
+        bad_timer_tables["respawn_timers"][0]["expires_at"] = (
+            f" {bad_timer_tables['respawn_timers'][0]['expires_at']} "
+        )
+        bad_timer["tables"] = bad_timer_tables
+        assert client.post("/api/backup/import", json=bad_timer).status_code == 422
+
+        bad_pin = dict(exported)
+        bad_pin_tables = {k: [dict(r) for r in v] for k, v in exported["tables"].items()}
+        bad_pin_tables["map_pins"][0]["updated_at"] = (
+            f" {bad_pin_tables['map_pins'][0]['updated_at']} "
+        )
+        bad_pin["tables"] = bad_pin_tables
+        assert client.post("/api/backup/import", json=bad_pin).status_code == 422
+
+        timers_res = client.get("/api/timers")
+        pins_res = client.get("/api/map/pins")
+        assert timers_res.status_code == 200
+        assert pins_res.status_code == 200
+        assert len(timers_res.json()) == 1
+        assert len(pins_res.json()) == 1
+
+
+def test_backup_export_and_import_round_trips_multimillion_mora_goal(
+    tmp_path: Path,
+) -> None:
+    """Round 1 P1 #4: genuine multi-million Mora farming goals must round-trip cleanly."""
+    client, _ = _make_client(tmp_path)
+    with client:
+        goal_res = client.post(
+            "/api/planner/goals",
+            json={
+                "goal_type": "character",
+                "target_name": "Furina",
+                "material_name": "Mora",
+                "domain_name": "Blossom of Wealth",
+                "open_days": ["Sunday"],
+                "current_count": 1_250_000,
+                "target_count": 7_000_000,
+            },
+        )
+        assert goal_res.status_code == 201
+
+        exported = client.get("/api/backup/export").json()
+        restored = client.post("/api/backup/import", json=exported)
+        assert restored.status_code == 200
+        assert restored.json()["restored_counts"]["farming_goals"] == 1
+
+        goals = client.get("/api/planner/goals").json()
+        assert len(goals) == 1
+        assert goals[0]["target_count"] == 7_000_000
+        assert goals[0]["current_count"] == 1_250_000
+
+
+def test_backup_import_stream_cutoff_stops_before_reading_excess_chunks(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    """Round 1 P1 #5: chunked uploads exceeding cap without Content-Length abort early."""
+    from app.routers import settings_backup as sb_router
+
+    settings = Settings(
+        MOCK_MODE=True,
+        DATABASE_PATH=str(tmp_path / "stream_limit.db"),
+        ENABLE_HOTKEY=False,
+    )
+    app = create_app(settings=settings)
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as client:
+        assert (
+            client.post(
+                "/api/map/pins",
+                json={
+                    "title": "Preserved Pin",
+                    "category": "custom",
+                    "region": "Mondstadt",
+                    "x": 5.0,
+                    "y": 5.0,
+                },
+            ).status_code
+            == 201
+        )
+
+        monkeypatch.setattr(sb_router, "MAX_BACKUP_IMPORT_BYTES", 64 * 1024)
+        chunks = [b"x" * (16 * 1024) for _ in range(13)]
+        chunk_idx = 0
+        chunks_pulled = 0
+
+        async def _run_asgi_stream() -> tuple[int, int]:
+            nonlocal chunk_idx, chunks_pulled
+            scope = {
+                "type": "http",
+                "asgi": {"version": "3.0"},
+                "http_version": "1.1",
+                "method": "POST",
+                "scheme": "http",
+                "path": "/api/backup/import",
+                "raw_path": b"/api/backup/import",
+                "query_string": b"",
+                "headers": [
+                    (b"host", b"127.0.0.1:8000"),
+                    (b"origin", b"http://127.0.0.1:8000"),
+                    (b"content-type", b"application/json"),
+                    (b"x-genshin-companion-action", b"api"),
+                ],
+                "client": ("127.0.0.1", 54321),
+                "server": ("127.0.0.1", 8000),
+                "app": app,
+            }
+
+            async def receive():
+                nonlocal chunk_idx, chunks_pulled
+                if chunk_idx < len(chunks):
+                    data = chunks[chunk_idx]
+                    chunk_idx += 1
+                    chunks_pulled += 1
+                    return {
+                        "type": "http.request",
+                        "body": data,
+                        "more_body": chunk_idx < len(chunks),
+                    }
+                return {"type": "http.request", "body": b"", "more_body": False}
+
+            response_status = 0
+
+            async def send(message):
+                nonlocal response_status
+                if message["type"] == "http.response.start":
+                    response_status = message["status"]
+
+            await app(scope, receive, send)
+            return response_status, chunks_pulled
+
+        status_code, pulled = asyncio.run(_run_asgi_stream())
+        assert status_code == 413
+        assert pulled == 5
+
+        pins_after = client.get("/api/map/pins").json()
+        assert len(pins_after) == 1
+        assert pins_after[0]["title"] == "Preserved Pin"

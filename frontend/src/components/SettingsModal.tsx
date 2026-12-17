@@ -1044,7 +1044,7 @@ export function SettingsModal({
                 <span>App Updates</span>
               </div>
               <span className="inline-flex items-center rounded-full bg-ui-inset border border-ui-subtle px-2 py-0.5 text-[10px] font-semibold text-ui-primary tabular-nums">
-                v{effectiveUpdate?.current_version ?? "0.4.4"}
+                v{effectiveUpdate?.current_version ?? "0.4.5"}
               </span>
             </div>
 

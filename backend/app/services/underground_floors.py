@@ -6,11 +6,11 @@ import io
 import json
 import math
 import urllib.parse
-import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import httpx
 from PIL import Image
 
 from app.paths import get_map_user_dir
@@ -21,6 +21,8 @@ from app.schemas.map import (
 )
 
 DEFAULT_UNDERGROUND_DIR = get_map_user_dir() / "underground"
+MAX_CDN_IMAGE_BYTES = 20 * 1024 * 1024  # 20 MB
+_MAX_CDN_REDIRECT_HOPS = 5
 
 _ALLOWED_CDN_HOSTS: frozenset[str] = frozenset(
     {
@@ -193,14 +195,65 @@ def _load_catalog(
     return entries_tuple, by_id
 
 
+def fetch_allowed_cdn_bytes(
+    url: str,
+    *,
+    timeout: float = 15.0,
+    max_bytes: int = MAX_CDN_IMAGE_BYTES,
+    transport: httpx.BaseTransport | None = None,
+) -> bytes:
+    """Download CDN image bytes with per-hop URL allowlist validation and size caps."""
+    if not is_allowed_cdn_url(url):
+        raise ValueError("Blocked unsafe CDN URL.")
+
+    current_url = url
+    headers = {"User-Agent": "Mozilla/5.0"}
+    with httpx.Client(
+        timeout=timeout,
+        follow_redirects=False,
+        transport=transport,
+    ) as client:
+        for _ in range(_MAX_CDN_REDIRECT_HOPS + 1):
+            with client.stream("GET", current_url, headers=headers) as resp:
+                if resp.status_code in (301, 302, 303, 307, 308):
+                    location = resp.headers.get("location", "").strip()
+                    if not location:
+                        raise ValueError("CDN redirect missing Location header.")
+                    next_url = urllib.parse.urljoin(current_url, location)
+                    if not is_allowed_cdn_url(next_url):
+                        raise ValueError("Blocked unsafe CDN redirect URL.")
+                    current_url = next_url
+                    continue
+                resp.raise_for_status()
+                raw_len = resp.headers.get("content-length", "").strip()
+                if raw_len.isdigit() and int(raw_len) > max_bytes:
+                    raise ValueError("CDN response exceeds maximum allowed size.")
+                chunks: list[bytes] = []
+                downloaded = 0
+                for chunk in resp.iter_bytes(65536):
+                    if not chunk:
+                        continue
+                    downloaded += len(chunk)
+                    if downloaded > max_bytes:
+                        raise ValueError("CDN response exceeded maximum allowed size.")
+                    chunks.append(chunk)
+                return b"".join(chunks)
+    raise ValueError("Too many CDN redirects.")
+
+
 def _floor_image_file(entry: CachedFloorEntry, underground_dir: Path) -> Path:
     images_dir = underground_dir / "images"
     candidate = images_dir / f"{entry.floor_id}.png"
     if candidate.is_file():
         return candidate
     if entry.local_image:
-        rel = underground_dir / entry.local_image
-        return rel
+        try:
+            base_resolved = underground_dir.resolve()
+            rel = (underground_dir / entry.local_image).resolve()
+            if rel.is_relative_to(base_resolved) and rel != base_resolved:
+                return rel
+        except (OSError, ValueError):
+            pass
     return candidate
 
 
@@ -308,9 +361,11 @@ def get_floor_image_path(
         return None
 
     try:
-        req = urllib.request.Request(entry.source_url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            raw = resp.read()
+        raw = fetch_allowed_cdn_bytes(
+            entry.source_url,
+            timeout=15.0,
+            max_bytes=MAX_CDN_IMAGE_BYTES,
+        )
         if not raw:
             return None
         with Image.open(io.BytesIO(raw)) as loaded:

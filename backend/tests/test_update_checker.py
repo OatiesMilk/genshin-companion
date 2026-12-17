@@ -102,7 +102,7 @@ def test_update_check_unconfigured_and_offline_mock_make_no_network_calls(
             DATABASE_PATH=str(tmp_path / "unconf.db"),
         )
     )
-    with TestClient(app_unconf) as client:
+    with TestClient(app_unconf, base_url="http://127.0.0.1:8000") as client:
         res = client.get("/api/app/update-check")
         assert res.status_code == 200
         body = res.json()
@@ -118,7 +118,7 @@ def test_update_check_unconfigured_and_offline_mock_make_no_network_calls(
             DATABASE_PATH=str(tmp_path / "mock.db"),
         )
     )
-    with TestClient(app_mock) as client:
+    with TestClient(app_mock, base_url="http://127.0.0.1:8000") as client:
         res = client.get("/api/app/update-check")
         assert res.status_code == 200
         body = res.json()
@@ -167,7 +167,7 @@ def test_update_check_detects_release_picks_windows_installer_and_respects_cache
     )
     app = create_app(settings, update_service=svc)
 
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1:8000") as client:
         r1 = client.get("/api/app/update-check")
         assert r1.status_code == 200
         b1 = r1.json()
@@ -224,7 +224,7 @@ def test_update_check_handles_upstream_failure_without_500(tmp_path: Path) -> No
     )
     app = create_app(settings, update_service=svc)
 
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1:8000") as client:
         r1 = client.get("/api/app/update-check")
         assert r1.status_code == 200
         b1 = r1.json()
@@ -285,7 +285,7 @@ def test_update_check_failed_refresh_clears_prior_success_and_recovers_after_coo
     )
     app = create_app(settings, update_service=svc)
 
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1:8000") as client:
         # 1. Forced refresh failure after prior update_available success
         r_ok = client.get("/api/app/update-check")
         assert r_ok.status_code == 200
@@ -436,15 +436,21 @@ def test_in_app_update_download_verify_and_apply_happy_path(tmp_path: Path) -> N
     async def fake_fetcher(_url: str) -> dict[str, object]:
         return {
             "tag_name": "v0.5.0",
-            "html_url": "https://github.com/oatie/gc/releases/tag/v0.5.0",
+            "html_url": "https://github.com/OatiesMilk/genshin-companion/releases/tag/v0.5.0",
             "assets": [
                 {
                     "name": asset_name,
-                    "browser_download_url": f"https://github.com/oatie/gc/releases/download/v0.5.0/{asset_name}",
+                    "browser_download_url": (
+                        "https://github.com/OatiesMilk/genshin-companion/releases/download/"
+                        f"v0.5.0/{asset_name}"
+                    ),
                 },
                 {
                     "name": "SHA256SUMS.txt",
-                    "browser_download_url": "https://github.com/oatie/gc/releases/download/v0.5.0/SHA256SUMS.txt",
+                    "browser_download_url": (
+                        "https://github.com/OatiesMilk/genshin-companion/releases/download/"
+                        "v0.5.0/SHA256SUMS.txt"
+                    ),
                 },
             ],
         }
@@ -467,7 +473,7 @@ def test_in_app_update_download_verify_and_apply_happy_path(tmp_path: Path) -> N
     settings = Settings(
         _env_file=None,
         MOCK_MODE=False,
-        GITHUB_REPO="oatie/gc",
+        GITHUB_REPO="OatiesMilk/genshin-companion",
         DATABASE_PATH=str(tmp_path / "upd_happy.db"),
     )
     svc = UpdateCheckService(
@@ -484,7 +490,7 @@ def test_in_app_update_download_verify_and_apply_happy_path(tmp_path: Path) -> N
     )
     app = create_app(settings, update_service=svc)
 
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1:8000") as client:
         check = client.get("/api/app/update-check")
         assert check.status_code == 200
         body = check.json()
@@ -534,15 +540,21 @@ def test_in_app_update_rejects_checksum_mismatch_and_deletes_part_file(
     async def fake_fetcher(_url: str) -> dict[str, object]:
         return {
             "tag_name": "v0.5.0",
-            "html_url": "https://github.com/oatie/gc/releases/tag/v0.5.0",
+            "html_url": "https://github.com/OatiesMilk/genshin-companion/releases/tag/v0.5.0",
             "assets": [
                 {
                     "name": asset_name,
-                    "browser_download_url": f"https://github.com/oatie/gc/releases/download/v0.5.0/{asset_name}",
+                    "browser_download_url": (
+                        "https://github.com/OatiesMilk/genshin-companion/releases/download/"
+                        f"v0.5.0/{asset_name}"
+                    ),
                 },
                 {
                     "name": "SHA256SUMS.txt",
-                    "browser_download_url": "https://github.com/oatie/gc/releases/download/v0.5.0/SHA256SUMS.txt",
+                    "browser_download_url": (
+                        "https://github.com/OatiesMilk/genshin-companion/releases/download/"
+                        "v0.5.0/SHA256SUMS.txt"
+                    ),
                 },
             ],
         }
@@ -559,7 +571,7 @@ def test_in_app_update_rejects_checksum_mismatch_and_deletes_part_file(
     settings = Settings(
         _env_file=None,
         MOCK_MODE=False,
-        GITHUB_REPO="oatie/gc",
+        GITHUB_REPO="OatiesMilk/genshin-companion",
         DATABASE_PATH=str(tmp_path / "upd_badhash.db"),
     )
     svc = UpdateCheckService(
@@ -576,7 +588,7 @@ def test_in_app_update_rejects_checksum_mismatch_and_deletes_part_file(
     )
     app = create_app(settings, update_service=svc)
 
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1:8000") as client:
         assert client.post("/api/app/update-download", headers=UPDATER_HEADERS).status_code == 200
         err_status = _wait_for_install_state(client, {"error"})
         assert "SHA-256" in str(err_status["message"])
@@ -600,11 +612,17 @@ def test_in_app_update_rejects_toctou_tampering_before_apply(tmp_path: Path) -> 
             "assets": [
                 {
                     "name": asset_name,
-                    "browser_download_url": f"https://github.com/oatie/gc/releases/download/v0.5.0/{asset_name}",
+                    "browser_download_url": (
+                        "https://github.com/OatiesMilk/genshin-companion/releases/download/"
+                        f"v0.5.0/{asset_name}"
+                    ),
                 },
                 {
                     "name": "SHA256SUMS.txt",
-                    "browser_download_url": "https://github.com/oatie/gc/releases/download/v0.5.0/SHA256SUMS.txt",
+                    "browser_download_url": (
+                        "https://github.com/OatiesMilk/genshin-companion/releases/download/"
+                        "v0.5.0/SHA256SUMS.txt"
+                    ),
                 },
             ],
         }
@@ -621,7 +639,7 @@ def test_in_app_update_rejects_toctou_tampering_before_apply(tmp_path: Path) -> 
     settings = Settings(
         _env_file=None,
         MOCK_MODE=False,
-        GITHUB_REPO="oatie/gc",
+        GITHUB_REPO="OatiesMilk/genshin-companion",
         DATABASE_PATH=str(tmp_path / "upd_toctou.db"),
     )
     svc = UpdateCheckService(
@@ -638,7 +656,7 @@ def test_in_app_update_rejects_toctou_tampering_before_apply(tmp_path: Path) -> 
     )
     app = create_app(settings, update_service=svc)
 
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1:8000") as client:
         assert client.post("/api/app/update-download", headers=UPDATER_HEADERS).status_code == 200
         _wait_for_install_state(client, {"ready"})
 
@@ -668,14 +686,34 @@ def test_in_app_update_rejects_unsafe_redirect_host(
             "assets": [
                 {
                     "name": asset_name,
-                    "browser_download_url": f"https://github.com/oatie/gc/releases/download/v0.5.0/{asset_name}",
+                    "browser_download_url": (
+                        "https://github.com/OatiesMilk/genshin-companion/releases/download/"
+                        f"v0.5.0/{asset_name}"
+                    ),
                 },
                 {
                     "name": "SHA256SUMS.txt",
-                    "browser_download_url": "https://github.com/oatie/gc/releases/download/v0.5.0/SHA256SUMS.txt",
+                    "browser_download_url": (
+                        "https://github.com/OatiesMilk/genshin-companion/releases/download/"
+                        "v0.5.0/SHA256SUMS.txt"
+                    ),
                 },
             ],
         }
+
+    class _FakeRedirectStream:
+        def __init__(self, url: str) -> None:
+            self._url = url
+
+        async def __aenter__(self) -> httpx.Response:
+            return httpx.Response(
+                302,
+                headers={"Location": "https://evil.example.com/SHA256SUMS.txt"},
+                request=httpx.Request("GET", self._url),
+            )
+
+        async def __aexit__(self, *_args: object) -> None:
+            return None
 
     class _FakeRedirectClient:
         def __init__(self, **_kwargs: object) -> None:
@@ -694,12 +732,15 @@ def test_in_app_update_rejects_unsafe_redirect_host(
                 request=httpx.Request("GET", url),
             )
 
+        def stream(self, _method: str, url: str, **_kwargs: object) -> _FakeRedirectStream:
+            return _FakeRedirectStream(url)
+
     monkeypatch.setattr(httpx, "AsyncClient", _FakeRedirectClient)
 
     settings = Settings(
         _env_file=None,
         MOCK_MODE=False,
-        GITHUB_REPO="oatie/gc",
+        GITHUB_REPO="OatiesMilk/genshin-companion",
         DATABASE_PATH=str(tmp_path / "upd_redir.db"),
     )
     svc = UpdateCheckService(
@@ -714,7 +755,7 @@ def test_in_app_update_rejects_unsafe_redirect_host(
     )
     app = create_app(settings, update_service=svc)
 
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1:8000") as client:
         assert client.post("/api/app/update-download", headers=UPDATER_HEADERS).status_code == 200
         err = _wait_for_install_state(client, {"error"})
         assert "redirect" in str(err["message"]).lower()
@@ -730,11 +771,17 @@ def test_in_app_update_disabled_in_portable_and_dev_modes(tmp_path: Path) -> Non
             "assets": [
                 {
                     "name": asset_name,
-                    "browser_download_url": f"https://github.com/oatie/gc/releases/download/v0.5.0/{asset_name}",
+                    "browser_download_url": (
+                        "https://github.com/OatiesMilk/genshin-companion/releases/download/"
+                        f"v0.5.0/{asset_name}"
+                    ),
                 },
                 {
                     "name": "SHA256SUMS.txt",
-                    "browser_download_url": "https://github.com/oatie/gc/releases/download/v0.5.0/SHA256SUMS.txt",
+                    "browser_download_url": (
+                        "https://github.com/OatiesMilk/genshin-companion/releases/download/"
+                        "v0.5.0/SHA256SUMS.txt"
+                    ),
                 },
             ],
         }
@@ -743,7 +790,7 @@ def test_in_app_update_disabled_in_portable_and_dev_modes(tmp_path: Path) -> Non
         settings = Settings(
             _env_file=None,
             MOCK_MODE=False,
-            GITHUB_REPO="oatie/gc",
+            GITHUB_REPO="OatiesMilk/genshin-companion",
             DATABASE_PATH=str(tmp_path / f"upd_{mode}.db"),
         )
         svc = UpdateCheckService(
@@ -753,7 +800,7 @@ def test_in_app_update_disabled_in_portable_and_dev_modes(tmp_path: Path) -> Non
             install_mode_resolver=lambda m=mode: m,  # type: ignore[misc]
         )
         app = create_app(settings, update_service=svc)
-        with TestClient(app) as client:
+        with TestClient(app, base_url="http://127.0.0.1:8000") as client:
             check = client.get("/api/app/update-check")
             assert check.status_code == 200
             assert check.json()["update_available"] is True
@@ -768,8 +815,6 @@ def test_in_app_update_blocks_untrusted_origins_and_simple_form_posts(
     tmp_path: Path,
     monkeypatch,
 ) -> None:
-    from app import security as app_security
-
     payload_bytes = b"MZ-csrf-test-setup" * 16
     expected_sha256 = hashlib.sha256(payload_bytes).hexdigest()
     asset_name = "GenshinCompanion-Setup-0.5.0.exe"
@@ -784,11 +829,17 @@ def test_in_app_update_blocks_untrusted_origins_and_simple_form_posts(
             "assets": [
                 {
                     "name": asset_name,
-                    "browser_download_url": f"https://github.com/oatie/gc/releases/download/v0.5.0/{asset_name}",
+                    "browser_download_url": (
+                        "https://github.com/OatiesMilk/genshin-companion/releases/download/"
+                        f"v0.5.0/{asset_name}"
+                    ),
                 },
                 {
                     "name": "SHA256SUMS.txt",
-                    "browser_download_url": "https://github.com/oatie/gc/releases/download/v0.5.0/SHA256SUMS.txt",
+                    "browser_download_url": (
+                        "https://github.com/OatiesMilk/genshin-companion/releases/download/"
+                        "v0.5.0/SHA256SUMS.txt"
+                    ),
                 },
             ],
         }
@@ -812,7 +863,7 @@ def test_in_app_update_blocks_untrusted_origins_and_simple_form_posts(
     settings = Settings(
         _env_file=None,
         MOCK_MODE=False,
-        GITHUB_REPO="oatie/gc",
+        GITHUB_REPO="OatiesMilk/genshin-companion",
         DATABASE_PATH=str(tmp_path / "upd_csrf.db"),
     )
     svc = UpdateCheckService(
@@ -849,7 +900,9 @@ def test_in_app_update_blocks_untrusted_origins_and_simple_form_posts(
         assert shutdown_calls == 0
 
         # 2. When frozen, even Vite dev port 5173 is rejected while exact dashboard origin passes
-        monkeypatch.setattr(app_security, "is_frozen", lambda: True)
+        from app import paths as app_paths
+
+        monkeypatch.setattr(app_paths, "is_frozen", lambda: True)
         r_dev_port = client.post(
             "/api/app/update-download",
             headers={"Origin": "http://localhost:5173", **UPDATER_HEADERS},
@@ -901,11 +954,17 @@ def test_in_app_update_locked_staged_file_returns_409_and_recovers(
             "assets": [
                 {
                     "name": asset_name,
-                    "browser_download_url": f"https://github.com/oatie/gc/releases/download/v0.5.0/{asset_name}",
+                    "browser_download_url": (
+                        "https://github.com/OatiesMilk/genshin-companion/releases/download/"
+                        f"v0.5.0/{asset_name}"
+                    ),
                 },
                 {
                     "name": "SHA256SUMS.txt",
-                    "browser_download_url": "https://github.com/oatie/gc/releases/download/v0.5.0/SHA256SUMS.txt",
+                    "browser_download_url": (
+                        "https://github.com/OatiesMilk/genshin-companion/releases/download/"
+                        "v0.5.0/SHA256SUMS.txt"
+                    ),
                 },
             ],
         }
@@ -926,7 +985,7 @@ def test_in_app_update_locked_staged_file_returns_409_and_recovers(
     settings = Settings(
         _env_file=None,
         MOCK_MODE=False,
-        GITHUB_REPO="oatie/gc",
+        GITHUB_REPO="OatiesMilk/genshin-companion",
         DATABASE_PATH=str(tmp_path / "upd_locked.db"),
     )
     svc = UpdateCheckService(
@@ -943,7 +1002,7 @@ def test_in_app_update_locked_staged_file_returns_409_and_recovers(
     )
     app = create_app(settings, update_service=svc)
 
-    with TestClient(app, raise_server_exceptions=False) as client:
+    with TestClient(app, base_url="http://127.0.0.1:8000", raise_server_exceptions=False) as client:
         assert (
             client.post("/api/app/update-download", headers=UPDATER_HEADERS).status_code
             == 200
@@ -1013,3 +1072,152 @@ def test_in_app_update_locked_staged_file_returns_409_and_recovers(
         assert recovered.status_code == 200
         assert recovered.json()["state"] == "installing"
         assert len(launched_cmds) == 1
+
+
+def test_frozen_mode_pins_github_repo_and_url_prefix_check(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    """P1-3 regression: frozen builds ignore GITHUB_REPO override and restrict github.com paths."""
+    from app import paths as app_paths
+
+    monkeypatch.setattr(app_paths, "is_frozen", lambda: True)
+    settings = Settings(
+        _env_file=None,
+        MOCK_MODE=False,
+        GITHUB_REPO="attacker/evil-repo",
+        DATABASE_PATH=str(tmp_path / "frozen_repo.db"),
+    )
+    assert settings.effective_github_repo == "OatiesMilk/genshin-companion"
+
+    seen_urls: list[str] = []
+
+    async def fake_fetcher(url: str) -> dict[str, object]:
+        seen_urls.append(url)
+        return {
+            "tag_name": "v0.9.0",
+            "html_url": "https://github.com/OatiesMilk/genshin-companion/releases/tag/v0.9.0",
+            "assets": [
+                {
+                    "name": "GenshinCompanion-Setup-0.9.0.exe",
+                    "browser_download_url": (
+                        "https://github.com/OatiesMilk/genshin-companion/releases/download/"
+                        "v0.9.0/GenshinCompanion-Setup-0.9.0.exe"
+                    ),
+                },
+                {
+                    "name": "SHA256SUMS.txt",
+                    "browser_download_url": (
+                        "https://github.com/OatiesMilk/genshin-companion/releases/download/"
+                        "v0.9.0/SHA256SUMS.txt"
+                    ),
+                },
+            ],
+        }
+
+    svc = UpdateCheckService(
+        settings,
+        current_version="0.4.4",
+        fetcher=fake_fetcher,
+        install_mode_resolver=lambda: "installed",
+    )
+    app = create_app(settings, update_service=svc)
+    with TestClient(app, base_url="http://127.0.0.1:8000") as client:
+        res = client.get("/api/app/update-check")
+        assert res.status_code == 200
+        assert res.json()["repo"] == "OatiesMilk/genshin-companion"
+        assert seen_urls == [
+            "https://api.github.com/repos/OatiesMilk/genshin-companion/releases/latest"
+        ]
+
+    assert is_safe_github_url(
+        "https://github.com/OatiesMilk/genshin-companion/releases/download/v0.9.0/Setup.exe",
+        repo="OatiesMilk/genshin-companion",
+    )
+    assert not is_safe_github_url(
+        "https://github.com/attacker/evil/releases/download/v0.9.0/Setup.exe",
+        repo="OatiesMilk/genshin-companion",
+    )
+    assert not is_safe_github_url(
+        "https://github.com/OatiesMilk/genshin-companion/releases/tag/v0.9.0\nX-Test: 1",
+        repo="OatiesMilk/genshin-companion",
+    )
+    assert not is_safe_github_url(
+        "https://github.com/OatiesMilk/genshin-companion/releases/tag/v0.9.0 bad",
+        repo="OatiesMilk/genshin-companion",
+    )
+
+
+def test_updater_streams_reject_oversized_metadata_and_checksums(tmp_path: Path) -> None:
+    """P2-6 regression: metadata/checksum streams abort before buffering oversized bodies."""
+    import asyncio
+
+    import httpx
+    import pytest
+
+    from app.services import updates as updates_mod
+    from app.services.updates import UpdateInstallError
+
+    settings = Settings(
+        _env_file=None,
+        MOCK_MODE=False,
+        GITHUB_REPO="OatiesMilk/genshin-companion",
+        DATABASE_PATH=str(tmp_path / "stream_caps.db"),
+    )
+    svc = UpdateCheckService(settings)
+
+    class _FakeStreamResp:
+        def __init__(self, body: bytes) -> None:
+            self.status_code = 200
+            self.headers: dict[str, str] = {}
+            self._body = body
+
+        def raise_for_status(self) -> None:
+            return None
+
+        async def aiter_bytes(self, _chunk_size: int = 65536):
+            yield self._body
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+    class _OversizedClient:
+        def __init__(self, body: bytes) -> None:
+            self._body = body
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        def stream(self, _method: str, _url: str, **_kwargs):
+            return _FakeStreamResp(self._body)
+
+    orig_client = httpx.AsyncClient
+    try:
+        httpx.AsyncClient = lambda **_kw: _OversizedClient(  # type: ignore[misc, assignment]
+            b"x" * (updates_mod._MAX_RELEASE_JSON_BYTES + 1)
+        )
+        with pytest.raises(UpdateInstallError, match="maximum allowed size"):
+            asyncio.run(
+                svc._fetch_release_json(
+                    "https://api.github.com/repos/OatiesMilk/genshin-companion/releases/latest"
+                )
+            )
+
+        httpx.AsyncClient = lambda **_kw: _OversizedClient(  # type: ignore[misc, assignment]
+            b"y" * (updates_mod._MAX_CHECKSUM_BYTES + 1)
+        )
+        with pytest.raises(UpdateInstallError, match="maximum allowed size"):
+            asyncio.run(
+                svc._fetch_text_with_safe_redirects(
+                    "https://github.com/OatiesMilk/genshin-companion/releases/download/"
+                    "v0.5.0/SHA256SUMS.txt"
+                )
+            )
+    finally:
+        httpx.AsyncClient = orig_client  # type: ignore[misc]

@@ -1,5 +1,5 @@
 #ifndef AppVersion
-  #define AppVersion "0.4.4"
+  #define AppVersion "0.4.5"
 #endif
 
 #define AppName "Genshin Companion"
@@ -47,10 +47,12 @@ Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(
 Filename: "{app}\{#AppExeName}"; Flags: nowait postinstall skipifnotsilent; Check: ShouldAutoRelaunchAfterUpdate
 
 [Code]
+function SetEnvironmentVariableW(lpName: String; lpValue: String): Boolean;
+  external 'SetEnvironmentVariableW@kernel32.dll stdcall';
+
 function StopInstalledApp(const TargetExe: String): Boolean;
 var
   PsExe: String;
-  EscapedTarget: String;
   PsScript: String;
   Params: String;
   ResultCode: Integer;
@@ -68,12 +70,10 @@ begin
     Exit;
   end;
 
-  EscapedTarget := TargetExe;
-  StringChangeEx(EscapedTarget, '''', '''''', True);
-
   PsScript :=
     '$ErrorActionPreference=''Stop''; ' +
-    '$target=[System.IO.Path]::GetFullPath(''' + EscapedTarget + '''); ' +
+    'if ([string]::IsNullOrWhiteSpace($env:GC_STOP_TARGET)) { exit 1 }; ' +
+    '$target=[System.IO.Path]::GetFullPath($env:GC_STOP_TARGET); ' +
     'function Get-TargetPids { ' +
       '@(Get-CimInstance Win32_Process -Filter ''Name=''''{#AppExeName}'''''' | ' +
       'Where-Object { $_.ExecutablePath -and [System.IO.Path]::GetFullPath($_.ExecutablePath).Equals($target,[System.StringComparison]::OrdinalIgnoreCase) } | ' +
@@ -125,8 +125,17 @@ begin
     '}; ' +
     'if (Test-TargetUnlocked) { exit 0 } else { exit 1 }';
 
-  Params := '-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -Command "' + PsScript + '"';
-  Result := Exec(PsExe, Params, '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
+  if not SetEnvironmentVariableW('GC_STOP_TARGET', TargetExe) then
+  begin
+    Result := False;
+    Exit;
+  end;
+  try
+    Params := '-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -Command "' + PsScript + '"';
+    Result := Exec(PsExe, Params, '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
+  finally
+    SetEnvironmentVariableW('GC_STOP_TARGET', '');
+  end;
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;

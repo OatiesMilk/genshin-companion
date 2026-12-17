@@ -97,15 +97,22 @@ def test_websocket_rejects_untrusted_origin_and_accepts_trusted_origin(tmp_path)
     )
     app = create_app(settings=settings)
 
-    with TestClient(app) as client:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as client:
         with (
             pytest.raises(WebSocketDisconnect) as exc_info,
-            client.websocket_connect("/ws", headers={"Origin": "https://evil.example"}),
+            client.websocket_connect("ws://127.0.0.1:8000/ws", headers={"Origin": "https://evil.example"}),
         ):
             pass
         assert exc_info.value.code == 1008
 
-        with client.websocket_connect("/ws", headers={"Origin": "http://localhost:5173"}) as ws:
+        with client.websocket_connect(
+            "ws://127.0.0.1:8000/ws",
+            headers={"Origin": "http://localhost:5173"},
+        ) as ws:
             msg = ws.receive_json()
             assert msg["type"] == "notes_update"
 
@@ -160,7 +167,11 @@ def test_planner_today_endpoint_all_four_server_regions(
         DATABASE_PATH=str(tmp_path / f"planner_{region}.db"),
     )
     app = create_app(settings=settings)
-    with TestClient(app) as client:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as client:
         resp = client.get("/api/planner/today")
         assert resp.status_code == 200
         body = resp.json()

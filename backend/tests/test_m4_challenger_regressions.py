@@ -120,7 +120,11 @@ async def test_concurrent_material_node_collects_preserve_idempotency_and_build_
     )
     async with app.router.lifespan_context(app):
         transport = httpx.ASGITransport(app=app)
-        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        async with httpx.AsyncClient(
+            transport=transport,
+            base_url="http://127.0.0.1:8000",
+            headers={"X-Genshin-Companion-Action": "api"},
+        ) as client:
             build_res = await client.post(
                 "/api/planner/builds",
                 json={

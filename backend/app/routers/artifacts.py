@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 
 from app.config import Settings
 from app.db import Database, get_db
-from app.routers.ws import WebSocketHub, _is_trusted_ws_origin
+from app.routers.ws import WebSocketHub
 from app.schemas.artifacts import (
     ArtifactConfigInfo,
     ArtifactHistoryResponse,
@@ -31,27 +31,6 @@ from app.services.ocr_scorer import (
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/artifacts", tags=["artifacts"])
-
-
-def _validate_scan_request_origin(request: Request, settings: Settings) -> None:
-    """Reject cross-site browser POSTs before capturing Monitor 1 or touching state."""
-    origin = request.headers.get("origin")
-    if origin is not None:
-        if not _is_trusted_ws_origin(origin, settings.cors_origins_list):
-            logger.warning("Rejected artifact scan request from untrusted Origin.")
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Origin not allowed.",
-            )
-        return
-
-    sec_fetch_site = (request.headers.get("sec-fetch-site") or "").strip().lower()
-    if sec_fetch_site == "cross-site":
-        logger.warning("Rejected cross-site artifact scan request.")
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Cross-site scan requests are not allowed.",
-        )
 
 
 async def execute_and_broadcast_scan(
@@ -103,9 +82,6 @@ async def scan_artifact(
     payload: ArtifactScanRequest | None = Body(default=None),
     db: aiosqlite.Connection = Depends(get_db),
 ) -> ArtifactScanResponse:
-    settings: Settings = request.app.state.settings
-    _validate_scan_request_origin(request, settings)
-
     artifact_service: ArtifactService = request.app.state.artifact_service
     scan_lock: asyncio.Lock = request.app.state.artifact_scan_lock
     ws_hub: WebSocketHub = request.app.state.ws_hub

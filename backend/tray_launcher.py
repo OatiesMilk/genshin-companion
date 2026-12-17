@@ -39,7 +39,9 @@ BACKEND_DIR = (
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
+from app.config import resolve_app_port  # noqa: E402
 from app.paths import (  # noqa: E402
+    cleanup_browser_import_temp,
     cleanup_staged_updates,
     ensure_packaged_map_assets,
     get_app_icon_candidates,
@@ -49,15 +51,7 @@ from app.paths import (  # noqa: E402
 
 
 def _resolve_app_port() -> int:
-    raw = os.environ.get("GENSHIN_COMPANION_PORT", "").strip()
-    if raw:
-        try:
-            port = int(raw)
-            if 1024 <= port <= 65535:
-                return port
-        except ValueError:
-            pass
-    return 8000
+    return resolve_app_port()
 
 
 def _should_suppress_browser() -> bool:
@@ -562,6 +556,7 @@ def main() -> int:
         if is_frozen():
             ensure_packaged_map_assets()
             cleanup_staged_updates()
+            cleanup_browser_import_temp()
 
         from app.main import app as fastapi_app
 

@@ -7,6 +7,7 @@ import contextlib
 import ctypes
 import hashlib
 import hmac
+import json
 import logging
 import os
 import re
@@ -37,6 +38,7 @@ DEFAULT_UPDATE_CACHE_TTL_SECONDS = 6 * 3600
 MIN_MANUAL_CHECK_COOLDOWN_SECONDS = 60
 _MAX_INSTALLER_BYTES = 512 * 1024 * 1024
 _MAX_CHECKSUM_BYTES = 1 * 1024 * 1024
+_MAX_RELEASE_JSON_BYTES = 2 * 1024 * 1024
 _MAX_REDIRECT_HOPS = 5
 
 _GITHUB_REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
@@ -96,12 +98,14 @@ def is_newer_version(latest_tag: str, current_version: str) -> bool:
     return (l_maj, l_min, l_pat, not l_pre) > (c_maj, c_min, c_pat, not c_pre)
 
 
-def is_safe_github_url(url: str | None) -> bool:
+def is_safe_github_url(url: str | None, *, repo: str | None = None) -> bool:
     """Allow only clean HTTPS URLs on official GitHub release/asset hosts."""
     if not url or not isinstance(url, str):
         return False
     cleaned = url.strip()
     if not cleaned or "\\" in cleaned:
+        return False
+    if any(c.isspace() or ord(c) < 0x20 or ord(c) == 0x7F for c in cleaned):
         return False
     parsed = urlsplit(cleaned)
     if parsed.scheme.lower() != "https":
@@ -115,7 +119,13 @@ def is_safe_github_url(url: str | None) -> bool:
     if port not in (None, 443):
         return False
     host = (parsed.hostname or "").lower()
-    return host in _ALLOWED_GITHUB_HOSTS
+    if host not in _ALLOWED_GITHUB_HOSTS:
+        return False
+    if host == "github.com" and repo and is_valid_github_repo(repo):
+        expected_prefix = f"/{repo.strip().lower()}/releases/"
+        if not parsed.path.lower().startswith(expected_prefix):
+            return False
+    return True
 
 
 def is_safe_installer_filename(name: str | None) -> bool:
@@ -131,7 +141,7 @@ def is_safe_installer_filename(name: str | None) -> bool:
     return "setup" in lowered or "installer" in lowered
 
 
-def pick_checksum_asset(assets: Any) -> str | None:
+def pick_checksum_asset(assets: Any, *, repo: str | None = None) -> str | None:
     """Return the safe HTTPS download URL for SHA256SUMS.txt if present on the release."""
     if not isinstance(assets, list):
         return None
@@ -140,7 +150,11 @@ def pick_checksum_asset(assets: Any) -> str | None:
             continue
         name = str(asset.get("name") or "").strip().lower()
         raw_url = asset.get("browser_download_url")
-        if name == "sha256sums.txt" and isinstance(raw_url, str) and is_safe_github_url(raw_url):
+        if (
+            name == "sha256sums.txt"
+            and isinstance(raw_url, str)
+            and is_safe_github_url(raw_url, repo=repo)
+        ):
             return raw_url.strip()
     return None
 
@@ -229,6 +243,8 @@ def _sha256_file(path: Path) -> str:
 def pick_release_download(
     assets: Any,
     release_url: str | None,
+    *,
+    repo: str | None = None,
 ) -> tuple[str | None, str | None]:
     """Select the preferred Windows installer (.exe), any .exe, or .zip asset URL."""
     best_priority = 99
@@ -241,7 +257,11 @@ def pick_release_download(
                 continue
             name = str(asset.get("name") or "").strip()
             raw_url = asset.get("browser_download_url")
-            if not name or not isinstance(raw_url, str) or not is_safe_github_url(raw_url):
+            if (
+                not name
+                or not isinstance(raw_url, str)
+                or not is_safe_github_url(raw_url, repo=repo)
+            ):
                 continue
             lower_name = name.lower()
             if lower_name.endswith(".exe") and (
@@ -265,7 +285,7 @@ def pick_release_download(
 
     safe_release = (
         release_url.strip()
-        if isinstance(release_url, str) and is_safe_github_url(release_url)
+        if isinstance(release_url, str) and is_safe_github_url(release_url, repo=repo)
         else None
     )
     return safe_release, None
@@ -338,7 +358,7 @@ class UpdateCheckService:
         return self._updates_dir if self._updates_dir is not None else get_updates_dir()
 
     def update_settings(self, new_settings: Settings) -> None:
-        repo_changed = new_settings.GITHUB_REPO.strip() != self._settings.GITHUB_REPO.strip()
+        repo_changed = new_settings.effective_github_repo != self._settings.effective_github_repo
         mock_changed = new_settings.MOCK_MODE != self._settings.MOCK_MODE
         self._settings = new_settings
         if repo_changed or mock_changed:
@@ -359,6 +379,27 @@ class UpdateCheckService:
             with contextlib.suppress(asyncio.CancelledError):
                 await task
 
+    @staticmethod
+    async def _read_limited_stream(
+        resp: httpx.Response,
+        *,
+        max_bytes: int,
+        limit_error: str,
+    ) -> bytes:
+        raw_len = resp.headers.get("content-length", "").strip()
+        if raw_len.isdigit() and int(raw_len) > max_bytes:
+            raise UpdateInstallError(limit_error)
+        chunks: list[bytes] = []
+        downloaded = 0
+        async for chunk in resp.aiter_bytes(65536):
+            if not chunk:
+                continue
+            downloaded += len(chunk)
+            if downloaded > max_bytes:
+                raise UpdateInstallError(limit_error)
+            chunks.append(chunk)
+        return b"".join(chunks)
+
     async def _fetch_release_json(self, api_url: str) -> dict[str, Any]:
         if self._custom_fetcher is not None:
             return await self._custom_fetcher(api_url)
@@ -366,10 +407,17 @@ class UpdateCheckService:
             "Accept": "application/vnd.github+json",
             "User-Agent": f"GenshinCompanion/{self._current_version}",
         }
-        async with httpx.AsyncClient(timeout=8.0, follow_redirects=False) as client:
-            resp = await client.get(api_url, headers=headers)
+        async with (
+            httpx.AsyncClient(timeout=8.0, follow_redirects=False) as client,
+            client.stream("GET", api_url, headers=headers) as resp,
+        ):
             resp.raise_for_status()
-            data = resp.json()
+            raw_bytes = await self._read_limited_stream(
+                resp,
+                max_bytes=_MAX_RELEASE_JSON_BYTES,
+                limit_error="Release metadata payload exceeded maximum allowed size.",
+            )
+        data = json.loads(raw_bytes.decode("utf-8"))
         if not isinstance(data, dict):
             raise ValueError("Unexpected GitHub release payload.")
         return data
@@ -377,27 +425,31 @@ class UpdateCheckService:
     async def _fetch_text_with_safe_redirects(self, start_url: str) -> str:
         if self._custom_text_fetcher is not None:
             return await self._custom_text_fetcher(start_url)
-        if not is_safe_github_url(start_url):
+        repo = self._settings.effective_github_repo
+        if not is_safe_github_url(start_url, repo=repo):
             raise UpdateInstallError("Unsafe checksum download URL.")
 
         url = start_url
         headers = {"User-Agent": f"GenshinCompanion/{self._current_version}"}
         async with httpx.AsyncClient(timeout=15.0, follow_redirects=False) as client:
             for _ in range(_MAX_REDIRECT_HOPS + 1):
-                resp = await client.get(url, headers=headers)
-                if resp.status_code in (301, 302, 303, 307, 308):
-                    location = resp.headers.get("location", "").strip()
-                    if not location:
-                        raise UpdateInstallError("Redirect response missing Location header.")
-                    next_url = urljoin(url, location)
-                    if not is_safe_github_url(next_url):
-                        raise UpdateInstallError("Blocked unsafe checksum redirect host.")
-                    url = next_url
-                    continue
-                resp.raise_for_status()
-                if len(resp.content) > _MAX_CHECKSUM_BYTES:
-                    raise UpdateInstallError("Checksum file exceeded maximum allowed size.")
-                return resp.text
+                async with client.stream("GET", url, headers=headers) as resp:
+                    if resp.status_code in (301, 302, 303, 307, 308):
+                        location = resp.headers.get("location", "").strip()
+                        if not location:
+                            raise UpdateInstallError("Redirect response missing Location header.")
+                        next_url = urljoin(url, location)
+                        if not is_safe_github_url(next_url, repo=repo):
+                            raise UpdateInstallError("Blocked unsafe checksum redirect host.")
+                        url = next_url
+                        continue
+                    resp.raise_for_status()
+                    raw_bytes = await self._read_limited_stream(
+                        resp,
+                        max_bytes=_MAX_CHECKSUM_BYTES,
+                        limit_error="Checksum file exceeded maximum allowed size.",
+                    )
+                    return raw_bytes.decode("utf-8", errors="replace")
         raise UpdateInstallError("Too many redirects while fetching checksums.")
 
     async def _download_with_safe_redirects(
@@ -429,7 +481,8 @@ class UpdateCheckService:
                         )
             return digest.hexdigest()
 
-        if not is_safe_github_url(start_url):
+        repo = self._settings.effective_github_repo
+        if not is_safe_github_url(start_url, repo=repo):
             raise UpdateInstallError("Unsafe installer download URL.")
 
         url = start_url
@@ -445,7 +498,7 @@ class UpdateCheckService:
                         if not location:
                             raise UpdateInstallError("Redirect response missing Location header.")
                         next_url = urljoin(url, location)
-                        if not is_safe_github_url(next_url):
+                        if not is_safe_github_url(next_url, repo=repo):
                             raise UpdateInstallError("Blocked unsafe installer redirect host.")
                         url = next_url
                         continue
@@ -482,7 +535,7 @@ class UpdateCheckService:
     async def check_for_updates(self, *, force: bool = False) -> UpdateCheckResponse:
         async with self._lock:
             now = self._clock()
-            repo = self._settings.GITHUB_REPO.strip()
+            repo = self._settings.effective_github_repo
             install_mode = self._install_mode_resolver()
 
             if not repo or not is_valid_github_repo(repo):
@@ -562,15 +615,16 @@ class UpdateCheckService:
             raw_html = payload.get("html_url")
             release_url = (
                 raw_html.strip()
-                if isinstance(raw_html, str) and is_safe_github_url(raw_html)
+                if isinstance(raw_html, str) and is_safe_github_url(raw_html, repo=repo)
                 else None
             )
             assets = payload.get("assets")
             download_url, asset_name = pick_release_download(
                 assets,
                 release_url,
+                repo=repo,
             )
-            checksum_url = pick_checksum_asset(assets)
+            checksum_url = pick_checksum_asset(assets, repo=repo)
             raw_pub = payload.get("published_at")
             published_at = (
                 raw_pub.strip()

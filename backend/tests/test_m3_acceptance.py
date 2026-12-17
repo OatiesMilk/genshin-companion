@@ -37,7 +37,11 @@ def test_m3_pin_lifecycle_combined_filters_and_route_order(tmp_path: Path) -> No
     )
     app = create_app(settings, ws_interval_seconds=60.0)
 
-    with TestClient(app) as tc:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as tc:
         # 1. Create custom and non-custom pins spanning categories & regions
         p1_res = tc.post(
             "/api/map/pins",
@@ -183,7 +187,11 @@ def test_m3_tracker_origin_guard_ws_contract_and_m1_m2_coexistence(
     )
     app = create_app(settings, ws_interval_seconds=60.0)
 
-    with TestClient(app) as tc:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as tc:
         # Untrusted Origin / cross-site Sec-Fetch-Site rejected on start & stop
         for endpoint in ("/api/map/tracker/start", "/api/map/tracker/stop"):
             assert (
@@ -204,12 +212,15 @@ def test_m3_tracker_origin_guard_ws_contract_and_m1_m2_coexistence(
         # Untrusted WebSocket origin rejected
         with (
             pytest.raises((WebSocketDisconnect, Exception)),
-            tc.websocket_connect("/ws", headers={"Origin": "https://attacker.invalid"}),
+            tc.websocket_connect("ws://127.0.0.1:8000/ws", headers={"Origin": "https://attacker.invalid"}),
         ):
             pass
 
         # Trusted WS preserves M1/M2 first-frame contract (no unsolicited tracker frames)
-        with tc.websocket_connect("/ws", headers={"Origin": "http://127.0.0.1:5173"}) as ws:
+        with tc.websocket_connect(
+            "ws://127.0.0.1:8000/ws",
+            headers={"Origin": "http://127.0.0.1:5173"},
+        ) as ws:
             first = ws.receive_json()
             assert first["type"] == "notes_update"
             assert first["payload"]["is_mock"] is True
@@ -220,6 +231,7 @@ def test_m3_tracker_origin_guard_ws_contract_and_m1_m2_coexistence(
                 headers={
                     "Origin": "http://127.0.0.1:5173",
                     "Sec-Fetch-Site": "same-origin",
+                    "X-Genshin-Companion-Action": "api",
                 },
             )
             assert start_res.status_code == 200
@@ -289,7 +301,10 @@ def test_m3_tracker_origin_guard_ws_contract_and_m1_m2_coexistence(
             # Stop tracker and verify tracker_status running=False broadcast
             stop_res = tc.post(
                 "/api/map/tracker/stop",
-                headers={"Origin": "http://127.0.0.1:5173"},
+                headers={
+                    "Origin": "http://127.0.0.1:5173",
+                    "X-Genshin-Companion-Action": "api",
+                },
             )
             assert stop_res.status_code == 200
             assert stop_res.json()["running"] is False

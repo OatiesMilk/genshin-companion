@@ -33,7 +33,11 @@ def test_live_mode_rejects_missing_reference_map_and_serves_configured_map(
     offline_notes = HoyolabService(Settings(_env_file=None, MOCK_MODE=True))
     app_missing = create_app(settings_missing, hoyolab_service=offline_notes)
 
-    with TestClient(app_missing) as client:
+    with TestClient(
+        app_missing,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as client:
         cfg = client.get("/api/map/config")
         assert cfg.status_code == 200
         assert cfg.json()["has_reference_map"] is False
@@ -62,7 +66,11 @@ def test_live_mode_rejects_missing_reference_map_and_serves_configured_map(
     )
     app_shared = create_app(settings_shared, hoyolab_service=offline_notes)
 
-    with TestClient(app_shared) as client:
+    with TestClient(
+        app_shared,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as client:
         cfg = client.get("/api/map/config").json()
         assert cfg["has_reference_map"] is True
         assert cfg["reference_url"] == "/api/map/reference"
@@ -94,7 +102,11 @@ def test_mock_tracker_survives_high_confidence_threshold_095_and_stops_cleanly(
     )
     app = create_app(settings)
 
-    with TestClient(app) as client:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as client:
         start = client.post("/api/map/tracker/start")
         assert start.status_code == 200
         assert start.json()["running"] is True
@@ -184,7 +196,11 @@ def test_custom_route_order_create_reorder_and_persists_across_restart(tmp_path:
     db_path = tmp_path / "route_persist.db"
     settings = Settings(_env_file=None, MOCK_MODE=True, DATABASE_PATH=str(db_path))
 
-    with TestClient(create_app(settings)) as client:
+    with TestClient(
+        create_app(settings),
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as client:
         r1 = client.post(
             "/api/map/pins",
             json={
@@ -206,7 +222,11 @@ def test_custom_route_order_create_reorder_and_persists_across_restart(tmp_path:
         assert r2.json()["route_order"] == 3
 
     # Verify persistence across fresh app / DB restart
-    with TestClient(create_app(settings)) as client2:
+    with TestClient(
+        create_app(settings),
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as client2:
         pins = client2.get("/api/map/pins").json()
         matched = [p for p in pins if p["id"] == pin_id]
         assert len(matched) == 1

@@ -364,7 +364,7 @@ async def test_concurrent_scans_and_image_validation_boundaries(tmp_path: Path) 
 
     async with app.router.lifespan_context(app), httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app),
-        base_url="http://test",
+        base_url="http://127.0.0.1:8000", headers={"X-Genshin-Companion-Action": "api"},
     ) as client:
         # Dimension limits (>8192 width or height), empty data URI, non-image bytes -> 422
         wide_b64 = _pil_to_b64(Image.new("RGB", (8193, 10), (20, 26, 38)))
@@ -435,9 +435,13 @@ def test_monitor_fallback_503_ws_error_and_hotkey_degradation(
 
     monkeypatch.setattr(ocr_scorer.mss, "mss", lambda: _EmptyMSS())
     live_app = create_app(Settings(MOCK_MODE=False, DATABASE_PATH=str(tmp_path / "live_err.db")))
-    with TestClient(live_app) as tc:
+    with TestClient(
+        live_app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as tc:
         assert tc.post("/api/artifacts/scan").status_code == 503
-        with tc.websocket_connect("/ws") as ws:
+        with tc.websocket_connect("ws://127.0.0.1:8000/ws") as ws:
             _ = ws.receive_json()
             assert tc.portal is not None
             tc.portal.call(
@@ -461,7 +465,11 @@ def test_monitor_fallback_503_ws_error_and_hotkey_degradation(
         ),
         enable_hotkey=True,
     )
-    with TestClient(invalid_app) as tc_hk:
+    with TestClient(
+        invalid_app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as tc_hk:
         cfg = tc_hk.get("/api/artifacts/config").json()
         assert cfg["hotkey"] == "INVALID_KEY"
         assert cfg["hotkey_enabled"] is False

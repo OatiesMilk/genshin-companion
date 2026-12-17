@@ -601,27 +601,15 @@ def test_installer_shutdown_script_parses_and_scopes_to_target_path(
     iss_file = app_paths.get_bundle_root() / "packaging" / "installer.iss"
     iss_text = iss_file.read_text(encoding="utf-8")
     match = re.search(
-        r"PsScript\s*:=\s*(.*?);\s*Params\s*:=",
+        r"PsScript\s*:=\s*(.*?);\s*if not SetEnvironmentVariableW",
         iss_text,
         flags=re.DOTALL,
     )
     assert match is not None
+    assert "$env:GC_STOP_TARGET" in match.group(1)
 
     parts = re.findall(r"'((?:[^']|'')*)'", match.group(1))
-    # Reassemble with explicit EscapedTarget marker around the concatenation gap
-    raw_template = ""
-    for line in match.group(1).splitlines():
-        if "EscapedTarget" in line:
-            segs = re.findall(r"'((?:[^']|'')*)'", line)
-            assert len(segs) == 2
-            raw_template += (
-                segs[0].replace("''", "'")
-                + "__TARGET_EXE__"
-                + segs[1].replace("''", "'")
-            )
-        else:
-            for seg in re.findall(r"'((?:[^']|'')*)'", line):
-                raw_template += seg.replace("''", "'")
+    raw_template = "".join(seg.replace("''", "'") for seg in parts)
     assert len(parts) > 5
 
     installed_dir = tmp_path / "O'Brien Installed"
@@ -634,13 +622,8 @@ def test_installer_shutdown_script_parses_and_scopes_to_target_path(
     shutil.copy2(ping_exe, installed_exe)
     shutil.copy2(ping_exe, portable_exe)
 
-    decoded_script = raw_template.replace(
-        "{#AppExeName}",
-        proc_name,
-    ).replace(
-        "__TARGET_EXE__",
-        str(installed_exe).replace("'", "''"),
-    )
+    decoded_script = raw_template.replace("{#AppExeName}", proc_name)
+    script_env = {**os.environ, "GC_STOP_TARGET": str(installed_exe)}
 
     creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     parse_check = subprocess.run(
@@ -689,6 +672,7 @@ def test_installer_shutdown_script_parses_and_scopes_to_target_path(
                 "-Command",
                 decoded_script,
             ],
+            env=script_env,
             capture_output=True,
             text=True,
             creationflags=creationflags,
@@ -713,6 +697,7 @@ def test_installer_shutdown_script_parses_and_scopes_to_target_path(
         with open(installed_exe, "rb"):
             locked_res = subprocess.run(
                 ps_cmd,
+                env=script_env,
                 capture_output=True,
                 text=True,
                 creationflags=creationflags,
@@ -724,6 +709,7 @@ def test_installer_shutdown_script_parses_and_scopes_to_target_path(
         # Once the external handle closes, retrying succeeds cleanly
         retry_res = subprocess.run(
             ps_cmd,
+            env=script_env,
             capture_output=True,
             text=True,
             creationflags=creationflags,

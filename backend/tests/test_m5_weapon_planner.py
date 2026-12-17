@@ -363,7 +363,11 @@ def test_weapon_builds_crud_partial_patches_and_persistence(tmp_path: Path) -> N
     settings = Settings(MOCK_MODE=True, DATABASE_PATH=db_path)
 
     app1 = create_app(settings)
-    with TestClient(app1) as tc1:
+    with TestClient(
+        app1,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as tc1:
         assert (
             tc1.post("/api/planner/weapons/builds", json={"weapon_key": "unknown_wep"}).status_code
             == 404
@@ -494,7 +498,11 @@ def test_weapon_builds_crud_partial_patches_and_persistence(tmp_path: Path) -> N
 
     # Restart app -> verify SQLite persistence of normalized current_ascended & equipped_by=None
     app2 = create_app(settings)
-    with TestClient(app2) as tc2:
+    with TestClient(
+        app2,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as tc2:
         reloaded = tc2.get("/api/planner/weapons/builds").json()
         assert len(reloaded) == 1
         assert reloaded[0]["id"] == b1["id"]
@@ -610,7 +618,11 @@ async def test_weapon_roster_http_fallback_and_secret_redaction(
             DATABASE_PATH=str(tmp_path / "wep_fallback.db"),
         )
     )
-    with TestClient(app) as tc:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as tc:
         res = tc.get("/api/planner/weapons/roster")
         assert res.status_code == 200
         body = res.json()

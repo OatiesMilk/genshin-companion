@@ -362,6 +362,7 @@ export function ResinPanel({
                       <img
                         src={exp.icon ?? undefined}
                         alt={exp.character_name}
+                        referrerPolicy="no-referrer"
                         className="h-7 w-7 rounded-full object-cover border border-ui-strong bg-ui-inset shrink-0"
                         onError={() =>
                           setFailedIcons((prev) => ({

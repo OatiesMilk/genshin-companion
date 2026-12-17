@@ -25,5 +25,9 @@ def test_settings(tmp_path: Path) -> Settings:
 @pytest.fixture()
 def client(test_settings: Settings) -> Iterator[TestClient]:
     app = create_app(test_settings)
-    with TestClient(app) as test_client:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as test_client:
         yield test_client

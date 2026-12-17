@@ -52,7 +52,11 @@ def scorer_client(tmp_path: Path) -> TestClient:
         DATABASE_PATH=str(tmp_path / "scorer_test.db"),
     )
     app = create_app(settings)
-    with TestClient(app) as client:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as client:
         yield client
 
 

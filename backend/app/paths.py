@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Literal
 
 APP_NAME = "GenshinCompanion"
-APP_VERSION = "0.4.4"
+APP_VERSION = "0.4.5"
 
 _TOP_LEVEL_MAP_FILES = (
     "teyvat.png",
@@ -131,6 +131,29 @@ def get_map_user_dir() -> Path:
 def get_updates_dir() -> Path:
     """Return the staging directory for verified in-app update installers."""
     return get_user_data_dir() / "updates"
+
+
+def get_browser_import_temp_dir() -> Path:
+    """Return the private staging directory for locked browser SQLite imports."""
+    return get_user_data_dir() / "tmp_browser_import"
+
+
+def cleanup_browser_import_temp(temp_dir: Path | None = None) -> int:
+    """Remove leftover browser cookie temp staging directories/files on startup."""
+    target_dir = temp_dir or get_browser_import_temp_dir()
+    if not target_dir.is_dir():
+        return 0
+    removed = 0
+    for child in target_dir.iterdir():
+        try:
+            if child.is_dir():
+                shutil.rmtree(child)
+            else:
+                child.unlink()
+            removed += 1
+        except OSError:
+            pass
+    return removed
 
 
 def cleanup_staged_updates(updates_dir: Path | None = None) -> int:

@@ -11,13 +11,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from app import paths
 from app.config import Settings, get_settings
 from app.db import Database
 from app.paths import (
     APP_VERSION,
     ensure_packaged_map_assets,
     get_frontend_dist_dir,
-    is_frozen,
 )
 from app.routers import (
     WebSocketHub,
@@ -31,6 +31,7 @@ from app.routers import (
 )
 from app.routers.artifacts import run_hotkey_scan
 from app.routers.settings_backup import router as settings_backup_router
+from app.security import LocalSecurityMiddleware
 from app.services.hotkey import HotkeyListener
 from app.services.hoyolab import HoyolabService
 from app.services.map_pins import ensure_default_map_pins_seeded
@@ -51,7 +52,7 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(application: FastAPI):
-        if is_frozen():
+        if paths.is_frozen():
             ensure_packaged_map_assets()
         db = Database(resolved_settings.resolved_database_path)
         await db.connect()
@@ -121,11 +122,15 @@ def create_app(
                 await ws_task
             await db.close()
 
+    frozen_mode = paths.is_frozen()
     application = FastAPI(
         title="Genshin Companion API",
         version=APP_VERSION,
         description="Passive, read-only dual-monitor companion backend (Milestones 1, 2 & 3).",
         lifespan=lifespan,
+        docs_url=None if frozen_mode else "/docs",
+        redoc_url=None if frozen_mode else "/redoc",
+        openapi_url=None if frozen_mode else "/openapi.json",
     )
 
     @application.exception_handler(RequestValidationError)
@@ -152,10 +157,11 @@ def create_app(
     application.add_middleware(
         CORSMiddleware,
         allow_origins=resolved_settings.cors_origins_list,
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Content-Type", "X-Genshin-Companion-Action"],
     )
+    application.add_middleware(LocalSecurityMiddleware)
 
     application.include_router(health_router)
     application.include_router(notes_router)

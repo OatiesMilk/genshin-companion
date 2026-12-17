@@ -113,7 +113,11 @@ def test_submap_endpoints_config_reference_and_tiles_offline(
     monkeypatch.setattr(underground_service, "DEFAULT_UNDERGROUND_DIR", empty_ug)
 
     app = create_app(Settings(_env_file=None, MOCK_MODE=True, DATABASE_PATH=str(tmp_path / "a.db")))
-    with TestClient(app) as client:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as client:
         # 1. Canonical 5 submaps returned even when uncached
         submaps_res = client.get("/api/map/submaps")
         assert submaps_res.status_code == 200
@@ -166,7 +170,11 @@ def test_submap_endpoints_config_reference_and_tiles_offline(
         encoding="utf-8",
     )
 
-    with TestClient(app) as client:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as client:
         cfg = client.get("/api/map/submaps/enkanomiya/config").json()
         assert cfg == client.get("/api/map/config?map_key=enkanomiya").json()
         assert cfg["map_key"] == "enkanomiya"
@@ -313,7 +321,11 @@ async def test_db_migration_and_submap_exploration_layer_isolation(
     monkeypatch.setattr(layers_service, "DEFAULT_LAYERS_CACHE_PATH", teyvat_layers)
 
     app = create_app(Settings(_env_file=None, MOCK_MODE=True, DATABASE_PATH=str(db_path)))
-    with TestClient(app) as client:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as client:
         # Teyvat default /api/map/layers remains strictly 5 layers
         teyvat_summaries = client.get("/api/map/layers").json()
         assert [s["layer_key"] for s in teyvat_summaries] == [
@@ -394,7 +406,11 @@ def test_underground_floors_catalog_image_and_cdn_allowlist(
 
     settings = Settings(_env_file=None, MOCK_MODE=True, DATABASE_PATH=str(tmp_path / "ug.db"))
     app = create_app(settings)
-    with TestClient(app) as client:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as client:
         # Empty fallback when floors.json absent
         empty_res = client.get("/api/map/underground/floors")
         assert empty_res.status_code == 200
@@ -456,7 +472,11 @@ def test_underground_floors_catalog_image_and_cdn_allowlist(
 
     with (
         patch("urllib.request.urlopen", side_effect=AssertionError("No network in MOCK_MODE")),
-        TestClient(app) as client,
+        TestClient(
+            app,
+            base_url="http://127.0.0.1:8000",
+            headers={"X-Genshin-Companion-Action": "api"},
+        ) as client,
     ):
         res = client.get("/api/map/underground/floors")
         assert res.status_code == 200
@@ -535,7 +555,11 @@ def test_submap_reference_map_matching_and_tracker_switch_ws(
         Settings(_env_file=None, MOCK_MODE=True, DATABASE_PATH=str(tmp_path / "trk.db")),
         ws_interval_seconds=60.0,
     )
-    with TestClient(app) as client:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as client:
         # Unknown region -> 422
         bad_start = client.post("/api/map/tracker/start", json={"region": "not_a_map"})
         assert bad_start.status_code == 422
@@ -550,7 +574,10 @@ def test_submap_reference_map_matching_and_tracker_switch_ws(
             == 403
         )
 
-        with client.websocket_connect("/ws", headers={"Origin": "http://127.0.0.1:5173"}) as ws:
+        with client.websocket_connect(
+            "ws://127.0.0.1:8000/ws",
+            headers={"Origin": "http://127.0.0.1:5173"},
+        ) as ws:
             ws.receive_json()  # notes_update
 
             start_res = client.post(
@@ -646,7 +673,11 @@ async def test_live_switch_503_preserves_running_tracker(
         hoyolab_service=HoyolabService(Settings(_env_file=None, MOCK_MODE=True)),
         ws_interval_seconds=60.0,
     )
-    with TestClient(app) as client:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as client:
         st = client.post("/api/map/tracker/start", json={"region": "teyvat"})
         assert st.status_code == 200
         assert st.json()["active_map_key"] == "teyvat"
@@ -1094,4 +1125,87 @@ def test_cdn_url_allowlist_rejects_userinfo_backslash_and_non_standard_port() ->
     ):
         assert underground_service.is_allowed_cdn_url(bad_url) is False
         assert fetch_underground_overlays._is_allowed_cdn_url(bad_url) is False
+
+
+def test_underground_path_traversal_and_cdn_redirect_size_caps(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    """P2-2 regression: block floor local_image traversal, unsafe CDN redirects, & bad ref MIME."""
+    import httpx
+    from fastapi.testclient import TestClient
+
+    from app.config import Settings
+    from app.main import create_app
+
+    u_dir = tmp_path / "underground"
+    u_dir.mkdir(parents=True)
+    secret_file = tmp_path / "secret.png"
+    secret_file.write_bytes(b"\x89PNG\r\n\x1a\nsecret")
+
+    entry = underground_service.CachedFloorEntry(
+        floor_id=501,
+        group_id=1,
+        name="Test Floor",
+        short_name="TF",
+        region="Sumeru",
+        world_bounds=(0.0, 0.0, 10.0, 10.0),
+        lat_lng_bounds=((0.0, 0.0), (10.0, 10.0)),
+        width=100,
+        height=100,
+        entrance_x=None,
+        entrance_y=None,
+        source_url="https://act-upload.hoyoverse.com/map_manage/501.png",
+        local_image="../secret.png",
+    )
+    resolved = underground_service._floor_image_file(entry, u_dir)
+    assert resolved.resolve().is_relative_to(u_dir.resolve())
+    assert resolved.name == "501.png"
+
+    redirect_transport = httpx.MockTransport(
+        lambda _req: httpx.Response(
+            302,
+            headers={"Location": "https://evil.example/payload.png"},
+        )
+    )
+    with pytest.raises(ValueError, match="redirect"):
+        underground_service.fetch_allowed_cdn_bytes(
+            "https://act-upload.hoyoverse.com/map_manage/501.png",
+            transport=redirect_transport,
+        )
+
+    oversized_transport = httpx.MockTransport(
+        lambda _req: httpx.Response(200, content=b"x" * 2048)
+    )
+    with pytest.raises(ValueError, match="size"):
+        underground_service.fetch_allowed_cdn_bytes(
+            "https://act-upload.hoyoverse.com/map_manage/501.png",
+            max_bytes=512,
+            transport=oversized_transport,
+        )
+
+    bad_ref = tmp_path / "not_an_image.txt"
+    bad_ref.write_text("hello", encoding="utf-8")
+    good_ref = tmp_path / "teyvat.png"
+    good_ref.write_bytes(b"\x89PNG\r\n\x1a\n")
+
+    app = create_app(Settings(MOCK_MODE=True, DATABASE_PATH=str(tmp_path / "ref_mime.db")))
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as client:
+        monkeypatch.setattr(
+            "app.routers.map.ReferenceMap.resolve_reference_path",
+            staticmethod(lambda _s: bad_ref),
+        )
+        assert client.get("/api/map/reference").status_code == 415
+
+        monkeypatch.setattr(
+            "app.routers.map.ReferenceMap.resolve_reference_path",
+            staticmethod(lambda _s: good_ref),
+        )
+        ok_ref = client.get("/api/map/reference")
+        assert ok_ref.status_code == 200
+        assert ok_ref.headers.get("content-type", "").startswith("image/png")
 

@@ -250,3 +250,61 @@ def test_expedition_hash_icon_falls_back_to_expedition_index() -> None:
         )
         == "Traveler"
     )
+
+
+async def test_roster_error_is_generic_and_expedition_icon_is_cdn_allowlisted() -> None:
+    """P2-1 & P2-3 regression: roster errors never leak raw exceptions and exp.icon is validated."""
+    from datetime import UTC, datetime, timedelta
+    from types import SimpleNamespace
+
+    from app.config import Settings
+    from app.services.hoyolab import HoyolabService
+
+    class FailingRosterClient:
+        async def get_game_accounts(self):
+            raise RuntimeError("upstream raw trace with secret-ish internal details")
+
+    service_err = HoyolabService(
+        Settings(
+            MOCK_MODE=False,
+            HOYOLAB_LTUID="111222",
+            HOYOLAB_LTOKEN="secret_tok",
+        ),
+        client_factory=lambda _c: FailingRosterClient(),
+    )
+    roster = await service_err.get_roster(refresh=True)
+    assert roster.error == "Unable to fetch HoYoLAB character roster right now."
+    assert "secret-ish" not in (roster.error or "")
+
+    now = datetime(2026, 12, 16, tzinfo=UTC)
+    raw_notes = SimpleNamespace(
+        current_resin=100,
+        max_resin=200,
+        remaining_resin_recovery_time=timedelta(0),
+        completed_commissions=4,
+        max_commissions=4,
+        claimed_commission_reward=True,
+        current_realm_currency=1000,
+        max_realm_currency=2400,
+        remaining_transformer_recovery_time=timedelta(0),
+        expeditions=[
+            SimpleNamespace(
+                character_icon="https://evil.example/tracker.png",
+                character_name="Amber",
+                status="Ongoing",
+                remaining_time=timedelta(seconds=100),
+            ),
+            SimpleNamespace(
+                character_icon="https://act-webstatic.hoyoverse.com/hk4e/UI_AvatarIcon_Kaeya.png",
+                character_name="Kaeya",
+                status="Ongoing",
+                remaining_time=timedelta(seconds=200),
+            ),
+        ],
+    )
+    mapped = HoyolabService._map_genshin_notes(raw_notes, now)
+    assert mapped.expeditions[0].icon is None
+    assert (
+        mapped.expeditions[1].icon
+        == "https://act-webstatic.hoyoverse.com/hk4e/UI_AvatarIcon_Kaeya.png"
+    )

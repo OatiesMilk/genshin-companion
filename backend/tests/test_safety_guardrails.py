@@ -10,13 +10,17 @@ from app.security import find_raw_cookie_log_violations
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BACKEND_APP_DIR = REPO_ROOT / "backend" / "app"
+BACKEND_SCRIPTS_DIR = REPO_ROOT / "backend" / "scripts"
 BACKEND_TESTS_DIR = REPO_ROOT / "backend" / "tests"
 TRAY_LAUNCHER = REPO_ROOT / "backend" / "tray_launcher.py"
 PACKAGING_DIR = REPO_ROOT / "packaging"
 
 _FORBIDDEN_API_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (
-        re.compile(r"\b(?:ReadProcessMemory|WriteProcessMemory|OpenProcess)\b"),
+        re.compile(
+            r"\b(?:ReadProcessMemory|WriteProcessMemory|OpenProcess"
+            r"|NtReadVirtualMemory|NtWriteVirtualMemory)\b"
+        ),
         "Memory/process attachment is forbidden under AGENTS.md §1. "
         "Keep Genshin Companion 100% passive and read-only.",
     ),
@@ -24,13 +28,15 @@ _FORBIDDEN_API_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
         re.compile(
             r"\b(?:SendInput|keybd_event|mouse_event|pyautogui|pydirectinput)\b"
             r"|pynput\.(?:keyboard|mouse)\.Controller"
+            r"|\b(?:keyboard|mouse)\.(?:send|press|release|write|click|move)\b"
         ),
         "Synthetic input or macro injection is forbidden under AGENTS.md §1. "
         "Only passive screen reading on user hotkeys is allowed.",
     ),
     (
         re.compile(
-            r"\b(?:AttachThreadInput|SetWindowsHookEx|CreateRemoteThread|VirtualAllocEx)\b"
+            r"\b(?:AttachThreadInput|SetWindowsHookEx|CallNextHookEx"
+            r"|CreateRemoteThread|VirtualAllocEx)\b"
         ),
         "DLL/hook/thread-input injection is forbidden. "
         "For passive window focus, use the existing SetForegroundWindow/ShowWindow helpers.",
@@ -67,10 +73,19 @@ def _strip_python_comments(source: str) -> str:
 
 
 def _strip_script_comments(source: str, suffix: str) -> str:
-    prefix = ";" if suffix == ".iss" else "#"
+    lowered = suffix.lower()
     lines: list[str] = []
     for line in source.splitlines():
-        if line.lstrip().startswith(prefix):
+        stripped = line.lstrip()
+        if lowered == ".iss" and stripped.startswith(";"):
+            continue
+        if lowered == ".vbs" and stripped.startswith("'"):
+            continue
+        if lowered == ".bat" and (
+            stripped.startswith("::") or stripped.upper().startswith("REM ")
+        ):
+            continue
+        if lowered == ".ps1" and stripped.startswith("#"):
             continue
         lines.append(line)
     return "\n".join(lines)
@@ -78,11 +93,15 @@ def _strip_script_comments(source: str, suffix: str) -> str:
 
 def _iter_runtime_files() -> list[Path]:
     files = sorted(BACKEND_APP_DIR.rglob("*.py"))
+    if BACKEND_SCRIPTS_DIR.is_dir():
+        files.extend(sorted(BACKEND_SCRIPTS_DIR.glob("*.py")))
     if TRAY_LAUNCHER.is_file():
         files.append(TRAY_LAUNCHER)
     if PACKAGING_DIR.is_dir():
         files.extend(sorted(PACKAGING_DIR.glob("*.iss")))
         files.extend(sorted(PACKAGING_DIR.glob("*.ps1")))
+    for pattern in ("launch*.ps1", "launch*.vbs", "launch*.bat"):
+        files.extend(sorted(REPO_ROOT.glob(pattern)))
     return files
 
 

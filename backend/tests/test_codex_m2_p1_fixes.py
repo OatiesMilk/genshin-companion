@@ -51,7 +51,11 @@ def test_scan_rejects_untrusted_origin_without_invoking_capture(tmp_path: Path) 
             "capture_monitor_frame",
             side_effect=AssertionError("capture_monitor_frame must not be called"),
         ) as mock_capture,
-        TestClient(app) as client,
+        TestClient(
+            app,
+            base_url="http://127.0.0.1:8000",
+            headers={"X-Genshin-Companion-Action": "api"},
+        ) as client,
     ):
         resp = client.post(
             "/api/artifacts/scan",
@@ -79,7 +83,14 @@ def test_prewarmed_first_scan_and_1440p_delivery_under_1500ms(tmp_path: Path) ->
     app = create_app(settings)
     b64_1440p = _png_b64("artifact_1440p_crimson_goblet_20.png")
 
-    with TestClient(app) as client, client.websocket_connect("/ws") as ws:
+    with (
+        TestClient(
+            app,
+            base_url="http://127.0.0.1:8000",
+            headers={"X-Genshin-Companion-Action": "api"},
+        ) as client,
+        client.websocket_connect("ws://127.0.0.1:8000/ws") as ws,
+    ):
         # Drain initial notes_update
         first_msg = ws.receive_json()
         assert first_msg["type"] == "notes_update"
@@ -88,7 +99,10 @@ def test_prewarmed_first_scan_and_1440p_delivery_under_1500ms(tmp_path: Path) ->
         resp = client.post(
             "/api/artifacts/scan",
             json={"image_base64": b64_1440p},
-            headers={"Origin": "http://localhost:5173"},
+            headers={
+                "Origin": "http://localhost:5173",
+                "X-Genshin-Companion-Action": "api",
+            },
         )
         ws_msg = ws.receive_json()
         elapsed = time.perf_counter() - t0
@@ -269,11 +283,18 @@ with (
     ) as mock_hoyolab_client,
     patch.object(ocr_scorer, "capture_monitor_frame", return_value=frame),
 ):
-    with TestClient(app) as client, client.websocket_connect("/ws") as ws:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={{"X-Genshin-Companion-Action": "api"}},
+    ) as client, client.websocket_connect("ws://127.0.0.1:8000/ws") as ws:
         initial = ws.receive_json()
         assert initial["type"] == "notes_update"
         t0 = time.perf_counter()
-        resp = client.post("/api/artifacts/scan", headers={{"Origin": "http://localhost:5173"}})
+        resp = client.post(
+            "/api/artifacts/scan",
+            headers={{"Origin": "http://localhost:5173", "X-Genshin-Companion-Action": "api"}},
+        )
         msg = ws.receive_json()
         elapsed = time.perf_counter() - t0
         assert resp.status_code == 200, resp.text
@@ -330,7 +351,11 @@ def test_masked_level_or_set_name_returns_422_and_writes_no_history(tmp_path: Pa
 
     settings = Settings(MOCK_MODE=True, DATABASE_PATH=str(tmp_path / "masked.db"))
     app = create_app(settings)
-    with TestClient(app) as client:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as client:
         r1 = client.post("/api/artifacts/scan", json={"image_base64": b64_no_level})
         assert r1.status_code == 422, r1.text
 
@@ -384,7 +409,11 @@ def test_two_star_image_ignores_distractor_gold_squares_in_header(tmp_path: Path
 
     settings = Settings(MOCK_MODE=True, DATABASE_PATH=str(tmp_path / "twostar.db"))
     app = create_app(settings)
-    with TestClient(app) as client:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as client:
         resp = client.post("/api/artifacts/scan", json={"image_base64": b64_img})
         assert resp.status_code == 200, resp.text
         data = resp.json()

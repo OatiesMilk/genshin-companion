@@ -187,7 +187,11 @@ def test_websocket_initial_ping_refresh_and_periodic_broadcast(tmp_path: Path) -
     )
     app = create_app(settings, ws_interval_seconds=0.05)
 
-    with TestClient(app) as tc, tc.websocket_connect("/ws") as ws:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as tc, tc.websocket_connect("ws://127.0.0.1:8000/ws") as ws:
         initial = ws.receive_json()
         assert initial["type"] == "notes_update"
         assert initial["payload"]["is_mock"] is True
@@ -216,12 +220,16 @@ def test_websocket_resilience_when_live_cookies_missing(tmp_path: Path) -> None:
     )
     app = create_app(settings, ws_interval_seconds=0.05)
 
-    with TestClient(app) as tc:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as tc:
         http_res = tc.get("/api/notes")
         assert http_res.status_code == 503
         assert "HoYoLAB cookies are not configured" in http_res.json()["detail"]
 
-        with tc.websocket_connect("/ws") as ws:
+        with tc.websocket_connect("ws://127.0.0.1:8000/ws") as ws:
             err_msg = ws.receive_json()
             assert err_msg["type"] == "error"
             assert "HoYoLAB cookies are not configured" in err_msg["payload"]["detail"]

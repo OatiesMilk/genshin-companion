@@ -17,7 +17,11 @@ def test_tracker_resync_endpoint_resets_smoother(tmp_path: Path) -> None:
     app = create_app(
         Settings(MOCK_MODE=True, DATABASE_PATH=str(tmp_path / "resync.db"))
     )
-    with TestClient(app) as client:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as client:
         res = client.post("/api/map/tracker/resync")
         assert res.status_code == 200
         body = res.json()
@@ -29,7 +33,11 @@ def test_hd_tile_endpoint_bounds_and_offline_fallback(tmp_path: Path) -> None:
     app = create_app(
         Settings(MOCK_MODE=True, DATABASE_PATH=str(tmp_path / "tiles.db"))
     )
-    with TestClient(app) as client:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as client:
         # Out-of-range zoom returns 404
         assert client.get("/api/map/tiles/9/0/0.png").status_code == 404
         assert client.get("/api/map/tiles/-1/0/0.png").status_code == 404
@@ -80,3 +88,22 @@ def test_hd_tile_composites_from_local_raw_cache_without_network(tmp_path: Path)
     )
     assert png_bytes.startswith(b"\x89PNG")
     assert (tiles_dir / map_ver / "5" / "-32_-32.png").exists()
+
+
+def test_load_teyvat_meta_rejects_invalid_map_version(tmp_path: Path) -> None:
+    """P2-2 regression: reject path-traversal map_version values in teyvat_meta.json."""
+    bad_meta = tmp_path / "teyvat_meta.json"
+    bad_meta.write_text(
+        json.dumps(
+            {
+                "map_version": "../../evil",
+                "crop_x0_native": 0,
+                "crop_y0_native": 0,
+                "side_native": 1024,
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert map_tiles_service.load_teyvat_meta(bad_meta) is None
+    assert map_tiles_service.is_safe_map_version("v42_rel-1") is True
+    assert map_tiles_service.is_safe_map_version("../evil") is False

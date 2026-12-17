@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import re
 from functools import lru_cache
 from typing import Any
@@ -12,6 +13,8 @@ from pydantic_settings import (
     SettingsConfigDict,
 )
 
+from app import paths
+from app.dpapi import is_dpapi_value, unprotect_secret
 from app.paths import (
     get_backend_dir,
     get_bundle_root,
@@ -19,8 +22,22 @@ from app.paths import (
     get_map_user_dir,
     get_static_data_dir,
     get_user_data_dir,
-    is_frozen,
 )
+
+CANONICAL_GITHUB_REPO = "OatiesMilk/genshin-companion"
+
+
+def resolve_app_port() -> int:
+    """Resolve the active local HTTP/WS listening port (defaults to 8000)."""
+    raw = os.environ.get("GENSHIN_COMPANION_PORT", "").strip()
+    if raw:
+        try:
+            port = int(raw)
+            if 1024 <= port <= 65535:
+                return port
+        except ValueError:
+            pass
+    return 8000
 
 BACKEND_DIR = get_backend_dir()
 PROJECT_ROOT = get_bundle_root()
@@ -54,7 +71,7 @@ class _PackagedDefaultsSettingsSource(PydanticBaseSettingsSource):
         return None, field_name, False
 
     def __call__(self) -> dict[str, Any]:
-        if not is_frozen():
+        if not paths.is_frozen():
             return {}
         defaults: dict[str, Any] = {"MOCK_MODE": False}
         teyvat_png = get_map_user_dir() / "teyvat.png"
@@ -138,6 +155,16 @@ class Settings(BaseSettings):
         "HOYOLAB_LTUID_V2",
         "HOYOLAB_LTOKEN_V2",
         "HOYOLAB_LTMID_V2",
+        mode="before",
+    )
+    @classmethod
+    def _decrypt_and_normalize_cookie(cls, value: Any) -> Any:
+        cleaned = _empty_str_to_none(value)
+        if isinstance(cleaned, str) and is_dpapi_value(cleaned):
+            return _empty_str_to_none(unprotect_secret(cleaned))
+        return cleaned
+
+    @field_validator(
         "GENSHIN_UID",
         mode="before",
     )
@@ -205,9 +232,20 @@ class Settings(BaseSettings):
         return "asia"
 
     @property
+    def effective_github_repo(self) -> str:
+        """Return the canonical repo in frozen builds; allow .env override only in dev."""
+        if paths.is_frozen():
+            return CANONICAL_GITHUB_REPO
+        return self.GITHUB_REPO.strip()
+
+    @property
     def cors_origins_list(self) -> list[str]:
+        port = resolve_app_port()
+        same_origins = [f"http://localhost:{port}", f"http://127.0.0.1:{port}"]
+        if paths.is_frozen():
+            return same_origins
         origins = [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
-        for same_origin in ("http://localhost:8000", "http://127.0.0.1:8000"):
+        for same_origin in same_origins:
             if same_origin not in origins:
                 origins.append(same_origin)
         return origins

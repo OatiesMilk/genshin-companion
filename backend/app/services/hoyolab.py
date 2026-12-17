@@ -29,6 +29,7 @@ from app.schemas.planner import (
 )
 from app.services.ascension import is_domain_open_today, load_characters_full
 from app.services.schedule import compute_server_schedule
+from app.services.underground_floors import is_allowed_cdn_url
 from app.services.weapon_ascension import get_weapon_by_name_or_slug, load_weapons_full
 
 logger = logging.getLogger(__name__)
@@ -740,9 +741,7 @@ class HoyolabService:
                     )
                 sanitized = fetch_settings.sanitize_text(f"{type(exc).__name__}: {exc}")
                 logger.warning("HoYoLAB roster fetch failed: %s", sanitized)
-                err_msg = fetch_settings.sanitize_text(
-                    f"Unable to fetch HoYoLAB character roster: {sanitized}"
-                )
+                err_msg = "Unable to fetch HoYoLAB character roster right now."
                 if self._roster_snapshot is not None:
                     return replace(
                         self._roster_snapshot,
@@ -860,14 +859,19 @@ class HoyolabService:
         expeditions: list[ExpeditionInfo] = []
         for idx, exp in enumerate(getattr(raw, "expeditions", []) or [], start=1):
             icon_raw = getattr(exp, "character_icon", None) or getattr(exp, "icon", None)
-            icon = str(icon_raw) if icon_raw else None
+            raw_icon_str = str(icon_raw).strip() if icon_raw else None
+            icon = (
+                raw_icon_str
+                if (raw_icon_str and is_allowed_cdn_url(raw_icon_str))
+                else None
+            )
 
             char_obj = getattr(exp, "character", None)
             char_name_raw = getattr(exp, "character_name", None) or getattr(char_obj, "name", None)
             if _is_valid_character_label(str(char_name_raw) if char_name_raw else None):
                 char_name = str(char_name_raw).strip()
             else:
-                char_name = _extract_character_name_from_icon(icon, idx)
+                char_name = _extract_character_name_from_icon(raw_icon_str, idx)
 
             rem_seconds = _to_seconds(getattr(exp, "remaining_time", None), now)
             if rem_seconds is None:

@@ -45,7 +45,11 @@ def test_mock_scan_history_pagination_delete_and_persistence(
     settings = Settings(MOCK_MODE=True, DATABASE_PATH=db_path)
 
     app1 = create_app(settings)
-    with TestClient(app1) as tc1:
+    with TestClient(
+        app1,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as tc1:
         # Empty body POST succeeds in MOCK_MODE
         r1 = tc1.post("/api/artifacts/scan")
         assert r1.status_code == 200, r1.text
@@ -87,7 +91,11 @@ def test_mock_scan_history_pagination_delete_and_persistence(
 
     # Recreate app against same SQLite DB -> remaining 2 items persist
     app2 = create_app(settings)
-    with TestClient(app2) as tc2:
+    with TestClient(
+        app2,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as tc2:
         hist = tc2.get("/api/artifacts/history")
         assert hist.status_code == 200
         h_json = hist.json()
@@ -113,7 +121,11 @@ def test_scan_precedence_and_validation_errors(tmp_path: Path) -> None:
     )
     app = create_app(settings)
 
-    with TestClient(app) as tc:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as tc:
         # 1. ARTIFACTS_MOCK_FIXTURE runs real OCR/CV when no image_base64 or fixture_name
         fix_res = tc.post("/api/artifacts/scan")
         assert fix_res.status_code == 200, fix_res.text
@@ -215,7 +227,11 @@ def test_missing_artifacts_mock_fixture_fails_explicitly_with_422(
         ARTIFACTS_MOCK_FIXTURE=str(tmp_path / "does_not_exist.png"),
     )
     app = create_app(settings)
-    with TestClient(app) as tc:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as tc:
         res = tc.post("/api/artifacts/scan")
         assert res.status_code == 422
 
@@ -277,7 +293,11 @@ def test_live_mode_mss_capture_uses_ocr_source_mode(
         DATABASE_PATH=str(tmp_path / "live_mss.db"),
     )
     app = create_app(settings)
-    with TestClient(app) as tc:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as tc:
         res = tc.post("/api/artifacts/scan")
         assert res.status_code == 200, res.text
         data = res.json()
@@ -297,7 +317,11 @@ def test_good_v2_export_and_config_endpoint(tmp_path: Path) -> None:
         MONITOR_INDEX=2,
     )
     app = create_app(settings)
-    with TestClient(app) as tc:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as tc:
         cfg = tc.get("/api/artifacts/config")
         assert cfg.status_code == 200
         assert cfg.json() == {
@@ -358,7 +382,11 @@ def test_websocket_broadcasts_artifact_scanned_and_artifact_error(
     )
     app = create_app(settings, ws_interval_seconds=60.0)
 
-    with TestClient(app) as tc, tc.websocket_connect("/ws") as ws:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as tc, tc.websocket_connect("ws://127.0.0.1:8000/ws") as ws:
         initial = ws.receive_json()
         assert initial["type"] == "notes_update"
 

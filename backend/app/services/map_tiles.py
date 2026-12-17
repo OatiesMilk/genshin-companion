@@ -10,7 +10,7 @@ from __future__ import annotations
 import io
 import json
 import math
-import urllib.request
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -18,6 +18,14 @@ from typing import Any
 from PIL import Image
 
 from app.paths import get_map_user_dir
+from app.services.underground_floors import fetch_allowed_cdn_bytes
+
+_SAFE_MAP_VERSION_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
+
+def is_safe_map_version(value: Any) -> bool:
+    """Return True if map_version is a safe path/URL segment without traversal."""
+    return isinstance(value, str) and bool(_SAFE_MAP_VERSION_RE.match(value))
 
 _MAP_USER_DIR = get_map_user_dir()
 DEFAULT_META_PATH = _MAP_USER_DIR / "teyvat_meta.json"
@@ -41,7 +49,7 @@ def load_teyvat_meta(meta_path: Path = DEFAULT_META_PATH) -> dict[str, Any] | No
         return None
     try:
         data = json.loads(meta_path.read_text(encoding="utf-8"))
-        if not isinstance(data, dict) or "map_version" not in data:
+        if not isinstance(data, dict) or not is_safe_map_version(data.get("map_version")):
             return None
         return data
     except Exception:
@@ -58,6 +66,8 @@ def _fetch_hoyolab_raw_tile(
     allow_network: bool,
 ) -> Image.Image | None:
     """Load a raw 256x256 HoYoLAB detail_v2 tile from disk cache (or public CDN on miss)."""
+    if not is_safe_map_version(map_version):
+        return None
     tier_dir = raw_dir / map_version / tier
     tile_path = tier_dir / f"{col}_{row}.webp"
     empty_marker = tier_dir / f"{col}_{row}.empty"
@@ -76,9 +86,7 @@ def _fetch_hoyolab_raw_tile(
 
     url = f"https://act-webstatic.hoyoverse.com/map_manage/map/2/{map_version}/{col}_{row}_{tier}.webp"
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=12) as resp:
-            raw = resp.read()
+        raw = fetch_allowed_cdn_bytes(url, timeout=12.0, max_bytes=10 * 1024 * 1024)
         tier_dir.mkdir(parents=True, exist_ok=True)
         if len(raw) < 120:
             empty_marker.write_bytes(b"")

@@ -13,6 +13,7 @@ import shutil
 import sqlite3
 import sys
 import tempfile
+import threading
 import time
 from datetime import UTC, datetime
 from pathlib import Path
@@ -20,14 +21,26 @@ from typing import Any, Literal
 
 import aiosqlite
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from pydantic import BaseModel, Field, SecretStr, StrictInt, field_validator
+from pydantic import (
+    BaseModel,
+    Field,
+    SecretStr,
+    StrictInt,
+    ValidationError,
+    field_validator,
+)
 
 from app.config import Settings
 from app.db import get_db
-from app.paths import get_env_file_path
+from app.dpapi import protect_secret
+from app.paths import _atomic_write_text, get_browser_import_temp_dir, get_env_file_path
 from app.services import backup as backup_service
 
 router = APIRouter(prefix="/api", tags=["settings-backup"])
+
+_ENV_WRITE_LOCK = threading.Lock()
+
+MAX_BACKUP_IMPORT_BYTES = 10 * 1024 * 1024  # 10 MB
 
 CookieStorageMode = Literal["none", "session", "env"]
 BrowserChoice = Literal["auto", "edge", "chrome", "brave", "firefox"]
@@ -332,47 +345,66 @@ def _discover_firefox_cookie_dbs(
     return [path for _, path in dated_dbs]
 
 
+def _query_firefox_moz_cookies(con: sqlite3.Connection) -> list[tuple[Any, ...]]:
+    cur = con.cursor()
+    col_names = {
+        str(col[1]).lower()
+        for col in cur.execute("PRAGMA table_info(moz_cookies)").fetchall()
+    }
+    required_cols = {"host", "name", "value", "expiry", "originattributes"}
+    if not required_cols.issubset(col_names):
+        return []
+
+    order_clause = (
+        "CASE WHEN originAttributes = '' THEN 0 ELSE 1 END ASC, "
+        "lastAccessed DESC, expiry DESC"
+        if "lastaccessed" in col_names
+        else "CASE WHEN originAttributes = '' THEN 0 ELSE 1 END ASC, expiry DESC"
+    )
+    return cur.execute(
+        f"""
+        SELECT host, name, value, expiry, originAttributes
+        FROM moz_cookies
+        WHERE lower(host) = 'hoyolab.com'
+           OR lower(host) = '.hoyolab.com'
+           OR lower(host) LIKE '%.hoyolab.com'
+        ORDER BY {order_clause}
+        """
+    ).fetchall()
+
+
 def _read_firefox_sqlite_copy(db_path: Path) -> list[dict[str, Any]]:
-    """Copy a Firefox cookies.sqlite (+ WAL/SHM) to a temp dir and read HoYoLAB cookies."""
-    with tempfile.TemporaryDirectory() as tmp_dir:
-        tmp_root = Path(tmp_dir)
-        dst = tmp_root / "cookies.sqlite"
-        shutil.copy2(db_path, dst)
-        for suffix in ("-wal", "-shm"):
-            sidecar = db_path.with_name(db_path.name + suffix)
-            with contextlib.suppress(FileNotFoundError):
-                shutil.copy2(sidecar, tmp_root / f"cookies.sqlite{suffix}")
-
-        rows: list[tuple[Any, ...]] = []
-        con = sqlite3.connect(str(dst))
+    """Read HoYoLAB cookies from Firefox cookies.sqlite (read-only first, temp copy fallback)."""
+    rows: list[tuple[Any, ...]] = []
+    read_direct = False
+    try:
+        ro_uri = f"{db_path.resolve().as_uri()}?mode=ro"
+        con = sqlite3.connect(ro_uri, uri=True, timeout=1.0)
         try:
-            cur = con.cursor()
-            col_names = {
-                str(col[1]).lower()
-                for col in cur.execute("PRAGMA table_info(moz_cookies)").fetchall()
-            }
-            required_cols = {"host", "name", "value", "expiry", "originattributes"}
-            if not required_cols.issubset(col_names):
-                return []
-
-            order_clause = (
-                "CASE WHEN originAttributes = '' THEN 0 ELSE 1 END ASC, "
-                "lastAccessed DESC, expiry DESC"
-                if "lastaccessed" in col_names
-                else "CASE WHEN originAttributes = '' THEN 0 ELSE 1 END ASC, expiry DESC"
-            )
-            rows = cur.execute(
-                f"""
-                SELECT host, name, value, expiry, originAttributes
-                FROM moz_cookies
-                WHERE lower(host) = 'hoyolab.com'
-                   OR lower(host) = '.hoyolab.com'
-                   OR lower(host) LIKE '%.hoyolab.com'
-                ORDER BY {order_clause}
-                """
-            ).fetchall()
+            rows = _query_firefox_moz_cookies(con)
+            read_direct = True
         finally:
             con.close()
+    except sqlite3.OperationalError:
+        read_direct = False
+
+    if not read_direct:
+        stage_dir = get_browser_import_temp_dir()
+        stage_dir.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=stage_dir) as tmp_dir:
+            tmp_root = Path(tmp_dir)
+            dst = tmp_root / "cookies.sqlite"
+            shutil.copy2(db_path, dst)
+            for suffix in ("-wal", "-shm"):
+                sidecar = db_path.with_name(db_path.name + suffix)
+                with contextlib.suppress(FileNotFoundError):
+                    shutil.copy2(sidecar, tmp_root / f"cookies.sqlite{suffix}")
+
+            con = sqlite3.connect(str(dst))
+            try:
+                rows = _query_firefox_moz_cookies(con)
+            finally:
+                con.close()
 
     now = time.time()
     containers: dict[str, list[dict[str, Any]]] = {}
@@ -574,37 +606,59 @@ def _format_env_value(val: str) -> str:
 
 
 def _update_env_file(env_path: Path, updates: dict[str, str | None]) -> None:
-    """Safely update specified KEY=VALUE pairs in .env, removing duplicate
-    occurrences of updated/cleared keys.
+    """Safely update specified KEY=VALUE pairs in .env (case-insensitively),
+    removing duplicate and case-variant occurrences of updated/cleared keys.
     """
-    existing_lines: list[str] = []
-    if env_path.is_file():
-        existing_lines = env_path.read_text(encoding="utf-8").splitlines()
+    updates_by_upper: dict[str, tuple[str, str | None]] = {
+        key.upper(): (key, val) for key, val in updates.items()
+    }
+    with _ENV_WRITE_LOCK:
+        existing_lines: list[str] = []
+        if env_path.is_file():
+            existing_lines = env_path.read_text(encoding="utf-8").splitlines()
 
-    handled: set[str] = set()
-    out_lines: list[str] = []
+        handled: set[str] = set()
+        out_lines: list[str] = []
 
-    for line in existing_lines:
-        match = _ENV_LINE_RE.match(line)
-        if match and match.group(1) in updates:
-            key = match.group(1)
-            if key not in handled:
-                handled.add(key)
-                new_val = updates[key]
-                if new_val is not None:
-                    out_lines.append(f"{key}={_format_env_value(new_val)}")
-            # Subsequent duplicate occurrences of any updated/cleared key are always dropped
-        else:
-            out_lines.append(line)
+        for line in existing_lines:
+            match = _ENV_LINE_RE.match(line)
+            key_upper = match.group(1).upper() if match else ""
+            if match and key_upper in updates_by_upper:
+                canonical_key, new_val = updates_by_upper[key_upper]
+                if key_upper not in handled:
+                    handled.add(key_upper)
+                    if new_val is not None:
+                        out_lines.append(f"{canonical_key}={_format_env_value(new_val)}")
+                # Subsequent duplicate or case-variant occurrences are always dropped
+            else:
+                out_lines.append(line)
 
-    for key, new_val in updates.items():
-        if key not in handled and new_val is not None:
-            out_lines.append(f"{key}={_format_env_value(new_val)}")
+        for key_upper, (canonical_key, new_val) in updates_by_upper.items():
+            if key_upper not in handled and new_val is not None:
+                out_lines.append(f"{canonical_key}={_format_env_value(new_val)}")
 
-    env_path.parent.mkdir(parents=True, exist_ok=True)
-    tmp_path = env_path.with_suffix(env_path.suffix + ".tmp")
-    tmp_path.write_text("\n".join(out_lines) + "\n", encoding="utf-8")
-    tmp_path.replace(env_path)
+        _atomic_write_text(env_path, "\n".join(out_lines) + "\n")
+
+
+def _build_persisted_cookie_env_updates(
+    settings: Settings,
+    model_updates: dict[str, Any],
+) -> dict[str, str | None]:
+    """Return DPAPI-encrypted env updates for the complete resulting cookie set."""
+    env_updates: dict[str, str | None] = {}
+    for env_key, model_field in _HOYOLAB_COOKIE_MAP.values():
+        effective = (
+            model_updates[model_field]
+            if model_field in model_updates
+            else getattr(settings, model_field, None)
+        )
+        raw_val = (
+            effective.get_secret_value().strip()
+            if isinstance(effective, SecretStr)
+            else ""
+        )
+        env_updates[env_key] = protect_secret(raw_val) if raw_val else None
+    return env_updates
 
 
 def _resolve_env_path(request: Request) -> Path:
@@ -726,12 +780,24 @@ async def update_app_settings(
 
         if incoming_cookies:
             persist = bool(payload.persist_cookies)
+            has_cookie_header = (
+                payload.cookie_header is not None
+                and bool(payload.cookie_header.get_secret_value().strip())
+            )
+            is_full_replacement = has_cookie_header or (
+                "ltuid_v2" in incoming_cookies and "ltoken_v2" in incoming_cookies
+            )
+            if is_full_replacement:
+                for _env_k, model_field in _HOYOLAB_COOKIE_MAP.values():
+                    model_updates[model_field] = None
             for cookie_key, cookie_val in incoming_cookies.items():
-                env_key, model_field = _HOYOLAB_COOKIE_MAP[cookie_key]
+                _env_k, model_field = _HOYOLAB_COOKIE_MAP[cookie_key]
                 model_updates[model_field] = SecretStr(cookie_val)
-                if persist:
-                    env_updates[env_key] = cookie_val
-            if not persist and _resolve_env_path(request).is_file():
+            if persist:
+                env_updates.update(
+                    _build_persisted_cookie_env_updates(settings, model_updates)
+                )
+            elif _resolve_env_path(request).is_file():
                 for env_key in _HOYOLAB_ENV_KEYS:
                     env_updates[env_key] = None
             next_cookie_storage = "env" if persist else "session"
@@ -742,15 +808,10 @@ async def update_app_settings(
                 for env_key in _HOYOLAB_ENV_KEYS:
                     env_updates[env_key] = None
                 next_cookie_storage = "session"
-            elif payload.persist_cookies is True and current_storage == "session":
-                for env_key, model_field in _HOYOLAB_COOKIE_MAP.values():
-                    secret_val = getattr(settings, model_field, None)
-                    raw_val = (
-                        secret_val.get_secret_value().strip()
-                        if secret_val is not None
-                        else ""
-                    )
-                    env_updates[env_key] = raw_val or None
+            elif payload.persist_cookies is True:
+                env_updates.update(
+                    _build_persisted_cookie_env_updates(settings, model_updates)
+                )
                 next_cookie_storage = "env"
 
     settings = _apply_settings_update(
@@ -794,13 +855,17 @@ async def import_browser_cookies(
         return _to_settings_response(request, current_settings)
 
     env_updates: dict[str, str | None] = {}
-    model_updates: dict[str, Any] = {}
+    model_updates: dict[str, Any] = {
+        model_field: None for _env_k, model_field in _HOYOLAB_COOKIE_MAP.values()
+    }
     for cookie_key, cookie_val in extracted.items():
-        env_key, model_field = _HOYOLAB_COOKIE_MAP[cookie_key]
+        _env_k, model_field = _HOYOLAB_COOKIE_MAP[cookie_key]
         model_updates[model_field] = SecretStr(cookie_val)
-        if payload.persist_cookies:
-            env_updates[env_key] = cookie_val
-    if not payload.persist_cookies and _resolve_env_path(request).is_file():
+    if payload.persist_cookies:
+        env_updates.update(
+            _build_persisted_cookie_env_updates(current_settings, model_updates)
+        )
+    elif _resolve_env_path(request).is_file():
         for env_key in _HOYOLAB_ENV_KEYS:
             env_updates[env_key] = None
 
@@ -834,9 +899,42 @@ async def export_backup(db: aiosqlite.Connection = Depends(get_db)) -> Response:
 
 @router.post("/backup/import", response_model=BackupImportResponse)
 async def import_backup(
-    payload: BackupPayload,
+    request: Request,
     db: aiosqlite.Connection = Depends(get_db),
 ) -> BackupImportResponse:
+    content_length = request.headers.get("content-length", "").strip()
+    if content_length.isdigit() and int(content_length) > MAX_BACKUP_IMPORT_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            detail="Backup payload exceeds maximum allowed size.",
+        )
+
+    chunks: list[bytes] = []
+    total_bytes = 0
+    async for chunk in request.stream():
+        if not chunk:
+            continue
+        total_bytes += len(chunk)
+        if total_bytes > MAX_BACKUP_IMPORT_BYTES:
+            raise HTTPException(
+                status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+                detail="Backup payload exceeds maximum allowed size.",
+            )
+        chunks.append(chunk)
+    raw_body = b"".join(chunks)
+
+    try:
+        payload = BackupPayload.model_validate_json(raw_body)
+    except ValidationError as exc:
+        clean_errors = [
+            {"type": err.get("type"), "loc": err.get("loc"), "msg": err.get("msg")}
+            for err in exc.errors()
+        ]
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=clean_errors,
+        ) from exc
+
     try:
         counts = await backup_service.import_user_backup(
             db,

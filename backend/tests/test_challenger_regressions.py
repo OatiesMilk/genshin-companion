@@ -108,7 +108,7 @@ async def test_live_mode_http_concurrent_refresh_and_ttl_clamping(
 
         async with app.router.lifespan_context(app), httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app),
-            base_url="http://test",
+            base_url="http://127.0.0.1:8000", headers={"X-Genshin-Companion-Action": "api"},
         ) as client:
             responses = await asyncio.gather(
                 *(client.get("/api/notes?refresh=true") for _ in range(10))
@@ -176,7 +176,7 @@ async def test_live_mode_503_and_logs_redact_unquoted_cookie(
         with caplog.at_level(logging.DEBUG):
             async with app.router.lifespan_context(app), httpx.AsyncClient(
                 transport=httpx.ASGITransport(app=app),
-                base_url="http://test",
+                base_url="http://127.0.0.1:8000", headers={"X-Genshin-Companion-Action": "api"},
             ) as client:
                 res = await client.get("/api/notes")
         assert res.status_code == 503
@@ -210,7 +210,7 @@ async def test_input_boundary_fuzzing_and_sqlite_concurrency_and_restart(tmp_pat
 
     async with app.router.lifespan_context(app), httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app),
-        base_url="http://test",
+        base_url="http://127.0.0.1:8000", headers={"X-Genshin-Companion-Action": "api"},
     ) as client:
         for bad_goal in (
             {
@@ -305,7 +305,7 @@ async def test_input_boundary_fuzzing_and_sqlite_concurrency_and_restart(tmp_pat
     app2 = create_app(Settings(MOCK_MODE=True, DATABASE_PATH=str(db_path)))
     async with app2.router.lifespan_context(app2), httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app2),
-        base_url="http://test",
+        base_url="http://127.0.0.1:8000", headers={"X-Genshin-Companion-Action": "api"},
     ) as client2:
         goals_after = (await client2.get("/api/planner/goals")).json()
         timers_after = (await client2.get("/api/timers")).json()

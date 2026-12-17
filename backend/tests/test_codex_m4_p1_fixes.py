@@ -166,7 +166,11 @@ def test_p1_3_talent_target_9_at_level_80_includes_phase_6_when_unascended(
     app = create_app(
         Settings(MOCK_MODE=True, DATABASE_PATH=str(tmp_path / "p1_3.db"))
     )
-    with TestClient(app) as client:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as client:
         # Unascended Lv 80 -> target Lv 80 + Skill 9 MUST include Phase 6 ascension
         unasc_payload = {
             "character_key": "furina",
@@ -247,7 +251,11 @@ def test_p1_4_traveler_talent_materials_match_official_rotation_and_scrolls(
         "burst_current": 1,
         "burst_target": 1,
     }
-    with TestClient(app) as client:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as client:
         calc_res = client.post("/api/planner/calculate", json=payload)
         assert calc_res.status_code == 200
         build_res = client.post("/api/planner/builds", json=payload)
@@ -344,7 +352,11 @@ def test_r2_rejects_talent_target_above_target_level_ascension_cap(tmp_path: Pat
     app = create_app(
         Settings(MOCK_MODE=True, DATABASE_PATH=str(tmp_path / "r2_talent_cap.db"))
     )
-    with TestClient(app) as client:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as client:
         # Lv 70+ / Skill 8 targeting Lv 70 / Skill 9 is impossible (Skill 9 requires Lv 80+)
         impossible = {
             "character_key": "furina",

@@ -38,7 +38,11 @@ def test_p1_2_partial_range_weapon_builds_keep_all_four_domain_tiers(
     app = create_app(
         Settings(MOCK_MODE=True, DATABASE_PATH=str(tmp_path / "m5_p1_2.db"))
     )
-    with TestClient(app) as client:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as client:
         # 1) Staff of Homa Lv 20 -> 20+ (only T2 required=5; T3, T4, T5 required=0)
         calc_20 = client.post(
             "/api/planner/weapons/calculate",

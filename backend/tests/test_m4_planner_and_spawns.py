@@ -475,7 +475,11 @@ async def test_roster_missing_cookies_and_upstream_failure_fallback_and_secret_r
             DATABASE_PATH=str(tmp_path / "roster_fallback.db"),
         )
     )
-    with TestClient(app) as tc:
+    with TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as tc:
         res = tc.get("/api/planner/roster")
         assert res.status_code == 200
         body = res.json()
@@ -568,7 +572,11 @@ def test_character_builds_crud_validation_and_persistence(tmp_path: Path) -> Non
     settings = Settings(MOCK_MODE=True, DATABASE_PATH=db_path)
 
     app1 = create_app(settings)
-    with TestClient(app1) as tc1:
+    with TestClient(
+        app1,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as tc1:
         # 404 unknown character, 422 invalid range
         assert tc1.post("/api/planner/builds", json={"character_key": "nobody"}).status_code == 404
         assert (
@@ -666,7 +674,11 @@ def test_character_builds_crud_validation_and_persistence(tmp_path: Path) -> Non
 
     # Restart app -> b1 and its progress persist
     app2 = create_app(settings)
-    with TestClient(app2) as tc2:
+    with TestClient(
+        app2,
+        base_url="http://127.0.0.1:8000",
+        headers={"X-Genshin-Companion-Action": "api"},
+    ) as tc2:
         reloaded = tc2.get("/api/planner/builds").json()
         assert len(reloaded) == 1
         assert reloaded[0]["id"] == b1["id"]
@@ -749,7 +761,11 @@ async def test_material_overlay_grouped_timer_build_sync_and_partial_expiry(
         app = create_app(Settings(MOCK_MODE=True, DATABASE_PATH=db_path))
         await db.close()
 
-        with TestClient(app) as tc:
+        with TestClient(
+            app,
+            base_url="http://127.0.0.1:8000",
+            headers={"X-Genshin-Companion-Action": "api"},
+        ) as tc:
             pin_res = tc.post(
                 "/api/map/pins",
                 json={
@@ -930,7 +946,11 @@ async def test_material_overlay_grouped_timer_build_sync_and_partial_expiry(
             await db2.close()
 
         # Verify map_pins untouched and completed build untouched
-        with TestClient(app) as tc_after:
+        with TestClient(
+            app,
+            base_url="http://127.0.0.1:8000",
+            headers={"X-Genshin-Companion-Action": "api"},
+        ) as tc_after:
             assert tc_after.get("/api/map/pins").json() == initial_pins
             builds_after = {b["id"]: b for b in tc_after.get("/api/planner/builds").json()}
             active_mats = {m["key"]: m for m in builds_after[b_active["id"]]["core_materials"]}

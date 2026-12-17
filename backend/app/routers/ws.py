@@ -16,6 +16,9 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["websocket"])
 
+MAX_WS_CLIENTS = 16
+MAX_WS_MESSAGE_BYTES = 4096
+
 
 class WebSocketHub:
     """Manages active WebSocket connections and periodic notes broadcasts."""
@@ -138,6 +141,14 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
         await websocket.close(code=1008, reason="Origin not allowed")
         return
 
+    if hub.client_count >= MAX_WS_CLIENTS:
+        logger.warning(
+            "Rejected WebSocket connection: max client limit (%d) reached.",
+            MAX_WS_CLIENTS,
+        )
+        await websocket.close(code=1013, reason="Too many connections")
+        return
+
     await hub.connect(websocket)
     try:
         try:
@@ -156,7 +167,7 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
             await websocket.send_json(
                 {
                     "type": "error",
-                    "payload": {"detail": str(exc)},
+                    "payload": {"detail": settings.sanitize_text(str(exc))},
                 }
             )
         except Exception as exc:
@@ -173,6 +184,9 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
 
         while True:
             raw_message = await websocket.receive_text()
+            if len(raw_message.encode("utf-8")) > MAX_WS_MESSAGE_BYTES:
+                await websocket.close(code=1009, reason="Message too big")
+                break
             if _is_ping_message(raw_message):
                 await websocket.send_json({"type": "pong"})
     except WebSocketDisconnect:

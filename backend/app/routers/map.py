@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import asyncio
-import logging
 
 import aiosqlite
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, Response, status
@@ -9,7 +8,6 @@ from fastapi.responses import FileResponse
 
 from app.config import Settings
 from app.db import get_db
-from app.routers.ws import _is_trusted_ws_origin
 from app.schemas.map import (
     ExplorationLayerResponse,
     ExplorationLayerSummary,
@@ -35,30 +33,7 @@ from app.services import submaps as submaps_service
 from app.services import underground_floors as underground_floors_service
 from app.services.minimap_cv import MinimapCaptureError, MinimapTrackerService, ReferenceMap
 
-logger = logging.getLogger(__name__)
-
 router = APIRouter(prefix="/api/map", tags=["map"])
-
-
-def _validate_tracker_request_origin(request: Request, settings: Settings) -> None:
-    """Reject untrusted Origin or cross-site tracker start/stop requests before touching state."""
-    origin = request.headers.get("origin")
-    if origin is not None:
-        if not _is_trusted_ws_origin(origin, settings.cors_origins_list):
-            logger.warning("Rejected map tracker request from untrusted Origin.")
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Origin not allowed.",
-            )
-        return
-
-    sec_fetch_site = (request.headers.get("sec-fetch-site") or "").strip().lower()
-    if sec_fetch_site == "cross-site":
-        logger.warning("Rejected cross-site map tracker request.")
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Cross-site tracker requests are not allowed.",
-        )
 
 
 @router.get("/submaps", response_model=list[SubMapInfo])
@@ -189,6 +164,14 @@ async def get_map_tile_image(
     )
 
 
+_ALLOWED_REFERENCE_MEDIA_TYPES: dict[str, str] = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+}
+
+
 @router.get("/reference")
 async def get_map_reference_image(request: Request) -> FileResponse:
     settings: Settings = request.app.state.settings
@@ -198,8 +181,15 @@ async def get_map_reference_image(request: Request) -> FileResponse:
             status_code=status.HTTP_404_NOT_FOUND,
             detail="No Teyvat reference map image is configured (set MAP_REFERENCE_PATH).",
         )
+    media_type = _ALLOWED_REFERENCE_MEDIA_TYPES.get(ref_path.suffix.lower())
+    if media_type is None:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            detail="Unsupported reference map image format.",
+        )
     return FileResponse(
         path=ref_path,
+        media_type=media_type,
         headers={"Cache-Control": "no-cache"},
     )
 
@@ -271,9 +261,6 @@ async def start_tracker(
     request: Request,
     payload: TrackerStartRequest | None = Body(default=None),
 ) -> TrackerStatusResponse:
-    settings: Settings = request.app.state.settings
-    _validate_tracker_request_origin(request, settings)
-
     tracker_service: MinimapTrackerService = request.app.state.tracker_service
     region = payload.region if payload is not None else "teyvat"
     try:
@@ -290,9 +277,6 @@ async def switch_tracker_map(
     request: Request,
     payload: TrackerSwitchRequest,
 ) -> TrackerStatusResponse:
-    settings: Settings = request.app.state.settings
-    _validate_tracker_request_origin(request, settings)
-
     tracker_service: MinimapTrackerService = request.app.state.tracker_service
     try:
         return await tracker_service.switch_map(payload.map_key)
@@ -305,18 +289,12 @@ async def switch_tracker_map(
 
 @router.post("/tracker/stop", response_model=TrackerStatusResponse)
 async def stop_tracker(request: Request) -> TrackerStatusResponse:
-    settings: Settings = request.app.state.settings
-    _validate_tracker_request_origin(request, settings)
-
     tracker_service: MinimapTrackerService = request.app.state.tracker_service
     return await tracker_service.stop()
 
 
 @router.post("/tracker/resync", response_model=TrackerStatusResponse)
 async def resync_tracker(request: Request) -> TrackerStatusResponse:
-    settings: Settings = request.app.state.settings
-    _validate_tracker_request_origin(request, settings)
-
     tracker_service: MinimapTrackerService = request.app.state.tracker_service
     return await tracker_service.resync()
 
