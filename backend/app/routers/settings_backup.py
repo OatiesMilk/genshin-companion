@@ -30,7 +30,7 @@ from pydantic import (
     field_validator,
 )
 
-from app.config import Settings
+from app.config import HdrMode, Settings
 from app.db import get_db
 from app.dpapi import protect_secret
 from app.paths import _atomic_write_text, get_browser_import_temp_dir, get_env_file_path
@@ -83,6 +83,7 @@ class AppSettingsResponse(BaseModel):
     server_region: str
     artifact_hotkey: str
     monitor_index: int
+    hdr_mode: HdrMode
     genshin_uid: int | None
     has_hoyolab_cookies: bool
     cookie_storage: CookieStorageMode
@@ -92,6 +93,7 @@ class AppSettingsUpdate(BaseModel):
     mock_mode: bool | None = None
     server_region: str | None = None
     artifact_hotkey: str | None = None
+    hdr_mode: HdrMode | None = None
     monitor_index: int | None = Field(default=None, ge=1, le=8)
     genshin_uid: int | None = Field(default=None, ge=1)
     clear_genshin_uid: bool = False
@@ -631,6 +633,7 @@ def _to_settings_response(
         server_region=settings.SERVER_REGION,
         artifact_hotkey=settings.ARTIFACT_HOTKEY,
         monitor_index=settings.MONITOR_INDEX,
+        hdr_mode=settings.HDR_MODE,
         genshin_uid=settings.GENSHIN_UID,
         has_hoyolab_cookies=settings.has_valid_cookie_pair(),
         cookie_storage=_resolve_cookie_storage(request, settings),
@@ -740,6 +743,9 @@ def _apply_settings_update(
                 artifact_service.update_settings(updated_settings)
             elif hasattr(artifact_service, "settings"):
                 artifact_service.settings = updated_settings
+        tracker = getattr(request.app.state, "tracker_service", None)
+        if tracker is not None:
+            tracker.update_capture_settings(updated_settings)
         settings = updated_settings
     if cookie_storage is not None:
         request.app.state.cookie_storage = cookie_storage
@@ -776,6 +782,10 @@ async def update_app_settings(
     if payload.artifact_hotkey is not None:
         env_updates["ARTIFACT_HOTKEY"] = payload.artifact_hotkey
         model_updates["ARTIFACT_HOTKEY"] = payload.artifact_hotkey
+
+    if payload.hdr_mode is not None:
+        env_updates["HDR_MODE"] = payload.hdr_mode
+        model_updates["HDR_MODE"] = payload.hdr_mode
 
     if payload.monitor_index is not None:
         env_updates["MONITOR_INDEX"] = str(payload.monitor_index)

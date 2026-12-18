@@ -18,7 +18,7 @@ import cv2
 import mss
 import numpy as np
 
-from app.config import Settings
+from app.config import HdrMode, Settings
 from app.schemas.map import (
     WORLD_MAX,
     WORLD_MIN,
@@ -28,6 +28,7 @@ from app.schemas.map import (
     TrackerStatusResponse,
     UndergroundFloorOverlay,
 )
+from app.services import hdr
 from app.services import submaps as submaps_service
 from app.services import underground_floors as underground_floors_service
 
@@ -1521,6 +1522,8 @@ def _match_frame_pure(
     reference_map: ReferenceMap | None,
     active_map_key: SubMapKey,
     region_label: str,
+    hdr_mode: HdrMode = "off",
+    monitor_index: int = 1,
     locked_floor_id: int | None = None,
     prev_coords: tuple[float, float] | None,
     prev_floor_id: int | None = None,
@@ -1534,7 +1537,7 @@ def _match_frame_pure(
             "Live minimap tracking requires a valid MAP_REFERENCE_PATH Teyvat map image."
         )
 
-    minimap = crop_minimap_from_frame(frame_bgr)
+    minimap = hdr.compensate(crop_minimap_from_frame(frame_bgr), hdr_mode, monitor_index)
     minimap_gray = cv2.cvtColor(minimap, cv2.COLOR_BGR2GRAY)
     mask_256 = build_minimap_terrain_mask(MINIMAP_CROP_SIZE)
     _, stddev = cv2.meanStdDev(minimap_gray, mask=mask_256)
@@ -1720,6 +1723,7 @@ def _capture_and_match_snapshot(
     *,
     locked_floor_id: int | None = None,
     hold_fix: _RawCvMatch | None = None,
+    hdr_mode: HdrMode = "off",
     monitor_index: int,
     reference_map: ReferenceMap | None,
     active_map_key: SubMapKey,
@@ -1730,13 +1734,17 @@ def _capture_and_match_snapshot(
     underground_scan_offset: int = 0,
 ) -> _RawCvMatch | None:
     frame = capture_minimap_monitor_frame(monitor_index)
-    if hold_fix and _map_arrow(cv2.resize(frame, (1280, 720), interpolation=cv2.INTER_AREA)):
-        return hold_fix
+    if hold_fix:
+        view = cv2.resize(frame, (1280, 720), interpolation=cv2.INTER_AREA)
+        if _map_arrow(hdr.compensate(view, hdr_mode, monitor_index)):
+            return hold_fix
     return _match_frame_pure(
         frame,
         reference_map=reference_map,
         active_map_key=active_map_key,
         region_label=active_map_key,
+        hdr_mode=hdr_mode,
+        monitor_index=monitor_index,
         prev_coords=prev_coords,
         prev_floor_id=prev_floor_id,
         locked_floor_id=locked_floor_id,
@@ -1810,6 +1818,16 @@ class MinimapTrackerService:
     @property
     def mode(self) -> TrackerMode:
         return "mock" if self.settings.MOCK_MODE else "live"
+
+    def update_capture_settings(self, settings: Settings) -> None:
+        if (self.settings.MONITOR_INDEX, self.settings.HDR_MODE) != (
+            settings.MONITOR_INDEX, settings.HDR_MODE
+        ):
+            self._state_epoch += 1
+            self._full_map_fix = None
+            self.settings = self.settings.model_copy(update={
+                "MONITOR_INDEX": settings.MONITOR_INDEX, "HDR_MODE": settings.HDR_MODE
+            })
 
     def _teyvat_ready(self) -> bool:
         return self._ensure_teyvat_ready is None or self._ensure_teyvat_ready()
@@ -1889,6 +1907,8 @@ class MinimapTrackerService:
             reference_map=self.reference_map,
             active_map_key=self._active_map_key,
             region_label=region or self._active_map_key,
+            hdr_mode=self.settings.HDR_MODE,
+            monitor_index=self.settings.MONITOR_INDEX,
             prev_coords=self._current_prev_coords(),
             prev_floor_id=self._current_prev_floor_id(),
             locked_floor_id=self._locked_floor_id,
@@ -2035,8 +2055,10 @@ class MinimapTrackerService:
                 if locked is not None and floor is None:
                     raise ValueError("The locked floor is no longer available.")
                 monitor = self.settings.MONITOR_INDEX
+                mode = self.settings.HDR_MODE
 
             frame = await asyncio.to_thread(capture_minimap_monitor_frame, monitor)
+            frame = await asyncio.to_thread(hdr.compensate, frame, mode, monitor)
             try:
                 match = await asyncio.to_thread(
                     match_full_map, frame, ref, floor, self._underground_dir, locked is not None
@@ -2237,6 +2259,7 @@ class MinimapTrackerService:
                         raw_match = await asyncio.to_thread(
                             _capture_and_match_snapshot,
                             monitor_index=snap_monitor_index,
+                            hdr_mode=self.settings.HDR_MODE,
                             reference_map=snap_ref,
                             active_map_key=snap_map_key,
                             prev_coords=snap_prev_coords,

@@ -769,7 +769,10 @@ export interface ExplorationNodeToggleResponse {
 export type CookieStorageMode = "none" | "session" | "env";
 export type BrowserChoice = "auto" | "edge" | "chrome" | "brave" | "firefox";
 
+export type HdrMode = "auto" | "on" | "off";
+
 export interface AppSettingsResponse {
+  hdr_mode?: HdrMode;
   mock_mode: boolean;
   server_region: string;
   artifact_hotkey: string;
@@ -780,6 +783,7 @@ export interface AppSettingsResponse {
 }
 
 export interface AppSettingsUpdate {
+  hdr_mode?: HdrMode;
   mock_mode?: boolean;
   server_region?: string;
   artifact_hotkey?: string;

@@ -2,9 +2,6 @@
 
 ## Open Backlog
 
-### 6. Phase 3 — Windows HDR Capture Handling (`minimap_cv.py`, `ocr_scorer.py`, `SettingsModal.tsx`)
-- **HDR display compensation:** Add an `HDR_MODE` setting (`auto` / `on` / `off`) with read-only Windows HDR detection (`DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO`) and highlight roll-off / contrast normalization before minimap CV matching and `F9` artifact OCR.
-
 ### 7. Phase 4 — Single-Monitor Floating Overlay Mode (`overlay.py`, `tray_launcher.py`, `SettingsModal.tsx`)
 - **Desktop-only OS Always-on-Top window:** Allow toggling the standalone Edge/Chrome `--app` window into a compact Always-on-Top (`HWND_TOPMOST`) floating overlay with adjustable opacity (75%–100%) and remembered docked position—zero DLL injection, DirectX hooks, or low-level keyboard hooks.
 - **Pop / Hide hotkey & self-occlusion guard:** Register a passive Windows `RegisterHotKey` toggle (default **`F10`**, customizable) + System Tray controls to pop/hide the overlay while tracking continues, plus automatic CV pause if the overlay overlaps the top-left minimap crop box.
@@ -14,6 +11,9 @@ When adding a new live-testing issue here, include:
 2. Expected passive behavior and acceptance check.
 
 ## Completed
+
+### 6. Phase 3 — Windows HDR Capture Handling — Done
+- Settings saves Auto, On or Off for HDR capture compensation. Auto checks Windows Advanced Color for the capture display. Map tracking and manual artifact scans share the same contrast curve.
 
 ### 5. Phase 2 — Manual Underground Floor Lock & Passive Full-Map — Done
 - Lock a locally cached cave from Layers & Filters. Use Sync M with the live tracker running and the full map centered on the player arrow. Weak and ambiguous fixes are rejected.

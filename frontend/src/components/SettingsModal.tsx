@@ -38,6 +38,7 @@ import {
 } from "../lib/updater";
 import type {
   AppSettingsResponse,
+  HdrMode,
   BackupExportPayload,
   BrowserChoice,
   MapAssetsStatusResponse,
@@ -156,6 +157,7 @@ export function SettingsModal({
   const [settings, setSettings] = useState<AppSettingsResponse | null>(null);
   const [serverRegion, setServerRegion] = useState("");
   const [artifactHotkey, setArtifactHotkey] = useState("F9");
+  const [hdrMode, setHdrMode] = useState<HdrMode>();
   const [monitorIndex, setMonitorIndex] = useState(1);
   const [genshinUid, setGenshinUid] = useState("");
 
@@ -232,6 +234,7 @@ export function SettingsModal({
     formSessionRef.current += 1;
     baseRevisionRef.current = startRevision;
     dirtyFieldsRef.current.clear();
+    setHdrMode(undefined);
     fieldEditVersionRef.current = {
       serverRegion: ++nextEditSeqRef.current,
       artifactHotkey: ++nextEditSeqRef.current,
@@ -537,6 +540,7 @@ export function SettingsModal({
             : null,
           { cookieHeader: submittedCookieHeader }
         );
+        if (hdrMode !== undefined) payload.hdr_mode = hdrMode;
         const next = await api.updateSettings(payload);
         publishCommittedSettings(next);
         return next;
@@ -551,6 +555,7 @@ export function SettingsModal({
       applyCommittedSnapshot(updated);
       if (submittedSession === formSessionRef.current) {
         manual.reset();
+        setHdrMode(undefined);
         setNotice("Settings saved.");
       }
     } catch (err) {
@@ -1072,6 +1077,23 @@ export function SettingsModal({
                     />
                   </div>
                 </div>
+                <label className="block text-sm font-medium text-ui-secondary">
+                  HDR capture compensation
+                  <select
+                    aria-label="HDR capture compensation"
+                    value={hdrMode ?? settings?.hdr_mode ?? "auto"}
+                    disabled={settingsMutationBusy}
+                    onChange={(event) => setHdrMode(event.target.value as HdrMode)}
+                    className="mt-1 w-full rounded-lg bg-ui-inset border border-ui-subtle px-2.5 py-1.5 text-sm text-ui-primary"
+                  >
+                    <option value="auto">Auto · Detect Windows HDR</option>
+                    <option value="on">On · Correct washed-out captures</option>
+                    <option value="off">Off · Original colors</option>
+                  </select>
+                  <span className="block mt-1 text-xs text-ui-muted">
+                    Applies to map tracking and artifact scans.
+                  </span>
+                </label>
               </div>
 
               <button

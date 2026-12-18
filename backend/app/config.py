@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 import re
 from functools import lru_cache
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import (
@@ -80,6 +80,9 @@ class _PackagedDefaultsSettingsSource(PydanticBaseSettingsSource):
         return defaults
 
 
+HdrMode = Literal["auto", "on", "off"]
+
+
 class Settings(BaseSettings):
     """Application settings loaded from environment / .env."""
 
@@ -134,6 +137,7 @@ class Settings(BaseSettings):
     )
     ARTIFACT_HOTKEY: str = "F9"
     ENABLE_HOTKEY: bool = True
+    HDR_MODE: HdrMode = "auto"
     MONITOR_INDEX: int = Field(default=1, ge=1)
     ARTIFACTS_MOCK_FIXTURE: str = ""
     MAP_TRACKER_HZ: float = Field(default=8.0, ge=5.0, le=10.0)

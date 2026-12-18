@@ -361,6 +361,24 @@ describe("Map Data Updates API & SettingsModal DOM tests", () => {
     container.remove();
   });
 
+  it("loads and saves the capture mode", async () => {
+    stubCommonHarnessApis();
+    vi.spyOn(api, "getMapAssetsStatus").mockResolvedValue(makeMapStatus());
+    vi.mocked(api.getSettings).mockResolvedValue({ ...makeSettings(), hdr_mode: "off" });
+    const save = vi.spyOn(api, "updateSettings").mockResolvedValue({ ...makeSettings(), hdr_mode: "on" });
+    root = createRoot(container);
+    await act(async () => root?.render(<AppSyncHarness initialSettingsOpen />));
+    const select = container.querySelector<HTMLSelectElement>('[aria-label="HDR capture compensation"]')!;
+    expect(select.value).toBe("off");
+    await act(async () => {
+      select.value = "on";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await act(async () => select.form?.requestSubmit());
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ hdr_mode: "on" }));
+    expect(select.value).toBe("on");
+  });
+
   it("locks and unlocks the tracked cave and reports a full-map fix", async () => {
     stubCommonHarnessApis();
     vi.spyOn(api, "getMapAssetsStatus").mockResolvedValue(makeMapStatus());

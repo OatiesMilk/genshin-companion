@@ -31,6 +31,7 @@ from app.schemas.artifacts import (
     GoodExportResponse,
     RollTier,
 )
+from app.services import hdr
 from app.services.good_export import (
     ARTIFACT_SET_KEY_MAP,
     SLOT_LABELS,
@@ -1349,7 +1350,9 @@ class ArtifactService:
         if self.settings.MOCK_MODE:
             return PreparedScanInput(source_mode="mock", parsed=self._next_mock_preset())
 
-        frame_bgr = capture_monitor_frame(self.settings.MONITOR_INDEX)
+        settings = self.settings
+        frame_bgr = capture_monitor_frame(settings.MONITOR_INDEX)
+        frame_bgr = hdr.compensate(frame_bgr, settings.HDR_MODE, settings.MONITOR_INDEX)
         return PreparedScanInput(source_mode="ocr", frame_bgr=frame_bgr)
 
     def score_prepared_scan_sync(
