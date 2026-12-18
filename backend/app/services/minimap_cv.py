@@ -209,9 +209,7 @@ def crop_minimap_from_frame(frame_bgr: np.ndarray) -> np.ndarray:
 def _select_central_component(mask: np.ndarray, center: float) -> np.ndarray:
     """Keep only the connected foreground component closest to patch center."""
     mask_u8 = (mask.astype(np.uint8)) * 255
-    num_labels, labels, stats, centroids = cv2.connectedComponentsWithStats(
-        mask_u8, connectivity=8
-    )
+    num_labels, labels, stats, centroids = cv2.connectedComponentsWithStats(mask_u8, connectivity=8)
     if num_labels <= 1:
         return mask
 
@@ -769,9 +767,9 @@ def _build_ui_icon_free_mask(minimap_bgr: np.ndarray, base_ring_mask: np.ndarray
         med_v = float(np.median([t[0] for t in sector_vals]))
         if best_v - med_v >= 8.0:
             diff_best = np.abs(np.arctan2(np.sin(ang - best_a), np.cos(ang - best_a)))
-            cone_full = (
-                (rad >= 16.0) & (rad <= 108.0) & (diff_best <= math.radians(45.0))
-            ).astype(np.uint8) * 255
+            cone_full = ((rad >= 16.0) & (rad <= 108.0) & (diff_best <= math.radians(45.0))).astype(
+                np.uint8
+            ) * 255
             excluded = cv2.bitwise_or(excluded, cone_full)
 
     combined = cv2.bitwise_and(base_ring_mask, 255 - excluded)
@@ -1394,6 +1392,126 @@ class _RawCvMatch:
     active_floor_name: str | None = None
 
 
+def _map_arrow(frame: np.ndarray) -> tuple[float, float] | None:
+    """Require a compact cyan player arrow near center. Reject panned views and ambiguity."""
+    h, w = frame.shape[:2]
+    r = round(h * 0.075)
+    left, top = w // 2 - r, h // 2 - r
+    hsv = cv2.cvtColor(frame[top : top + 2 * r, left : left + 2 * r], cv2.COLOR_BGR2HSV)
+    mask = cv2.inRange(hsv, (82, 75, 190), (108, 255, 255))
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    candidates = []
+    for contour in contours:
+        x, y, width, height = cv2.boundingRect(contour)
+        size = max(width, height)
+        if not 0.012 * h <= size <= 0.055 * h or min(width, height) < size * 0.48:
+            continue
+        if not 0.23 <= cv2.contourArea(contour) / (width * height) <= 0.72:
+            continue
+        hull = cv2.convexHull(contour)
+        if len(cv2.approxPolyDP(hull, 0.07 * cv2.arcLength(hull, True), True)) != 3:
+            continue
+        candidates.append((left + x + width / 2, top + y + height / 2))
+    return candidates[0] if len(candidates) == 1 else None
+
+
+def _register_map(
+    view: np.ndarray, atlas: np.ndarray, marker: tuple[float, float]
+) -> tuple[float, float, float] | None:
+    """Estimate a north-up similarity transform and verify independent terrain patches."""
+    h, w = view.shape
+    ah, aw = atlas.shape
+    scale = min(1.0, 3072 / max(aw, ah))
+    reduced = cv2.resize(atlas, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+    sift = cv2.SIFT_create(contrastThreshold=0.018)
+    kp, desc = sift.detectAndCompute(view, None)
+    if desc is None or len(desc) < 12:
+        return None
+    landmarks, features = sift.detectAndCompute(reduced, None)
+    if features is None or len(features) < 12:
+        return None
+    matcher = cv2.FlannBasedMatcher(dict(algorithm=1, trees=4), dict(checks=64))
+    pairs = [a for a, b in matcher.knnMatch(desc, features, k=2) if a.distance < 0.74 * b.distance]
+    if len(pairs) < 12:
+        return None
+    src = np.float32([kp[m.queryIdx].pt for m in pairs])
+    dst = np.float32([landmarks[m.trainIdx].pt for m in pairs])
+    transform, inliers = cv2.estimateAffinePartial2D(src, dst, ransacReprojThreshold=2.5)
+    if transform is None or not np.isfinite(transform).all():
+        return None
+    points = src[inliers.ravel() == 1]
+    if (
+        len(points) < max(12, len(src) * 0.45)
+        or cv2.contourArea(cv2.convexHull(points)) < 0.08 * w * h
+    ):
+        return None
+    transform /= scale
+    zoom = transform[0, 0]
+    if not 0.08 <= zoom <= 12 or abs(transform[0, 1]) > zoom * 0.025:
+        return None
+    x, y = transform @ (*marker, 1)
+    if not (0 <= x < aw and 0 <= y < ah):
+        return None
+    aligned = cv2.warpAffine(
+        atlas, transform, (w, h), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP
+    )
+    scores = []
+    for source, target in zip(
+        np.array_split(cv2.GaussianBlur(view, (5, 5), 0), 3),
+        np.array_split(cv2.GaussianBlur(aligned, (5, 5), 0), 3),
+        strict=True,
+    ):
+        for a, b in zip(np.array_split(source, 3, 1), np.array_split(target, 3, 1), strict=True):
+            if min(a.std(), b.std()) >= 7:
+                scores.append(float(cv2.matchTemplate(a, b, cv2.TM_CCOEFF_NORMED)[0, 0]))
+    if len(scores) < 5 or not 0.78 <= (confidence := float(np.median(scores))) <= 1:
+        return None
+    return x / aw, y / ah, confidence
+
+
+def match_full_map(
+    frame: np.ndarray,
+    ref: ReferenceMap,
+    floor: UndergroundFloorOverlay | None = None,
+    underground_dir: Path | None = None,
+    locked: bool = False,
+) -> _RawCvMatch | None:
+    h, w = frame.shape[:2]
+    if h < 360 or not 1.7 <= w / h <= 1.85:
+        return None
+    frame = cv2.resize(frame, (1280, 720), interpolation=cv2.INTER_AREA)
+    arrow = _map_arrow(frame)
+    if arrow is None:
+        return None
+    left, top = round(0.22 * 1280), round(0.15 * 720)
+    view = cv2.cvtColor(frame[top:-top, left:-left], cv2.COLOR_BGR2GRAY)
+    marker = (arrow[0] - left, arrow[1] - top)
+    if floor and underground_dir:
+        gray = cv2.imread(
+            str(underground_dir / "images" / f"{floor.floor_id}.png"), cv2.IMREAD_GRAYSCALE
+        )
+        if gray is not None and (match := _register_map(view, gray, marker)):
+            u, v, confidence = match
+            x0, y0, x1, y1 = floor.world_bounds
+            return _RawCvMatch(
+                x0 + u * (x1 - x0),
+                y1 - v * (y1 - y0),
+                0,
+                confidence,
+                ref.map_key,
+                True,
+                floor.floor_id,
+                floor.name,
+            )
+    if locked:
+        return None
+    if match := _register_map(view, ref.atlas_gray, marker):
+        u, v, confidence = match
+        x, y = ref.atlas_px_to_world(u * ref.width, v * ref.height)
+        return _RawCvMatch(x, y, 0, confidence, ref.map_key)
+    return None
+
+
 UNDERGROUND_COLD_BATCH_SIZE = 24
 
 
@@ -1403,6 +1521,7 @@ def _match_frame_pure(
     reference_map: ReferenceMap | None,
     active_map_key: SubMapKey,
     region_label: str,
+    locked_floor_id: int | None = None,
     prev_coords: tuple[float, float] | None,
     prev_floor_id: int | None = None,
     underground_dir: Path,
@@ -1420,6 +1539,27 @@ def _match_frame_pure(
     mask_256 = build_minimap_terrain_mask(MINIMAP_CROP_SIZE)
     _, stddev = cv2.meanStdDev(minimap_gray, mask=mask_256)
     gray_std = float(stddev[0][0])
+
+    if active_map_key == "teyvat" and locked_floor_id is not None:
+        floor = underground_floors_service.get_floor_by_id(
+            locked_floor_id, underground_dir=underground_dir
+        )
+        if floor is None or gray_std < 4:
+            return None
+        result = match_minimap_against_underground_floors(
+            minimap,
+            [floor],
+            underground_dir / "images",
+            minimap_world_span=reference_map.minimap_world_span,
+            min_confidence=max(0.64, confidence_threshold),
+            max_candidates=1,
+        )
+        if result is None:
+            return None
+        fid, name, x, y, score = result
+        return _RawCvMatch(
+            x, y, estimate_player_angle(minimap), score, region_label, True, fid, name
+        )
 
     # Fast path when already locked onto an underground floor: stay locked without a surface pass
     if (
@@ -1578,6 +1718,8 @@ def _match_frame_pure(
 
 def _capture_and_match_snapshot(
     *,
+    locked_floor_id: int | None = None,
+    hold_fix: _RawCvMatch | None = None,
     monitor_index: int,
     reference_map: ReferenceMap | None,
     active_map_key: SubMapKey,
@@ -1588,6 +1730,8 @@ def _capture_and_match_snapshot(
     underground_scan_offset: int = 0,
 ) -> _RawCvMatch | None:
     frame = capture_minimap_monitor_frame(monitor_index)
+    if hold_fix and _map_arrow(cv2.resize(frame, (1280, 720), interpolation=cv2.INTER_AREA)):
+        return hold_fix
     return _match_frame_pure(
         frame,
         reference_map=reference_map,
@@ -1595,6 +1739,7 @@ def _capture_and_match_snapshot(
         region_label=active_map_key,
         prev_coords=prev_coords,
         prev_floor_id=prev_floor_id,
+        locked_floor_id=locked_floor_id,
         underground_dir=underground_dir,
         confidence_threshold=confidence_threshold,
         underground_scan_offset=underground_scan_offset,
@@ -1645,6 +1790,9 @@ class MinimapTrackerService:
         )
         self._lock = asyncio.Lock()
         self._state_epoch: int = 0
+        self._locked_floor_id: int | None = None
+        self._sync_lock = asyncio.Lock()
+        self._full_map_fix: _RawCvMatch | None = None
         self._running = False
         self._task: asyncio.Task[None] | None = None
         self._region: str = self._active_map_key
@@ -1684,6 +1832,7 @@ class MinimapTrackerService:
     def status(self) -> TrackerStatusResponse:
         return TrackerStatusResponse(
             running=self._running,
+            locked_floor_id=self._locked_floor_id,
             mode=self.mode,
             hz=float(self.settings.MAP_TRACKER_HZ),
             confidence_threshold=float(self.settings.MAP_CONFIDENCE_THRESHOLD),
@@ -1742,6 +1891,7 @@ class MinimapTrackerService:
             region_label=region or self._active_map_key,
             prev_coords=self._current_prev_coords(),
             prev_floor_id=self._current_prev_floor_id(),
+            locked_floor_id=self._locked_floor_id,
             underground_dir=self._underground_dir,
             confidence_threshold=self.smoother.confidence_threshold,
             underground_scan_offset=self._underground_scan_offset,
@@ -1749,6 +1899,16 @@ class MinimapTrackerService:
         return self._apply_raw_match_locked(raw_match)
 
     def _next_mock_position(self) -> PlayerPosition | None:
+        if self._locked_floor_id is not None:
+            floor = self._cached_floor(self._locked_floor_id)
+            if floor is None:
+                return None
+            x0, y0, x1, y1 = floor.world_bounds
+            return self._apply_raw_match_locked(
+                _RawCvMatch(
+                    (x0 + x1) / 2, (y0 + y1) / 2, 0, 1, "teyvat", True, floor.floor_id, floor.name
+                )
+            )
         waypoints = _SUBMAP_MOCK_WAYPOINTS.get(self._active_map_key, _MOCK_WAYPOINTS)
         n = len(waypoints)
         total_segments = float(n)
@@ -1832,15 +1992,77 @@ class MinimapTrackerService:
             return (
                 f"Configured MAP_REFERENCE_PATH is missing or unreadable: {ref_path}"
                 if ref_path
-                else "Live minimap tracking requires a valid MAP_REFERENCE_PATH "
-                "Teyvat map image."
+                else "Live minimap tracking requires a valid MAP_REFERENCE_PATH Teyvat map image."
             )
         return (
             f"Sub-map '{map_key}' reference image is missing or unreadable. "
             "Run backend/scripts/fetch_submaps.py first."
         )
 
+    def _cached_floor(self, floor_id: int | None) -> UndergroundFloorOverlay | None:
+        if floor_id is None:
+            return None
+        floor = underground_floors_service.get_floor_by_id(
+            floor_id, underground_dir=self._underground_dir
+        )
+        return floor if floor and floor.has_local_image else None
+
+    async def set_floor_lock(self, floor_id: int | None) -> TrackerStatusResponse:
+        async with self._lock:
+            if floor_id is not None:
+                if self._active_map_key != "teyvat":
+                    raise ValueError("Floor locking is available only in Teyvat.")
+                if self._cached_floor(floor_id) is None:
+                    raise ValueError("Unknown floor or missing local floor image.")
+            self._state_epoch += 1
+            self._locked_floor_id = floor_id
+            self._reset_tracking_state()
+            snapshot = self.status()
+            await self.ws_hub.broadcast_tracker_status(snapshot)
+            return snapshot
+
+    async def quick_sync(self) -> TrackerStatusResponse:
+        if self._sync_lock.locked():
+            raise ValueError("Map sync is already in progress.")
+        async with self._sync_lock:
+            async with self._lock:
+                ref = self.reference_map
+                if not self._running or self.settings.MOCK_MODE or ref is None:
+                    raise ValueError("Start live tracking before syncing the full map.")
+                epoch = self._state_epoch
+                locked = self._locked_floor_id
+                floor = self._cached_floor(locked if locked is not None else self._active_floor_id)
+                if locked is not None and floor is None:
+                    raise ValueError("The locked floor is no longer available.")
+                monitor = self.settings.MONITOR_INDEX
+
+            frame = await asyncio.to_thread(capture_minimap_monitor_frame, monitor)
+            try:
+                match = await asyncio.to_thread(
+                    match_full_map, frame, ref, floor, self._underground_dir, locked is not None
+                )
+            except cv2.error as exc:
+                raise MinimapCaptureError("Unable to read full map.") from exc
+            async with self._lock:
+                if epoch != self._state_epoch or not self._running:
+                    raise ValueError("Tracker changed during sync. Try again.")
+                if match is None or not (
+                    max(0.78, self.smoother.confidence_threshold) <= match.confidence <= 1
+                    and WORLD_MIN <= match.x <= WORLD_MAX
+                    and WORLD_MIN <= match.y <= WORLD_MAX
+                    and (locked is None or match.active_floor_id == locked)
+                ):
+                    raise ValueError("Open M, center your player arrow and try again.")
+                self._state_epoch += 1
+                self.smoother.reset()
+                self._full_map_fix = match
+                await self._handle_tick_result_locked(self._apply_raw_match_locked(match))
+                return self.status()
+
     def _reset_tracking_state(self) -> None:
+        self._full_map_fix = None
+        if self._active_map_key != "teyvat":
+            self._locked_floor_id = None
         self.smoother.reset()
         self._last_position = None
         self._fix_lost = False
@@ -1870,6 +2092,7 @@ class MinimapTrackerService:
                 return snapshot
 
             self._state_epoch += 1
+            self._full_map_fix = None
             self._last_error = None
             self._fix_lost = False
             self._consecutive_rejected = 0
@@ -1900,6 +2123,8 @@ class MinimapTrackerService:
                     raise
 
             self._active_map_key = canonical
+            if canonical != "teyvat":
+                self._locked_floor_id = None
             self._region = canonical
             self.reference_map = target_ref
             self._mock_phase = 0.0
@@ -1932,6 +2157,7 @@ class MinimapTrackerService:
     async def stop(self) -> TrackerStatusResponse:
         async with self._lock:
             self._state_epoch += 1
+            self._locked_floor_id = None
             task = self._task
             self._running = False
             self._task = None
@@ -1973,6 +2199,11 @@ class MinimapTrackerService:
             elif reloaded is not None:
                 self._reference_maps[active_key] = reloaded
             self.reference_map = reloaded
+            self._full_map_fix = None
+            if self._locked_floor_id is not None and not self._cached_floor(self._locked_floor_id):
+                self._locked_floor_id = None
+                self._reset_tracking_state()
+                await self.ws_hub.broadcast_tracker_status(self.status())
             self._state_epoch += 1
             self._underground_scan_offset = 0
 
@@ -1992,6 +2223,7 @@ class MinimapTrackerService:
                         if not self._running:
                             break
                         snap_epoch = self._state_epoch
+                        snap_locked = self._locked_floor_id
                         snap_map_key = self._active_map_key
                         snap_ref = self.reference_map
                         snap_prev_coords = self._current_prev_coords()
@@ -2009,6 +2241,8 @@ class MinimapTrackerService:
                             active_map_key=snap_map_key,
                             prev_coords=snap_prev_coords,
                             prev_floor_id=snap_prev_floor_id,
+                            locked_floor_id=snap_locked,
+                            hold_fix=self._full_map_fix,
                             underground_dir=snap_underground_dir,
                             confidence_threshold=snap_conf_threshold,
                             underground_scan_offset=snap_scan_offset,
@@ -2019,6 +2253,7 @@ class MinimapTrackerService:
                             if not self._running or self._state_epoch != snap_epoch:
                                 continue
                             self._state_epoch += 1
+                            self._locked_floor_id = None
                             self._running = False
                             self._last_error = str(exc)
                             self._task = None
@@ -2036,6 +2271,8 @@ class MinimapTrackerService:
                     async with self._lock:
                         if not self._running or self._state_epoch != snap_epoch:
                             continue
+                        if raw_match is not self._full_map_fix:
+                            self._full_map_fix = None
                         pos = self._apply_raw_match_locked(raw_match)
                         await self._handle_tick_result_locked(pos)
 
@@ -2053,6 +2290,7 @@ class MinimapTrackerService:
             async with self._lock:
                 self._state_epoch += 1
                 self._running = False
+                self._locked_floor_id = None
                 self._last_error = f"Minimap tracker stopped unexpectedly: {exc}"
                 self._task = None
                 snapshot = self.status()

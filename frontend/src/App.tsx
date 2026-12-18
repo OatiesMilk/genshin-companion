@@ -652,6 +652,7 @@ export function App() {
         onHideCollectedChange={explorationMap.setHideCollected}
         searchQuery={explorationMap.searchQuery}
         onSearchQueryChange={explorationMap.setSearchQuery}
+        onTrackerAction={explorationMap.trackerAction}
         trackerStatus={explorationMap.trackerStatus}
         mapConfig={explorationMap.mapConfig}
         mapAssetRevision={explorationMap.mapAssetRevision}

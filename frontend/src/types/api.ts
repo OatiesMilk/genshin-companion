@@ -360,6 +360,7 @@ export interface PlayerPosition {
 }
 
 export interface TrackerStatusResponse {
+  locked_floor_id?: number | null;
   running: boolean;
   mode: TrackerMode;
   hz: number;

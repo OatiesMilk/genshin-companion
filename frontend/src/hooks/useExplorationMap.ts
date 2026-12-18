@@ -96,9 +96,7 @@ export function useExplorationMap({
 
   const applyStatusUpdate = useCallback((status: TrackerStatusResponse) => {
     setTrackerStatus(status);
-    if (status.last_position) {
-      setPlayerPosition(status.last_position);
-    }
+    setPlayerPosition(status.last_position);
     if (status.last_error) {
       setError(status.last_error);
     } else if (status.running) {
@@ -515,20 +513,40 @@ export function useExplorationMap({
     []
   );
 
+  const trackerAction = useCallback(async (action: "sync" | number | null) => {
+    setTrackerBusy(true);
+    setError(null);
+    try {
+      const status = await (action === "sync" ? api.quickSync() : api.setFloorLock(action));
+      applyStatusUpdate(status);
+      if (action !== "sync") {
+        setSelectedFloorId(null);
+        setManualFloorOverride(null);
+      }
+      return true;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Tracker update failed.");
+      return false;
+    } finally {
+      setTrackerBusy(false);
+    }
+  }, [applyStatusUpdate]);
+
+  const lockedId = trackerStatus?.locked_floor_id ?? null;
   const detectedUnderground =
     activeMapKey === "teyvat" &&
     playerPosition?.region === "teyvat" &&
     Boolean(playerPosition.is_underground);
 
-  const effectiveFloorMode = resolveEffectiveFloorMode(
+  const effectiveFloorMode = lockedId !== null ? "underground" : resolveEffectiveFloorMode(
     manualFloorOverride,
     detectedUnderground
   );
 
-  const activeFloorId =
+  const activeFloorId = lockedId ?? (
     activeMapKey === "teyvat" && playerPosition?.region === "teyvat"
       ? (playerPosition.active_floor_id ?? null)
-      : null;
+      : null);
 
   const activeFloorName =
     activeMapKey === "teyvat" && playerPosition?.region === "teyvat"
@@ -576,8 +594,9 @@ export function useExplorationMap({
     setManualFloorOverride,
     detectedUnderground,
     effectiveFloorMode,
-    selectedFloorId,
+    selectedFloorId: lockedId ?? selectedFloorId,
     setSelectedFloorId,
+    trackerAction,
     activeFloorId,
     activeFloorName,
     pins,

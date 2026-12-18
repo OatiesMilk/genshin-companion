@@ -185,7 +185,12 @@ class TrackerSwitchRequest(BaseModel):
     map_key: SubMapKey
 
 
+class FloorLockRequest(BaseModel):
+    floor_id: int | None = Field(strict=True)
+
+
 class TrackerStatusResponse(BaseModel):
+    locked_floor_id: int | None = None
     running: bool
     mode: TrackerMode
     hz: float

@@ -408,6 +408,17 @@ export const api = {
     });
   },
 
+  setFloorLock(floorId: number | null): Promise<TrackerStatusResponse> {
+    return request<TrackerStatusResponse>("/api/map/tracker/floor-lock", {
+      method: "POST",
+      body: JSON.stringify({ floor_id: floorId }),
+    });
+  },
+
+  quickSync(): Promise<TrackerStatusResponse> {
+    return request<TrackerStatusResponse>("/api/map/tracker/quick-sync", { method: "POST" });
+  },
+
   resyncTracker(): Promise<TrackerStatusResponse> {
     return request<TrackerStatusResponse>("/api/map/tracker/resync", {
       method: "POST",

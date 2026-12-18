@@ -195,6 +195,7 @@ function AppSyncHarness({
         onHideCollectedChange={explorationMap.setHideCollected}
         searchQuery={explorationMap.searchQuery}
         onSearchQueryChange={explorationMap.setSearchQuery}
+        onTrackerAction={explorationMap.trackerAction}
         trackerStatus={explorationMap.trackerStatus}
         mapConfig={explorationMap.mapConfig}
         mapAssetRevision={explorationMap.mapAssetRevision}
@@ -358,6 +359,34 @@ describe("Map Data Updates API & SettingsModal DOM tests", () => {
       root = null;
     }
     container.remove();
+  });
+
+  it("locks and unlocks the tracked cave and reports a full-map fix", async () => {
+    stubCommonHarnessApis();
+    vi.spyOn(api, "getMapAssetsStatus").mockResolvedValue(makeMapStatus());
+    const status = { ...makeTrackerStatus(), running: true, last_position: {
+      x: 1, y: 2, region: "teyvat", angle: 0, confidence: 1,
+      active_floor_id: 8, is_underground: true,
+    }};
+    vi.mocked(api.getTrackerStatus).mockResolvedValue(status);
+    const lock = vi.spyOn(api, "setFloorLock").mockImplementation(async id => ({
+      ...status, locked_floor_id: id,
+    }));
+    vi.spyOn(api, "quickSync").mockResolvedValue(status);
+    root = createRoot(container);
+    await act(async () => root?.render(<AppSyncHarness />));
+    const click = async (label: string) => {
+      const button = Array.from(container.querySelectorAll("button")).find(b => b.textContent?.includes(label));
+      expect(button, label).toBeTruthy();
+      await act(async () => button?.click());
+    };
+    await click("Layers & Filters");
+    await click("Lock selected floor");
+    expect(lock).toHaveBeenCalledWith(8);
+    await click("Unlock floor");
+    expect(lock).toHaveBeenLastCalledWith(null);
+    await click("Sync M");
+    expect(container.textContent).toContain("Synced");
   });
 
   it("calls /api/map/assets/status and /api/map/assets/sync with expected methods and headers", async () => {

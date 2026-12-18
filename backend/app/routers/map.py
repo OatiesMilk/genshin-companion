@@ -13,6 +13,7 @@ from app.schemas.map import (
     ExplorationLayerResponse,
     ExplorationLayerSummary,
     ExplorationNodeToggleResponse,
+    FloorLockRequest,
     MapAssetsStatusResponse,
     MapConfigResponse,
     MapPinCreate,
@@ -319,6 +320,24 @@ async def switch_tracker_map(
 async def stop_tracker(request: Request) -> TrackerStatusResponse:
     tracker_service: MinimapTrackerService = request.app.state.tracker_service
     return await tracker_service.stop()
+
+
+@router.post("/tracker/floor-lock", response_model=TrackerStatusResponse)
+async def set_floor_lock(request: Request, payload: FloorLockRequest) -> TrackerStatusResponse:
+    try:
+        return await request.app.state.tracker_service.set_floor_lock(payload.floor_id)
+    except ValueError as exc:
+        raise HTTPException(422, detail=str(exc)) from exc
+
+
+@router.post("/tracker/quick-sync", response_model=TrackerStatusResponse)
+async def quick_sync(request: Request) -> TrackerStatusResponse:
+    try:
+        return await request.app.state.tracker_service.quick_sync()
+    except ValueError as exc:
+        raise HTTPException(409, detail=str(exc)) from exc
+    except MinimapCaptureError as exc:
+        raise HTTPException(503, detail=str(exc)) from exc
 
 
 @router.post("/tracker/resync", response_model=TrackerStatusResponse)

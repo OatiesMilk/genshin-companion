@@ -13,6 +13,8 @@ import {
   Flower2,
   Layers,
   LocateFixed,
+  Lock,
+  Unlock,
   MapPin,
   Minus,
   Navigation,
@@ -111,6 +113,7 @@ interface ExplorationMapProps {
   onHideCollectedChange: (hide: boolean) => void;
   searchQuery: string;
   onSearchQueryChange: (query: string) => void;
+  onTrackerAction?: (action: "sync" | number | null) => Promise<boolean>;
   trackerStatus: TrackerStatusResponse | null;
   mapConfig?: MapConfigResponse | null;
   mapAssetRevision?: number;
@@ -419,6 +422,7 @@ export function ExplorationMap({
   onHideCollectedChange,
   searchQuery,
   onSearchQueryChange,
+  onTrackerAction,
   trackerStatus,
   mapConfig,
   mapAssetRevision = 0,
@@ -510,6 +514,13 @@ export function ExplorationMap({
   const [explorationNodeBusyId, setExplorationNodeBusyId] = useState<
     string | null
   >(null);
+  const lockedId = trackerStatus?.locked_floor_id ?? null;
+  const [syncState, setSyncState] = useState<"idle" | "busy" | "done">("idle");
+  useEffect(() => {
+    if (syncState !== "done") return;
+    const id = window.setTimeout(() => setSyncState("idle"), 3000);
+    return () => window.clearTimeout(id);
+  }, [syncState]);
   const [resyncBusy, setResyncBusy] = useState(false);
 
   const addPinModeRef = useRef(addPinMode);
@@ -1834,11 +1845,26 @@ export function ExplorationMap({
               )}
             </button>
 
+            {isRunning && trackerStatus?.mode === "live" && onTrackerAction && (
+              <button
+                type="button"
+                disabled={trackerBusy || resyncBusy}
+                title="Open the in-game map (M) and center your player arrow"
+                onClick={async () => {
+                  setSyncState("busy");
+                  setSyncState(await onTrackerAction("sync") ? "done" : "idle");
+                }}
+                className="ui-glass-bar h-9 px-2.5 rounded-xl text-sm font-semibold text-ui-primary hover:text-ui-gold-text disabled:opacity-50"
+              >
+                {syncState === "busy" ? "Matching…" : syncState === "done" ? "Synced" : "Sync M"}
+              </button>
+            )}
+
             {/* Re-sync button */}
             {isRunning && (
               <button
                 type="button"
-                disabled={resyncBusy}
+                disabled={resyncBusy || trackerBusy}
                 onClick={() => {
                   setResyncBusy(true);
                   void api
@@ -2009,7 +2035,8 @@ export function ExplorationMap({
                   <div className="text-xs font-semibold uppercase tracking-wider text-ui-muted">
                     Floor View
                   </div>
-                  <div
+                  <fieldset
+                    disabled={lockedId !== null}
                     role="group"
                     aria-label="Floor View Switcher"
                     className="grid grid-cols-3 gap-1 rounded-lg bg-ui-inset border border-ui-subtle p-1"
@@ -2060,11 +2087,12 @@ export function ExplorationMap({
                     >
                       Auto
                     </button>
-                  </div>
+                  </fieldset>
 
                   {effectiveFloorMode === "underground" &&
                     cachedFloorOptions.length > 0 && (
                       <select
+                        disabled={lockedId !== null}
                         aria-label="Underground floor overlay"
                         value={
                           selectedFloorId !== null ? String(selectedFloorId) : ""
@@ -2106,6 +2134,18 @@ export function ExplorationMap({
                         ))}
                       </select>
                     )}
+                  {effectiveFloorMode === "underground" && onTrackerAction && (
+                    <button
+                      type="button"
+                      aria-pressed={lockedId !== null}
+                      disabled={trackerBusy || (lockedId ?? selectedFloorId ?? activeFloorId) === null}
+                      onClick={() => void onTrackerAction(lockedId !== null ? null : selectedFloorId ?? activeFloorId)}
+                      className="ui-glass-bar inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-ui-gold-text disabled:opacity-60"
+                    >
+                      {lockedId !== null ? <Lock size={16} /> : <Unlock size={16} />}
+                      {lockedId !== null ? "Unlock floor" : "Lock selected floor"}
+                    </button>
+                  )}
                 </div>
               )}
 
