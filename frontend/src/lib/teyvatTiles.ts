@@ -388,11 +388,11 @@ function renderTeyvatTile(
   ctx.restore();
 
   // 4. Screen-space typography for region watermarks & landmark labels
+  // Leaflet paints detached canvases, where rem resolves against the browser default.
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const labelSize = 0.8125 * rem;
   if (coords.z >= 1 && coords.z <= 4) {
-    ctx.font =
-      coords.z >= 2
-        ? "700 11px ui-sans-serif, system-ui, sans-serif"
-        : "700 9px ui-sans-serif, system-ui, sans-serif";
+    ctx.font = `700 ${coords.z >= 2 ? 0.875 * rem : labelSize}px ui-sans-serif, system-ui, sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     for (const region of TEYVAT_SHAPES) {
@@ -406,13 +406,13 @@ function renderTeyvatTile(
   }
 
   if (coords.z >= 3) {
-    ctx.font = "500 10px ui-sans-serif, system-ui, sans-serif";
+    ctx.font = `500 ${labelSize}px ui-sans-serif, system-ui, sans-serif`;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     for (const lm of LANDMARK_POINTS) {
       const lx = worldToTileX(lm.x);
       const ly = worldToTileY(lm.y);
-      if (lx >= -120 && lx <= tileSize + 120 && ly >= -30 && ly <= tileSize + 30) {
+      if (lx >= -tileSize && lx <= tileSize + 3 && ly >= -30 && ly <= tileSize + 30) {
         ctx.fillStyle = "rgba(76, 194, 241, 0.45)";
         ctx.beginPath();
         ctx.arc(lx, ly, 2.2, 0, Math.PI * 2);

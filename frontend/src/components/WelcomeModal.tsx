@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
-  CaretDown,
   CheckCircle,
   Globe,
   Lock,
@@ -12,6 +11,8 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { api } from "../lib/api";
+import { browserImportHelp, useManualSession } from "../hooks/useManualSession";
+import { HoYoLabLink, ManualSessionPaste } from "./ManualSessionPaste";
 import {
   enqueueSettingsMutation,
   getCommittedSettingsRevision,
@@ -65,8 +66,7 @@ export function WelcomeModal({
   const [step, setStep] = useState<1 | 2>(1);
   const [browserChoice, setBrowserChoice] = useState<BrowserChoice>("firefox");
   const [rememberCookies, setRememberCookies] = useState(false);
-  const [showManualPaste, setShowManualPaste] = useState(false);
-  const [cookieHeader, setCookieHeader] = useState("");
+  const manual = useManualSession(open);
   const [importingBrowser, setImportingBrowser] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -92,6 +92,7 @@ export function WelcomeModal({
     serverRegion,
   };
   const welcomeMutationBusy = importingBrowser || saving;
+  const continueDisabled = welcomeMutationBusy || manual.field.incomplete;
 
   const applyCommittedStep2Fields = useCallback(
     (committed: AppSettingsResponse) => {
@@ -132,8 +133,6 @@ export function WelcomeModal({
     setStep(1);
     setBrowserChoice("firefox");
     setRememberCookies(false);
-    setShowManualPaste(false);
-    setCookieHeader("");
     setError(null);
     setConnectedNotice(null);
     const initMonitorIndex = settings?.monitor_index ?? 1;
@@ -195,8 +194,7 @@ export function WelcomeModal({
         rememberDirtyRef.current = false;
         setRememberCookies(updated.cookie_storage === "env");
       }
-      setCookieHeader("");
-      setShowManualPaste(false);
+      manual.reset();
       applyCommittedStep2Fields(updated);
       setConnectedNotice(
         updated.cookie_storage === "env"
@@ -204,13 +202,9 @@ export function WelcomeModal({
           : "HoYoLAB connected (RAM only — clears when you quit)."
       );
       setStep(2);
-    } catch (err) {
+    } catch {
       if (!mountedRef.current) return;
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Could not import HoYoLAB cookies from browser."
-      );
+      setError(browserImportHelp);
     } finally {
       if (mountedRef.current) {
         setImportingBrowser(false);
@@ -220,12 +214,13 @@ export function WelcomeModal({
 
   const handleStartUsingCompanion = async () => {
     if (welcomeMutationBusy) return;
+    if (manual.field.incomplete) return;
     const submittedBaseRevision = baseRevisionRef.current;
     const submittedStep2: WelcomeStep2Snapshot = { ...step2SnapshotRef.current };
     const submittedDirtyStep2 = new Set(dirtyStep2FieldsRef.current);
     const submittedRememberCookies = rememberCookies;
     const submittedRememberDirty = rememberDirtyRef.current;
-    const submittedCookieHeader = showManualPaste ? cookieHeader.trim() : "";
+    const submittedCookieHeader = manual.header;
 
     setSaving(true);
     setError(null);
@@ -258,12 +253,15 @@ export function WelcomeModal({
         return next;
       });
       if (!mountedRef.current) return;
+      manual.reset();
       markWelcomeDismissed();
       onClose();
     } catch (err) {
       if (!mountedRef.current) return;
       setError(
-        err instanceof Error ? err.message : "Failed to save setup preferences."
+        submittedCookieHeader
+          ? "Couldn’t save your sign-in. Try again or go back to paste fresh sign-in info."
+          : err instanceof Error ? err.message : "Failed to save setup preferences."
       );
     } finally {
       if (mountedRef.current) {
@@ -282,16 +280,16 @@ export function WelcomeModal({
         if (e.target === e.currentTarget) handleDismiss();
       }}
     >
-      <div className="w-full max-w-md max-h-[90vh] flex flex-col rounded-2xl bg-ui-surface border border-ui-strong shadow-popover overflow-hidden">
+      <div className="w-full max-w-lg max-h-[90vh] flex flex-col rounded-2xl bg-ui-surface border border-ui-strong shadow-popover overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-ui-subtle">
           <div className="flex items-center gap-2 min-w-0">
-            <Sparkle className="w-4 h-4 text-ui-gold-text shrink-0" weight="duotone" />
+            <Sparkle className="w-5 h-5 text-ui-gold-text shrink-0" weight="duotone" />
             <div className="min-w-0">
-              <h2 className="text-sm font-bold text-ui-primary truncate">
+              <h2 className="text-base font-bold text-ui-primary truncate">
                 Welcome to Genshin Companion
               </h2>
-              <p className="text-[10px] font-medium text-ui-muted">
+              <p className="text-xs font-medium text-ui-muted">
                 Step {step} of 2 ·{" "}
                 {step === 1
                   ? "Connect HoYoLAB (Optional)"
@@ -328,7 +326,7 @@ export function WelcomeModal({
           {error && (
             <div
               role="alert"
-              className="ui-badge-err flex items-start gap-2 rounded-xl border px-3 py-2 text-xs"
+              className="ui-badge-err flex items-start gap-2 rounded-xl border px-3 py-2 text-sm"
             >
               <Warning className="w-4 h-4 shrink-0 mt-0.5" weight="fill" />
               <span>{error}</span>
@@ -336,7 +334,7 @@ export function WelcomeModal({
           )}
 
           {connectedNotice && (
-            <div className="ui-badge-ok flex items-center gap-2 rounded-xl border px-3 py-2 text-xs">
+            <div className="ui-badge-ok flex items-center gap-2 rounded-xl border px-3 py-2 text-sm">
               <CheckCircle className="w-4 h-4 shrink-0" weight="fill" />
               <span>{connectedNotice}</span>
             </div>
@@ -346,35 +344,28 @@ export function WelcomeModal({
             <>
               <div className="rounded-xl bg-ui-card border border-ui-subtle p-3.5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-ui-muted">
-                    <Lock className="w-3.5 h-3.5" weight="duotone" />
-                    <span>Connect HoYoLAB (Optional)</span>
+                  <div className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-ui-muted">
+                    <Lock className="w-5 h-5" weight="duotone" />
+                    <span>1-Click Browser Import</span>
                   </div>
-                  <span className="rounded-full bg-ui-gold-soft border border-ui-gold-border px-2 py-0.5 text-[10px] font-semibold text-ui-gold-text">
-                    Firefox Supported
+                  <span className="rounded-full bg-ui-gold-soft border border-ui-gold-border px-2 py-0.5 text-xs font-semibold text-ui-gold-text">
+                    Recommended
                   </span>
                 </div>
 
-                <p className="text-xs leading-relaxed text-ui-secondary">
-                  Unlock live Resin, Commissions, Serenitea Pot, and Expeditions.
-                  Log into{" "}
-                  <span className="font-semibold text-ui-primary">
-                    hoyolab.com
-                  </span>{" "}
-                  in{" "}
-                  <span className="font-semibold text-ui-primary">Firefox</span>{" "}
-                  (including container tabs), Edge, Chrome, or Brave, then click
-                  Import.
+                <p className="text-sm leading-relaxed text-ui-secondary">
+                  See live Resin, Commissions, Serenitea Pot and Expeditions.
+                  Sign in to <HoYoLabLink />, choose your browser and click <strong>1-Click Import</strong>.
                 </p>
 
                 <div className="flex items-center gap-2">
                   <select
-                    aria-label="Browser to import HoYoLAB cookies from"
+                    aria-label="Browser signed in to HoYoLAB"
                     value={browserChoice}
                     onChange={(e) =>
                       setBrowserChoice(e.target.value as BrowserChoice)
                     }
-                    className="flex-1 min-w-0 rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold px-2.5 py-1.5 text-xs text-ui-primary outline-none"
+                    className="flex-1 min-w-0 rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold px-2.5 py-1.5 text-sm text-ui-primary outline-none"
                   >
                     {BROWSER_CHOICES.map((b) => (
                       <option key={b.value} value={b.value}>
@@ -387,9 +378,9 @@ export function WelcomeModal({
                     type="button"
                     disabled={welcomeMutationBusy}
                     onClick={() => void handleImportFromBrowser()}
-                    className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-ui-gold hover:bg-ui-gold-hover disabled:opacity-50 px-3 py-1.5 text-xs font-semibold text-ui-gold-ink transition-colors duration-150"
+                    className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-ui-gold hover:bg-ui-gold-hover disabled:opacity-50 px-3 py-1.5 text-sm font-semibold text-ui-gold-ink transition-colors duration-150"
                   >
-                    <Globe className="w-3.5 h-3.5" />
+                    <Globe className="w-4 h-4" />
                     <span>
                       {importingBrowser ? "Importing..." : "1-Click Import"}
                     </span>
@@ -398,11 +389,11 @@ export function WelcomeModal({
 
                 <label className="flex items-center justify-between gap-2 cursor-pointer pt-0.5">
                   <div>
-                    <div className="text-xs font-medium text-ui-primary">
+                    <div className="text-sm font-medium text-ui-primary">
                       Remember on this PC
                     </div>
-                    <div className="text-[10px] text-ui-muted">
-                      Off by default = RAM-only session (cleared when you quit)
+                    <div className="text-xs text-ui-muted">
+                      Leave off to forget your sign-in when you quit.
                     </div>
                   </div>
                   <input
@@ -426,35 +417,15 @@ export function WelcomeModal({
                   />
                 </label>
 
-                <div className="pt-2 border-t border-ui-subtle space-y-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowManualPaste((prev) => !prev)}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-ui-secondary hover:text-ui-primary transition-colors"
-                  >
-                    <CaretDown
-                      className={`w-3 h-3 transition-transform duration-150 ${
-                        showManualPaste ? "rotate-180" : ""
-                      }`}
-                    />
-                    <span>Manual cookie paste</span>
-                  </button>
-
-                  {showManualPaste && (
-                    <input
-                      type="password"
-                      autoComplete="off"
-                      value={cookieHeader}
-                      onChange={(e) => setCookieHeader(e.target.value)}
-                      placeholder="Paste full HoYoLAB cookie string (ltuid_v2=...; ltoken_v2=...)"
-                      className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold px-2.5 py-1.5 text-xs text-ui-primary placeholder:text-ui-muted outline-none"
-                    />
-                  )}
-                </div>
+                <ManualSessionPaste
+                  {...manual.field}
+                  disabled={welcomeMutationBusy}
+                  nextAction="Click Next, then Start Using Companion."
+                />
               </div>
 
               <div className="rounded-xl bg-ui-card border border-ui-subtle p-3.5 space-y-2.5">
-                <p className="text-[11px] leading-relaxed text-ui-secondary">
+                <p className="text-sm leading-relaxed text-ui-secondary">
                   Use the Interactive Map, Minimap Tracker, Planner, and F9
                   Artifact Scorer without HoYoLAB.
                 </p>
@@ -463,22 +434,22 @@ export function WelcomeModal({
                   <button
                     type="button"
                     onClick={handleDismiss}
-                    className="rounded-lg bg-ui-inset hover:bg-ui-hover border border-ui-subtle px-3 py-1.5 text-xs font-semibold text-ui-secondary hover:text-ui-primary transition-colors duration-150"
+                    className="rounded-lg bg-ui-inset hover:bg-ui-hover border border-ui-subtle px-3 py-1.5 text-sm font-semibold text-ui-secondary hover:text-ui-primary transition-colors duration-150"
                   >
                     Skip for now
                   </button>
 
                   <button
                     type="button"
-                    disabled={welcomeMutationBusy}
+                    disabled={continueDisabled}
                     onClick={() => {
                       setError(null);
                       setStep(2);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-ui-gold hover:bg-ui-gold-hover disabled:opacity-50 px-3.5 py-1.5 text-xs font-semibold text-ui-gold-ink transition-colors duration-150"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-ui-gold hover:bg-ui-gold-hover disabled:opacity-50 px-3.5 py-1.5 text-sm font-semibold text-ui-gold-ink transition-colors duration-150"
                   >
                     <span>Next: Display &amp; Hotkey</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
               </div>
@@ -486,14 +457,14 @@ export function WelcomeModal({
           ) : (
             <>
               <div className="rounded-xl bg-ui-card border border-ui-subtle p-3.5 space-y-3">
-                <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-ui-muted">
-                  <Monitor className="w-3.5 h-3.5" weight="duotone" />
+                <div className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-ui-muted">
+                  <Monitor className="w-5 h-5" weight="duotone" />
                   <span>Display &amp; Capture Check</span>
                 </div>
 
                 {/* Game Monitor */}
                 <div className="space-y-1.5">
-                  <label className="block text-[11px] font-medium text-ui-secondary">
+                  <label className="block text-sm font-medium text-ui-secondary">
                     Game Monitor #
                   </label>
                   <div className="flex items-center gap-2">
@@ -510,7 +481,7 @@ export function WelcomeModal({
                             };
                             setMonitorIndex(idx);
                           }}
-                          className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold tabular-nums transition-colors duration-150 ${
+                          className={`rounded-lg border px-2.5 py-1.5 text-sm font-semibold tabular-nums transition-colors duration-150 ${
                             monitorIndex === idx
                               ? "bg-ui-gold-soft border-ui-gold-border text-ui-gold-text"
                               : "bg-ui-inset border-ui-subtle text-ui-secondary hover:text-ui-primary hover:bg-ui-hover"
@@ -538,7 +509,7 @@ export function WelcomeModal({
                         };
                         setMonitorIndex(nextVal);
                       }}
-                      className="w-16 rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold px-2 py-1.5 text-xs text-ui-primary text-center outline-none tabular-nums"
+                      className="w-16 rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold px-2 py-1.5 text-sm text-ui-primary text-center outline-none tabular-nums"
                     />
                   </div>
                 </div>
@@ -548,7 +519,7 @@ export function WelcomeModal({
                   <div>
                     <label
                       htmlFor="welcome-artifact-hotkey"
-                      className="block text-[11px] font-medium text-ui-secondary mb-1"
+                      className="block text-sm font-medium text-ui-secondary mb-1"
                     >
                       Artifact Scan Hotkey
                     </label>
@@ -564,7 +535,7 @@ export function WelcomeModal({
                         };
                         setArtifactHotkey(nextVal);
                       }}
-                      className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold px-2.5 py-1.5 text-xs text-ui-primary outline-none"
+                      className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold px-2.5 py-1.5 text-sm text-ui-primary outline-none"
                     >
                       {FUNCTION_KEYS.map((fk) => (
                         <option key={fk} value={fk}>
@@ -577,7 +548,7 @@ export function WelcomeModal({
                   <div>
                     <label
                       htmlFor="welcome-server-region"
-                      className="block text-[11px] font-medium text-ui-secondary mb-1"
+                      className="block text-sm font-medium text-ui-secondary mb-1"
                     >
                       Server Region
                     </label>
@@ -593,7 +564,7 @@ export function WelcomeModal({
                         };
                         setServerRegion(nextVal);
                       }}
-                      className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold px-2.5 py-1.5 text-xs text-ui-primary outline-none"
+                      className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold px-2.5 py-1.5 text-sm text-ui-primary outline-none"
                     >
                       <option value="">Auto (from UID)</option>
                       {WELCOME_SERVER_REGIONS.map((region) => (
@@ -605,7 +576,7 @@ export function WelcomeModal({
                   </div>
                 </div>
 
-                <div className="rounded-lg bg-ui-inset border border-ui-subtle px-3 py-2 text-[11px] leading-relaxed text-ui-secondary">
+                <div className="rounded-lg bg-ui-inset border border-ui-subtle px-3 py-2 text-sm leading-relaxed text-ui-secondary">
                   Run Genshin Impact in{" "}
                   <span className="font-semibold text-ui-primary">
                     16:9 Borderless Windowed (English UI)
@@ -623,17 +594,17 @@ export function WelcomeModal({
                     setError(null);
                     setStep(1);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-ui-inset hover:bg-ui-hover border border-ui-subtle px-3 py-2 text-xs font-semibold text-ui-secondary hover:text-ui-primary disabled:opacity-50 transition-colors duration-150"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-ui-inset hover:bg-ui-hover border border-ui-subtle px-3 py-2 text-sm font-semibold text-ui-secondary hover:text-ui-primary disabled:opacity-50 transition-colors duration-150"
                 >
-                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <ArrowLeft className="w-4 h-4" />
                   <span>Back</span>
                 </button>
 
                 <button
                   type="button"
-                  disabled={welcomeMutationBusy}
+                  disabled={continueDisabled}
                   onClick={() => void handleStartUsingCompanion()}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-ui-gold hover:bg-ui-gold-hover disabled:opacity-50 px-4 py-2 text-xs font-bold text-ui-gold-ink transition-colors duration-150"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-ui-gold hover:bg-ui-gold-hover disabled:opacity-50 px-4 py-2 text-sm font-bold text-ui-gold-ink transition-colors duration-150"
                 >
                   <span>
                     {saving ? "Saving..." : "Start Using Companion"}

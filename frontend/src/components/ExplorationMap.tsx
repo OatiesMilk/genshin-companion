@@ -305,16 +305,15 @@ const CATEGORY_FILTER_ORDER: (PinCategory | "all")[] = [
   "custom",
 ];
 
+const COLLECTED_BADGE = `<span class="absolute -bottom-1.5 -right-1.5 flex h-4 w-4 items-center justify-center rounded-full border border-[#0B101B] bg-emerald-500 text-xs font-black leading-none text-[#0B101B]">✓</span>`;
+
 function buildPinIconHtml(pin: MapPinResponse): string {
   const style = PIN_CATEGORY_STYLES[pin.category];
   const opacity = pin.collected ? "0.45" : "1";
   const routeBadge =
     pin.route_order !== null && Number.isFinite(pin.route_order)
-      ? `<span style="position:absolute;top:-6px;right:-7px;min-width:15px;height:15px;padding:0 3px;border-radius:9999px;background:#0B101B;border:1px solid ${style.color};color:#F0C75E;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;line-height:1;">${pin.route_order}</span>`
+      ? `<span class="absolute -top-2 left-4 flex h-5 min-w-5 items-center justify-center rounded-full border bg-[#0B101B] px-1 text-xs font-bold leading-none text-[#F0C75E] tabular-nums" style="border-color:${style.color}">${pin.route_order}</span>`
       : "";
-  const collectedBadge = pin.collected
-    ? `<span style="position:absolute;bottom:-4px;right:-4px;width:12px;height:12px;border-radius:9999px;background:#10B981;border:1.5px solid #0B101B;color:#0B101B;font-size:8px;font-weight:900;display:flex;align-items:center;justify-content:center;line-height:1;">✓</span>`
-    : "";
 
   return `
     <div style="position:relative;width:24px;height:24px;display:flex;align-items:center;justify-content:center;opacity:${opacity};">
@@ -322,7 +321,7 @@ function buildPinIconHtml(pin: MapPinResponse): string {
         <div style="width:7px;height:7px;border-radius:9999px;background:${style.color};"></div>
       </div>
       ${routeBadge}
-      ${collectedBadge}
+      ${pin.collected ? COLLECTED_BADGE : ""}
     </div>
   `;
 }
@@ -342,9 +341,6 @@ function buildMaterialNodeIconHtml(
   const outerRing = !node.collected
     ? `<div style="position:absolute;inset:-3px;border-radius:9999px;border:1.5px solid ${ringColor};background:${isBoss ? "rgba(239,121,56,0.14)" : "rgba(240,199,94,0.14)"};"></div>`
     : "";
-  const collectedBadge = node.collected
-    ? `<span style="position:absolute;bottom:-4px;right:-4px;width:13px;height:13px;border-radius:9999px;background:#10B981;border:1.5px solid #0B101B;color:#0B101B;font-size:8px;font-weight:900;display:flex;align-items:center;justify-content:center;line-height:1;">✓</span>`
-    : "";
 
   return `
     <div style="position:relative;width:${size}px;height:${size}px;display:flex;align-items:center;justify-content:center;opacity:${opacity};">
@@ -352,7 +348,7 @@ function buildMaterialNodeIconHtml(
       <div style="position:relative;width:${size - 4}px;height:${size - 4}px;border-radius:9999px;background:#0B101B;border:2.5px solid ${primaryColor};box-shadow:0 0 12px ${ringColor};display:flex;align-items:center;justify-content:center;">
         <div style="width:9px;height:9px;border-radius:9999px;background:${innerColor};"></div>
       </div>
-      ${collectedBadge}
+      ${node.collected ? COLLECTED_BADGE : ""}
     </div>
   `;
 }
@@ -647,8 +643,8 @@ export function ExplorationMap({
     const popup = L.popup({
       className: "teyvat-leaflet-popup",
       closeButton: true,
-      minWidth: 230,
-      maxWidth: 280,
+      minWidth: 320,
+      maxWidth: 380,
       offset: [0, -10],
     }).setContent(popupDomRef.current);
 
@@ -687,6 +683,13 @@ export function ExplorationMap({
     });
     resizeObserver.observe(container);
 
+    // Leaflet caches painted labels and popup dimensions across font changes.
+    const scaleObserver = new MutationObserver(() => {
+      if (map.hasLayer(gridLayer)) gridLayer.redraw();
+      if (popup.isOpen()) popup.update();
+    });
+    scaleObserver.observe(document.documentElement, { attributeFilter: ["data-ui-scale"] });
+
     mapRef.current = map;
     undergroundLayerRef.current = undergroundLayer;
     routeLayerRef.current = routeLayer;
@@ -700,6 +703,7 @@ export function ExplorationMap({
 
     return () => {
       resizeObserver.disconnect();
+      scaleObserver.disconnect();
       map.remove();
       undergroundOverlayCache.clear();
       mapRef.current = null;
@@ -1677,19 +1681,19 @@ export function ExplorationMap({
                 aria-expanded={submapMenuOpen}
                 aria-label="Switch map region"
                 onClick={() => setSubmapMenuOpen((prev) => !prev)}
-                className="ui-glass-bar inline-flex h-8 items-center gap-2 rounded-xl px-3 text-xs font-semibold text-ui-primary hover:bg-ui-hover/80 transition-colors duration-150 disabled:opacity-50"
+                className="ui-glass-bar inline-flex h-9 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-ui-primary hover:bg-ui-hover/80 transition-colors duration-150 disabled:opacity-50"
               >
-                <Compass className="w-3.5 h-3.5 text-ui-secondary shrink-0" />
+                <Compass className="w-4 h-4 text-ui-secondary shrink-0" />
                 <span className="text-ui-primary tracking-wide">
                   {activeMeta.shortLabel}
                 </span>
                 {trackerStatus?.mode === "mock" && (
-                  <span className="rounded bg-ui-gold-soft border border-ui-gold-border px-1 py-0.5 text-[9px] font-bold tracking-wider text-ui-gold-text">
+                  <span className="rounded bg-ui-gold-soft border border-ui-gold-border px-1 py-0.5 text-xs font-bold tracking-wider text-ui-gold-text">
                     MOCK
                   </span>
                 )}
                 <ChevronDown
-                  className={`w-3.5 h-3.5 text-ui-muted transition-transform duration-150 ${
+                  className={`w-4 h-4 text-ui-muted transition-transform duration-150 ${
                     submapMenuOpen ? "rotate-180 text-ui-gold-text" : ""
                   }`}
                 />
@@ -1699,7 +1703,7 @@ export function ExplorationMap({
                 <div
                   role="menu"
                   aria-label="Sub-Map Switcher"
-                  className="ui-glass-panel absolute left-0 top-full mt-1.5 z-40 w-56 rounded-xl p-1.5 space-y-0.5"
+                  className="ui-glass-panel absolute left-0 top-full mt-1.5 z-40 w-72 rounded-xl p-1.5 space-y-0.5"
                 >
                   {SUBMAP_ORDER.map((key) => {
                     const meta = getSubmapDisplayMeta(key);
@@ -1716,7 +1720,7 @@ export function ExplorationMap({
                           setSubmapMenuOpen(false);
                           void onSelectSubmap?.(key);
                         }}
-                        className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors duration-150 ${
+                        className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors duration-150 ${
                           active
                             ? "bg-ui-gold-soft text-ui-gold-text font-semibold"
                             : "text-ui-primary hover:bg-ui-hover"
@@ -1734,16 +1738,16 @@ export function ExplorationMap({
             </div>
 
             {/* Compact Live Coordinates & Bearing */}
-            <div className="ui-glass-bar inline-flex h-8 items-center gap-2 rounded-xl px-3 text-xs text-ui-secondary tabular-nums">
-              <MapPin className="w-3.5 h-3.5 text-ui-muted shrink-0" />
-              <span className="font-mono text-[11px] text-ui-primary">
+            <div className="ui-glass-bar inline-flex h-9 items-center gap-2 rounded-xl px-3 text-sm text-ui-secondary tabular-nums">
+              <MapPin className="w-4 h-4 text-ui-muted shrink-0" />
+              <span className="font-mono text-sm text-ui-primary">
                 {visiblePlayerPosition
                   ? `${visiblePlayerPosition.x.toFixed(0)}, ${visiblePlayerPosition.y.toFixed(0)}`
                   : "0, 0"}
               </span>
               <span className="text-ui-muted">·</span>
-              <span className="inline-flex items-center gap-1 font-mono text-[11px] text-ui-secondary">
-                <Navigation className="w-3 h-3 text-ui-muted" />
+              <span className="inline-flex items-center gap-1 font-mono text-sm text-ui-secondary">
+                <Navigation className="w-4 h-4 text-ui-muted" />
                 {visiblePlayerPosition
                   ? `${normalizeAngle(visiblePlayerPosition.angle).toFixed(0)}°`
                   : "0°"}
@@ -1751,7 +1755,7 @@ export function ExplorationMap({
               {serverDay && (
                 <>
                   <span className="hidden 2xl:inline text-ui-muted">·</span>
-                  <span className="hidden 2xl:inline text-[11px] text-ui-muted">
+                  <span className="hidden 2xl:inline text-sm text-ui-muted">
                     {serverTimezone ?? "UTC+8"} · {serverDay}
                   </span>
                 </>
@@ -1762,12 +1766,12 @@ export function ExplorationMap({
           {/* Right Command Cluster (clears Expand Panel button when sidebar is collapsed) */}
           <div
             className={`pointer-events-auto flex flex-wrap items-center gap-1.5 ${
-              sidebarCollapsed ? "mr-36" : ""
+              sidebarCollapsed ? "mr-40" : ""
             }`}
           >
             {/* Confidence / Signal Status Pill */}
             <div
-              className={`inline-flex h-8 items-center gap-1.5 px-2.5 rounded-xl border text-xs font-semibold tabular-nums ${confidenceToneClass}`}
+              className={`inline-flex h-9 items-center gap-1.5 px-2.5 rounded-xl border text-sm font-semibold tabular-nums ${confidenceToneClass}`}
             >
               <span
                 className={`h-2 w-2 rounded-full ${
@@ -1792,7 +1796,7 @@ export function ExplorationMap({
               type="button"
               onClick={() => void onToggleTracker()}
               disabled={trackerBusy}
-              className={`inline-flex h-8 items-center gap-1.5 px-3 rounded-xl text-xs font-semibold shadow-glass transition-colors duration-150 disabled:opacity-50 ${
+              className={`inline-flex h-9 items-center gap-1.5 px-3 rounded-xl text-sm font-semibold shadow-glass transition-colors duration-150 disabled:opacity-50 ${
                 isRunning
                   ? "bg-rose-600 hover:bg-rose-700 text-white border border-rose-500/40"
                   : "bg-ui-gold hover:bg-ui-gold-hover text-ui-gold-ink border border-transparent"
@@ -1800,12 +1804,12 @@ export function ExplorationMap({
             >
               {isRunning ? (
                 <>
-                  <Square className="w-3 h-3 fill-current" />
+                  <Square className="w-4 h-4 fill-current" />
                   <span>{trackerBusy ? "Stopping..." : "Stop"}</span>
                 </>
               ) : (
                 <>
-                  <Play className="w-3 h-3 fill-current" />
+                  <Play className="w-4 h-4 fill-current" />
                   <span>{trackerBusy ? "Starting..." : "Start Tracker"}</span>
                 </>
               )}
@@ -1825,10 +1829,10 @@ export function ExplorationMap({
                 }}
                 title="Force fresh global + city position re-lock"
                 aria-label="Re-sync tracker"
-                className="ui-glass-bar inline-flex h-8 items-center gap-1.5 px-2.5 rounded-xl text-xs font-semibold text-ui-primary hover:text-ui-gold-text transition-colors duration-150 disabled:opacity-50"
+                className="ui-glass-bar inline-flex h-9 items-center gap-1.5 px-2.5 rounded-xl text-sm font-semibold text-ui-primary hover:text-ui-gold-text transition-colors duration-150 disabled:opacity-50"
               >
                 <RefreshCw
-                  className={`w-3.5 h-3.5 ${resyncBusy ? "animate-spin" : ""}`}
+                  className={`w-4 h-4 ${resyncBusy ? "animate-spin" : ""}`}
                 />
                 <span className="hidden lg:inline">Re-sync</span>
               </button>
@@ -1840,13 +1844,13 @@ export function ExplorationMap({
               onClick={handleToggleAutoFollow}
               aria-pressed={autoFollow}
               title="Toggle Auto-Follow on player position"
-              className={`inline-flex h-8 items-center gap-1.5 px-2.5 rounded-xl border text-xs font-semibold shadow-glass transition-colors duration-150 ${
+              className={`inline-flex h-9 items-center gap-1.5 px-2.5 rounded-xl border text-sm font-semibold shadow-glass transition-colors duration-150 ${
                 autoFollow
                   ? "bg-ui-gold text-ui-gold-ink border-transparent"
                   : "ui-glass-bar text-ui-secondary hover:text-ui-primary"
               }`}
             >
-              <LocateFixed className="w-3.5 h-3.5" />
+              <LocateFixed className="w-4 h-4" />
               <span className="hidden lg:inline">Follow</span>
             </button>
 
@@ -1866,13 +1870,13 @@ export function ExplorationMap({
                   setPendingPinDraft(null);
                 }}
                 aria-pressed={addPinMode}
-                className={`inline-flex h-8 items-center gap-1.5 px-2.5 rounded-xl border text-xs font-semibold backdrop-blur-md shadow-glass transition-colors duration-150 ${
+                className={`inline-flex h-9 items-center gap-1.5 px-2.5 rounded-xl border text-sm font-semibold backdrop-blur-md shadow-glass transition-colors duration-150 ${
                   addPinMode
                     ? "bg-ui-gold-soft border-ui-gold text-ui-gold-text"
                     : "ui-glass-bar text-ui-primary hover:text-ui-gold-text"
                 }`}
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Plus className="w-4 h-4" />
                 <span>{addPinMode ? "Cancel" : "Add Pin"}</span>
               </button>
             )}
@@ -1889,21 +1893,21 @@ export function ExplorationMap({
               type="button"
               aria-expanded={layersDrawerOpen}
               onClick={() => setLayersDrawerOpen((prev) => !prev)}
-              className={`inline-flex h-8 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold shadow-glass transition-colors duration-150 ${
+              className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-sm font-semibold shadow-glass transition-colors duration-150 ${
                 layersDrawerOpen || activeLayerCount > 0
                   ? "bg-ui-gold text-ui-gold-ink border-transparent"
                   : "ui-glass-bar text-ui-primary hover:bg-ui-hover/80"
               }`}
             >
-              <Layers className="w-3.5 h-3.5" />
+              <Layers className="w-4 h-4" />
               <span>Layers &amp; Filters</span>
               {activeLayerCount > 0 && (
-                <span className="rounded-full bg-ui-gold px-1.5 py-0.2 text-[10px] font-bold text-ui-gold-ink tabular-nums">
+                <span className="rounded-full bg-ui-gold px-1.5 py-0.5 text-xs font-bold text-ui-gold-ink tabular-nums">
                   {activeLayerCount}
                 </span>
               )}
               <ChevronDown
-                className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                className={`w-4 h-4 transition-transform duration-150 ${
                   layersDrawerOpen ? "rotate-180" : ""
                 }`}
               />
@@ -1917,10 +1921,10 @@ export function ExplorationMap({
                     ? handleFocusUndergroundFloor(activeFloorObj)
                     : setLayersDrawerOpen(true)
                 }
-                className="ui-badge-info inline-flex h-8 items-center gap-1.5 rounded-xl border px-2.5 text-[11px] font-semibold backdrop-blur-md shadow-glass"
+                className="ui-badge-info inline-flex min-h-9 items-center gap-1.5 rounded-xl border px-2.5 text-sm font-semibold backdrop-blur-md shadow-glass"
               >
-                <Layers className="w-3 h-3" />
-                <span className="max-w-[160px] truncate">
+                <Layers className="w-4 h-4" />
+                <span className="max-w-sm break-words">
                   {activeFloorObj?.short_name ||
                     activeFloorObj?.name ||
                     "Underground"}
@@ -1931,18 +1935,18 @@ export function ExplorationMap({
 
           {/* Collapsible Left Frosted-Glass Layers Drawer */}
           {layersDrawerOpen && (
-            <div className="pointer-events-auto ui-glass-panel w-[276px] max-h-[calc(100vh-180px)] overflow-y-auto teyvat-scroll rounded-2xl p-3 space-y-3">
+            <div className="pointer-events-auto ui-glass-panel w-80 max-h-[calc(100dvh-13rem)] overflow-y-auto teyvat-scroll rounded-2xl p-3 space-y-3">
               {/* Search + Hide Collected */}
               <div className="space-y-2">
                 <div className="relative flex items-center">
-                  <Search className="pointer-events-none absolute left-2.5 w-3.5 h-3.5 text-ui-muted" />
+                  <Search className="pointer-events-none absolute left-2.5 w-4 h-4 text-ui-muted" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => onSearchQueryChange(e.target.value)}
                     placeholder="Filter pins..."
                     aria-label="Filter map pins"
-                    className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold pl-8 pr-7 py-1.5 text-xs text-ui-primary placeholder:text-ui-muted outline-none"
+                    className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold pl-8 pr-7 py-1.5 text-sm text-ui-primary placeholder:text-ui-muted outline-none"
                   />
                   {searchQuery.length > 0 && (
                     <button
@@ -1951,7 +1955,7 @@ export function ExplorationMap({
                       aria-label="Clear pin filter"
                       className="absolute right-2 text-ui-muted hover:text-ui-primary"
                     >
-                      <X className="w-3 h-3" />
+                      <X className="w-4 h-4" />
                     </button>
                   )}
                 </div>
@@ -1960,7 +1964,7 @@ export function ExplorationMap({
                   type="button"
                   onClick={() => onHideCollectedChange(!hideCollected)}
                   aria-pressed={hideCollected}
-                  className={`flex w-full items-center justify-between rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors duration-150 ${
+                  className={`flex w-full items-center justify-between rounded-lg border px-2.5 py-1.5 text-sm font-medium transition-colors duration-150 ${
                     hideCollected
                       ? "ui-badge-ok"
                       : "bg-ui-inset border-ui-subtle text-ui-secondary hover:text-ui-primary"
@@ -1968,13 +1972,13 @@ export function ExplorationMap({
                 >
                   <span className="inline-flex items-center gap-1.5">
                     {hideCollected ? (
-                      <EyeOff className="w-3.5 h-3.5" />
+                      <EyeOff className="w-4 h-4" />
                     ) : (
-                      <Eye className="w-3.5 h-3.5" />
+                      <Eye className="w-4 h-4" />
                     )}
                     <span>Hide Collected</span>
                   </span>
-                  <span className="text-[10px] font-bold uppercase">
+                  <span className="text-xs font-bold uppercase">
                     {hideCollected ? "ON" : "OFF"}
                   </span>
                 </button>
@@ -1983,7 +1987,7 @@ export function ExplorationMap({
               {/* Floor View Switcher (Teyvat-only) */}
               {activeMapKey === "teyvat" && (
                 <div className="space-y-1.5 pt-2 border-t border-ui-subtle">
-                  <div className="text-[10px] font-semibold uppercase tracking-wider text-ui-muted">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-ui-muted">
                     Floor View
                   </div>
                   <div
@@ -1995,7 +1999,7 @@ export function ExplorationMap({
                       type="button"
                       aria-pressed={effectiveFloorMode === "surface"}
                       onClick={() => onManualFloorOverrideChange?.("surface")}
-                      className={`rounded-md px-2 py-1 text-[11px] font-semibold transition-colors duration-150 ${
+                      className={`rounded-md px-2 py-1 text-sm font-semibold transition-colors duration-150 ${
                         effectiveFloorMode === "surface"
                           ? "bg-ui-card text-ui-gold-text border border-ui-gold-border"
                           : "text-ui-secondary hover:text-ui-primary border border-transparent"
@@ -2009,7 +2013,7 @@ export function ExplorationMap({
                       onClick={() =>
                         onManualFloorOverrideChange?.("underground")
                       }
-                      className={`rounded-md px-2 py-1 text-[11px] font-semibold transition-colors duration-150 ${
+                      className={`rounded-md px-2 py-1 text-sm font-semibold transition-colors duration-150 ${
                         effectiveFloorMode === "underground"
                           ? "ui-badge-info border"
                           : "text-ui-secondary hover:text-ui-primary border border-transparent"
@@ -2029,7 +2033,7 @@ export function ExplorationMap({
                         onManualFloorOverrideChange?.(null);
                         onSelectedFloorIdChange?.(null);
                       }}
-                      className={`rounded-md px-2 py-1 text-[11px] font-semibold transition-colors duration-150 ${
+                      className={`rounded-md px-2 py-1 text-sm font-semibold transition-colors duration-150 ${
                         manualFloorOverride === null
                           ? "ui-badge-ok border"
                           : "text-ui-secondary hover:text-ui-primary border border-transparent"
@@ -2063,7 +2067,7 @@ export function ExplorationMap({
                             }
                           }
                         }}
-                        className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold px-2 py-1.5 text-[11px] text-ui-primary outline-none"
+                        className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold px-2 py-1.5 text-sm text-ui-primary outline-none"
                       >
                         <option value="">
                           {activeFloorName
@@ -2089,7 +2093,7 @@ export function ExplorationMap({
               {/* Official Exploration Layers (Inline Accordions) */}
               {layerSummaries.some((s) => s.total_count > 0) && (
                 <div className="space-y-1 pt-2 border-t border-ui-subtle">
-                  <div className="text-[10px] font-semibold uppercase tracking-wider text-ui-muted mb-1">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-ui-muted mb-1">
                     Exploration Layers
                   </div>
                   {layerSummaries.map((summary) => {
@@ -2151,7 +2155,7 @@ export function ExplorationMap({
                               }
                             }
                           }}
-                          className={`flex w-full items-center justify-between gap-2 px-2.5 py-1.5 text-xs font-medium transition-colors duration-150 tabular-nums ${
+                          className={`flex w-full items-center justify-between gap-2 px-2.5 py-1.5 text-sm font-medium transition-colors duration-150 tabular-nums ${
                             activeCount > 0
                               ? "text-ui-gold-text bg-ui-gold-soft"
                               : "text-ui-primary hover:bg-ui-hover/60"
@@ -2167,17 +2171,17 @@ export function ExplorationMap({
 
                           <span className="flex items-center gap-1.5 shrink-0">
                             {loading ? (
-                              <span className="text-[10px] text-ui-muted">
+                              <span className="text-xs text-ui-muted">
                                 ...
                               </span>
                             ) : activeCount > 0 && !isSingleSubtype ? (
-                              <span className="rounded bg-ui-gold-soft border border-ui-gold-border px-1.5 text-[10px] font-semibold text-ui-gold-text">
+                              <span className="rounded bg-ui-gold-soft border border-ui-gold-border px-1.5 text-xs font-semibold text-ui-gold-text">
                                 {activeCount === style.subtypes.length
                                   ? "All"
                                   : activeCount}
                               </span>
                             ) : (
-                              <span className="text-[10px] text-ui-muted">
+                              <span className="text-xs text-ui-muted">
                                 {(loaded
                                   ? loaded.collected_count
                                   : summary.collected_count) > 0
@@ -2187,7 +2191,7 @@ export function ExplorationMap({
                             )}
                             {!isSingleSubtype && (
                               <ChevronDown
-                                className={`w-3.5 h-3.5 text-ui-muted transition-transform duration-150 ${
+                                className={`w-4 h-4 text-ui-muted transition-transform duration-150 ${
                                   isOpen ? "rotate-180 text-ui-gold-text" : ""
                                 }`}
                               />
@@ -2228,7 +2232,7 @@ export function ExplorationMap({
                                     true
                                   )
                                 }
-                                className="rounded px-1.5 py-0.5 text-[10px] font-semibold text-ui-gold-text hover:bg-ui-gold-soft"
+                                className="rounded px-1.5 py-0.5 text-xs font-semibold text-ui-gold-text hover:bg-ui-gold-soft"
                               >
                                 All
                               </button>
@@ -2240,7 +2244,7 @@ export function ExplorationMap({
                                     false
                                   )
                                 }
-                                className="rounded px-1.5 py-0.5 text-[10px] font-semibold text-ui-muted hover:text-ui-primary hover:bg-ui-hover"
+                                className="rounded px-1.5 py-0.5 text-xs font-semibold text-ui-muted hover:text-ui-primary hover:bg-ui-hover"
                               >
                                 None
                               </button>
@@ -2267,15 +2271,15 @@ export function ExplorationMap({
                                         sub.value
                                       )
                                     }
-                                    className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-1 text-[11px] transition-colors ${
+                                    className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-1 text-sm transition-colors ${
                                       checked
                                         ? "bg-ui-gold-soft text-ui-gold-text font-semibold"
                                         : "text-ui-secondary hover:bg-ui-hover hover:text-ui-primary"
                                     }`}
                                   >
-                                    <span className="flex items-center gap-2 truncate">
+                                    <span className="flex items-center gap-2 min-w-0 text-left">
                                       <span
-                                        className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded border text-[9px] ${
+                                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border text-xs ${
                                           checked
                                             ? "bg-ui-gold border-ui-gold text-ui-gold-ink font-bold"
                                             : "border-ui-strong bg-ui-card"
@@ -2283,12 +2287,12 @@ export function ExplorationMap({
                                       >
                                         {checked ? "✓" : ""}
                                       </span>
-                                      <span className="truncate">
+                                      <span className="min-w-0 break-words">
                                         {sub.label}
                                       </span>
                                     </span>
                                     {subCount !== null && (
-                                      <span className="text-[10px] text-ui-muted tabular-nums">
+                                      <span className="text-xs text-ui-muted tabular-nums">
                                         {subCollected > 0
                                           ? `${subCollected}/${subCount}`
                                           : subCount}
@@ -2310,7 +2314,7 @@ export function ExplorationMap({
               {activeMapKey === "teyvat" && (
                 <div className="space-y-1.5 pt-2 border-t border-ui-subtle">
                   <div className="flex items-center justify-between gap-1.5">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-ui-muted">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-ui-muted">
                       My Pins
                     </span>
                     <div className="flex items-center gap-1">
@@ -2319,20 +2323,20 @@ export function ExplorationMap({
                           type="button"
                           aria-pressed={showRouteLine}
                           onClick={() => setShowRouteLine((prev) => !prev)}
-                          className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+                          className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-semibold transition-colors ${
                             showRouteLine
                               ? "bg-ui-gold-soft border-ui-gold-border text-ui-gold-text"
                               : "bg-ui-inset border-ui-subtle text-ui-muted"
                           }`}
                         >
-                          <Route className="w-2.5 h-2.5" />
+                          <Route className="w-4 h-4" />
                           <span>Route</span>
                         </button>
                       )}
                       <button
                         type="button"
                         onClick={() => setShowMyPins((prev) => !prev)}
-                        className={`rounded-md border px-2 py-0.5 text-[10px] font-bold transition-colors ${
+                        className={`rounded-md border px-2 py-0.5 text-xs font-bold transition-colors ${
                           showMyPins
                             ? "ui-badge-ok"
                             : "bg-ui-inset border-ui-subtle text-ui-muted"
@@ -2360,7 +2364,7 @@ export function ExplorationMap({
                             key={category}
                             type="button"
                             onClick={() => onCategoryFilterChange(category)}
-                            className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[10px] font-medium transition-colors ${
+                            className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-sm font-medium transition-colors ${
                               active
                                 ? "bg-ui-gold-soft border-ui-gold-border text-ui-gold-text font-semibold"
                                 : "bg-ui-inset border-ui-subtle text-ui-secondary hover:text-ui-primary"
@@ -2384,7 +2388,7 @@ export function ExplorationMap({
 
         {/* Active Material Overlay Banner */}
         {(activeMaterialOverlay || materialOverlayLoading) && (
-          <div className="pointer-events-auto flex flex-wrap items-center justify-between gap-2 self-start rounded-xl ui-glass-panel border border-ui-gold-border px-3.5 py-2 text-xs shadow-xl backdrop-blur-md">
+          <div className="pointer-events-auto flex flex-wrap items-center justify-between gap-2 self-start rounded-xl ui-glass-panel border border-ui-gold-border px-3.5 py-2 text-sm shadow-xl backdrop-blur-md">
             {materialOverlayLoading && !activeMaterialOverlay ? (
               <span className="text-ui-gold-text font-medium">
                 Loading material spawn nodes...
@@ -2424,9 +2428,9 @@ export function ExplorationMap({
                         }
                       }}
                       title="Focus nearest uncollected node"
-                      className="inline-flex items-center gap-1 rounded-lg bg-ui-gold hover:bg-ui-gold-hover px-2 py-0.5 text-[11px] font-semibold text-ui-gold-ink transition-colors duration-150 tabular-nums"
+                      className="inline-flex items-center gap-1 rounded-lg bg-ui-gold hover:bg-ui-gold-hover px-2 py-0.5 text-sm font-semibold text-ui-gold-ink transition-colors duration-150 tabular-nums"
                     >
-                      <Navigation className="w-3 h-3" />
+                      <Navigation className="w-4 h-4" />
                       <span>
                         {visiblePlayerPosition
                           ? `Next: ${nearestMaterialNode.distance}u ${nearestMaterialNode.direction}`
@@ -2439,13 +2443,13 @@ export function ExplorationMap({
                     aria-pressed={showRouteLine}
                     onClick={() => setShowRouteLine((prev) => !prev)}
                     title="Toggle dashed farming route line"
-                    className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-semibold transition-colors duration-150 ${
+                    className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-sm font-semibold transition-colors duration-150 ${
                       showRouteLine
                         ? "bg-ui-gold-soft border-ui-gold-border text-ui-gold-text"
                         : "bg-ui-card border-ui-strong text-ui-secondary hover:text-ui-primary"
                     }`}
                   >
-                    <Route className="w-3 h-3" />
+                    <Route className="w-4 h-4" />
                     <span>Route</span>
                   </button>
                   {onClearMaterialOverlay && (
@@ -2456,7 +2460,7 @@ export function ExplorationMap({
                         setSelectedMaterialNodeId(null);
                         onClearMaterialOverlay();
                       }}
-                      className="rounded-lg bg-ui-card hover:bg-ui-hover border border-ui-strong px-2 py-0.5 text-[11px] font-semibold text-ui-primary transition-colors duration-150"
+                      className="rounded-lg bg-ui-card hover:bg-ui-hover border border-ui-strong px-2 py-0.5 text-sm font-semibold text-ui-primary transition-colors duration-150"
                     >
                       Clear
                     </button>
@@ -2471,7 +2475,7 @@ export function ExplorationMap({
         {error && (
           <div
             role="alert"
-            className="pointer-events-auto flex items-center justify-between gap-3 rounded-xl bg-rose-950/90 border border-rose-500/45 px-3.5 py-2 text-xs text-rose-100 shadow-xl backdrop-blur-md max-w-2xl"
+            className="pointer-events-auto flex items-center justify-between gap-3 rounded-xl bg-rose-950/90 border border-rose-500/45 px-3.5 py-2 text-sm text-rose-100 shadow-xl backdrop-blur-md max-w-2xl"
           >
             <div className="flex items-center gap-2 min-w-0">
               <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
@@ -2481,7 +2485,7 @@ export function ExplorationMap({
               type="button"
               onClick={onDismissError}
               aria-label="Dismiss map error"
-              className="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold text-rose-200 hover:bg-rose-500/20"
+              className="shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold text-rose-200 hover:bg-rose-500/20"
             >
               Dismiss
             </button>
@@ -2490,8 +2494,8 @@ export function ExplorationMap({
 
         {/* Armed Add Pin Instruction Pill */}
         {addPinMode && !pendingPinDraft && (
-          <div className="pointer-events-none inline-flex items-center gap-2 self-start rounded-xl ui-glass-panel border border-ui-gold-border px-3 py-1.5 text-xs text-ui-gold-text shadow-xl backdrop-blur-md">
-            <Crosshair className="w-3.5 h-3.5" />
+          <div className="pointer-events-none inline-flex items-center gap-2 self-start rounded-xl ui-glass-panel border border-ui-gold-border px-3 py-1.5 text-sm text-ui-gold-text shadow-xl backdrop-blur-md">
+            <Crosshair className="w-4 h-4" />
             <span>Click anywhere on the map to place a pin (Esc to cancel)</span>
           </div>
         )}
@@ -2502,10 +2506,10 @@ export function ExplorationMap({
         <div className="absolute top-28 right-4 z-30 w-80 rounded-2xl ui-glass-panel border border-ui-gold-border p-4 shadow-2xl backdrop-blur-md">
           <div className="flex items-center justify-between mb-3">
             <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-ui-gold-text">
+              <h3 className="text-sm font-bold uppercase tracking-wider text-ui-gold-text">
                 New Map Pin
               </h3>
-              <p className="text-[11px] text-ui-secondary tabular-nums mt-0.5">
+              <p className="text-xs text-ui-secondary tabular-nums mt-0.5">
                 World ({pendingPinDraft.x.toFixed(1)},{" "}
                 {pendingPinDraft.y.toFixed(1)})
               </p>
@@ -2522,7 +2526,7 @@ export function ExplorationMap({
 
           <form onSubmit={(e) => void handleSubmitPendingPin(e)} className="space-y-2.5">
             <div>
-              <label className="block text-[11px] font-medium text-ui-secondary mb-1">
+              <label className="block text-sm font-medium text-ui-secondary mb-1">
                 Title
               </label>
               <input
@@ -2537,13 +2541,13 @@ export function ExplorationMap({
                   )
                 }
                 placeholder="e.g. Philanemo Mushroom Route #1"
-                className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold-border px-2.5 py-1.5 text-xs text-ui-primary outline-none"
+                className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold-border px-2.5 py-1.5 text-sm text-ui-primary outline-none"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-[11px] font-medium text-ui-secondary mb-1">
+                <label className="block text-sm font-medium text-ui-secondary mb-1">
                   Category
                 </label>
                 <select
@@ -2555,7 +2559,7 @@ export function ExplorationMap({
                         : null
                     )
                   }
-                  className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold-border px-2 py-1.5 text-xs text-ui-primary outline-none"
+                  className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold-border px-2 py-1.5 text-sm text-ui-primary outline-none"
                 >
                   {(Object.keys(PIN_CATEGORY_STYLES) as PinCategory[]).map(
                     (cat) => (
@@ -2568,7 +2572,7 @@ export function ExplorationMap({
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-ui-secondary mb-1">
+                <label className="block text-sm font-medium text-ui-secondary mb-1">
                   Region
                 </label>
                 <select
@@ -2578,7 +2582,7 @@ export function ExplorationMap({
                       prev ? { ...prev, region: e.target.value } : null
                     )
                   }
-                  className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold-border px-2 py-1.5 text-xs text-ui-primary outline-none"
+                  className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold-border px-2 py-1.5 text-sm text-ui-primary outline-none"
                 >
                   {TEYVAT_REGIONS.map((region) => (
                     <option key={region} value={region}>
@@ -2591,7 +2595,7 @@ export function ExplorationMap({
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-ui-secondary mb-1">
+              <label className="block text-sm font-medium text-ui-secondary mb-1">
                 Route Order # (optional, 1–999)
               </label>
               <input
@@ -2605,12 +2609,12 @@ export function ExplorationMap({
                   )
                 }
                 placeholder="e.g. 1, 2, 3..."
-                className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold-border px-2.5 py-1.5 text-xs text-ui-primary outline-none tabular-nums"
+                className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold-border px-2.5 py-1.5 text-sm text-ui-primary outline-none tabular-nums"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-ui-secondary mb-1">
+              <label className="block text-sm font-medium text-ui-secondary mb-1">
                 Notes (optional)
               </label>
               <textarea
@@ -2623,7 +2627,7 @@ export function ExplorationMap({
                   )
                 }
                 placeholder="Cliff ledge, respawn notes..."
-                className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold-border px-2.5 py-1.5 text-xs text-ui-primary outline-none resize-none"
+                className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold-border px-2.5 py-1.5 text-sm text-ui-primary outline-none resize-none"
               />
             </div>
 
@@ -2631,14 +2635,14 @@ export function ExplorationMap({
               <button
                 type="button"
                 onClick={() => setPendingPinDraft(null)}
-                className="rounded-lg px-3 py-1.5 text-xs font-medium text-ui-secondary hover:bg-ui-card"
+                className="rounded-lg px-3 py-1.5 text-sm font-medium text-ui-secondary hover:bg-ui-card"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={creatingPin || !pendingPinDraft.title.trim()}
-                className="rounded-lg bg-ui-gold hover:bg-ui-gold-hover px-3 py-1.5 text-xs font-bold text-ui-gold-ink disabled:opacity-50 transition-colors duration-150"
+                className="rounded-lg bg-ui-gold hover:bg-ui-gold-hover px-3 py-1.5 text-sm font-bold text-ui-gold-ink disabled:opacity-50 transition-colors duration-150"
               >
                 {creatingPin ? "Saving..." : "Save Pin"}
               </button>
@@ -2649,7 +2653,7 @@ export function ExplorationMap({
 
       {/* Bottom Status & Zoom Controls */}
       <div className="pointer-events-none absolute bottom-4 left-4 right-4 z-20 flex items-center justify-between gap-3">
-        <div className="pointer-events-auto flex items-center gap-2 rounded-xl ui-glass-bar border border-ui-subtle px-3 py-1.5 text-[11px] text-ui-secondary shadow-lg backdrop-blur-md">
+        <div className="pointer-events-auto flex items-center gap-2 rounded-xl ui-glass-bar border border-ui-subtle px-3 py-1.5 text-sm text-ui-secondary shadow-lg backdrop-blur-md">
           <span className="tabular-nums text-ui-secondary">
             {activeMapKey === "teyvat"
               ? pinsLoading
@@ -2659,7 +2663,7 @@ export function ExplorationMap({
           </span>
           <span className="text-ui-muted">·</span>
           <span className="inline-flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+            <ShieldCheck className="w-4 h-4 text-emerald-400" />
             <span>Passive Read-Only</span>
           </span>
           <span className="hidden sm:inline text-ui-muted">·</span>
@@ -2707,19 +2711,19 @@ export function ExplorationMap({
             <div className="flex items-start justify-between gap-2 pr-4">
               <div className="min-w-0">
                 <span
-                  className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                  className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wider ${
                     PIN_CATEGORY_STYLES[selectedPin.category].badgeClass
                   }`}
                 >
                   {PIN_CATEGORY_STYLES[selectedPin.category].shortLabel}
                 </span>
-                <h4 className="mt-1.5 text-xs font-bold text-ui-primary leading-snug">
+                <h4 className="mt-1.5 text-sm font-bold text-ui-primary leading-snug">
                   {selectedPin.title}
                 </h4>
               </div>
             </div>
 
-            <div className="text-[11px] text-ui-secondary tabular-nums flex items-center gap-2">
+            <div className="text-xs text-ui-secondary tabular-nums flex items-center gap-2">
               <span>{selectedPin.region}</span>
               <span className="text-ui-muted">·</span>
               <span>
@@ -2728,14 +2732,14 @@ export function ExplorationMap({
             </div>
 
             {selectedPin.notes && (
-              <p className="text-[11px] leading-relaxed text-ui-secondary bg-ui-inset/70 border border-ui-subtle rounded-lg px-2.5 py-1.5">
+              <p className="text-sm leading-relaxed text-ui-secondary bg-ui-inset/70 border border-ui-subtle rounded-lg px-2.5 py-1.5">
                 {selectedPin.notes}
               </p>
             )}
 
             {onUpdatePin && (
-              <div className="flex items-center gap-1.5 pt-0.5">
-                <label className="text-[10px] font-semibold uppercase tracking-wider text-ui-secondary shrink-0">
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                <label className="text-xs font-semibold uppercase tracking-wider text-ui-secondary shrink-0">
                   Route #
                 </label>
                 <input
@@ -2746,7 +2750,7 @@ export function ExplorationMap({
                   onChange={(e) => setRouteOrderDraft(e.target.value)}
                   placeholder="None"
                   aria-label="Pin route order"
-                  className="w-16 rounded-md bg-ui-inset border border-ui-subtle focus:border-ui-gold-border px-2 py-1 text-[11px] text-ui-primary outline-none tabular-nums"
+                  className="w-20 rounded-md bg-ui-inset border border-ui-subtle focus:border-ui-gold-border px-2 py-1 text-xs text-ui-primary outline-none tabular-nums"
                 />
                 <button
                   type="button"
@@ -2761,7 +2765,7 @@ export function ExplorationMap({
                       void handleUpdateRouteOrder(selectedPin, parsed);
                     }
                   }}
-                  className="rounded-md bg-[#D4AF37]/15 hover:bg-[#D4AF37]/25 border border-[#D4AF37]/40 px-2 py-1 text-[10px] font-semibold text-ui-gold-text disabled:opacity-50"
+                  className="rounded-md bg-[#D4AF37]/15 hover:bg-[#D4AF37]/25 border border-[#D4AF37]/40 px-2 py-1 text-xs font-semibold text-ui-gold-text disabled:opacity-50"
                 >
                   Set
                 </button>
@@ -2773,7 +2777,7 @@ export function ExplorationMap({
                       setRouteOrderDraft("");
                       void handleUpdateRouteOrder(selectedPin, null);
                     }}
-                    className="rounded-md bg-ui-inset hover:bg-ui-hover border border-ui-subtle px-2 py-1 text-[10px] font-semibold text-ui-secondary disabled:opacity-50"
+                    className="rounded-md bg-ui-inset hover:bg-ui-hover border border-ui-subtle px-2 py-1 text-xs font-semibold text-ui-secondary disabled:opacity-50"
                   >
                     Clear
                   </button>
@@ -2781,18 +2785,18 @@ export function ExplorationMap({
               </div>
             )}
 
-            <div className="flex items-center gap-2 pt-1">
+            <div className="flex flex-wrap items-center gap-2 pt-1">
               <button
                 type="button"
                 disabled={pinActionBusyId === selectedPin.id}
                 onClick={() => void handleToggleCollected(selectedPin)}
-                className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-colors duration-150 disabled:opacity-50 ${
+                className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm font-semibold transition-colors duration-150 disabled:opacity-50 ${
                   selectedPin.collected
                     ? "bg-ui-inset border-ui-strong text-ui-primary hover:bg-ui-hover"
                     : "bg-ui-gold hover:bg-ui-gold-hover border-transparent text-ui-gold-ink"
                 }`}
               >
-                <CheckCircle2 className="w-3.5 h-3.5" />
+                <CheckCircle2 className="w-4 h-4" />
                 <span>
                   {selectedPin.collected ? "Unmark" : "Mark Collected"}
                 </span>
@@ -2804,9 +2808,9 @@ export function ExplorationMap({
                 onClick={() => void handleDeletePin(selectedPin)}
                 aria-label="Delete pin"
                 title="Delete pin"
-                className="inline-flex items-center justify-center gap-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 px-2.5 py-1.5 text-[11px] font-semibold text-rose-500 dark:text-rose-300 disabled:opacity-50 transition-colors duration-150"
+                className="inline-flex items-center justify-center gap-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 px-2.5 py-1.5 text-sm font-semibold text-rose-500 dark:text-rose-300 disabled:opacity-50 transition-colors duration-150"
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="w-4 h-4" />
                 <span>Delete</span>
               </button>
             </div>
@@ -2824,7 +2828,7 @@ export function ExplorationMap({
             <div className="flex items-start justify-between gap-2 pr-4">
               <div className="min-w-0">
                 <span
-                  className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                  className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wider ${
                     activeMaterialOverlay.category === "world_boss"
                       ? "bg-[#EF7938]/15 border-[#EF7938]/40 text-[#EF7938]"
                       : "bg-[#A5C83B]/15 border-[#A5C83B]/40 text-[#A5C83B]"
@@ -2834,13 +2838,13 @@ export function ExplorationMap({
                     ? "World Boss"
                     : "Local Specialty"}
                 </span>
-                <h4 className="mt-1.5 text-xs font-bold text-ui-primary leading-snug">
+                <h4 className="mt-1.5 text-sm font-bold text-ui-primary leading-snug">
                   {activeMaterialOverlay.material_name}
                 </h4>
               </div>
             </div>
 
-            <div className="text-[11px] text-ui-secondary tabular-nums flex items-center gap-2">
+            <div className="text-xs text-ui-secondary tabular-nums flex items-center gap-2">
               <span>{selectedMaterialNode.region}</span>
               <span className="text-ui-muted">·</span>
               <span>
@@ -2850,15 +2854,15 @@ export function ExplorationMap({
             </div>
 
             {selectedMaterialNode.description && (
-              <p className="text-[11px] leading-relaxed text-ui-secondary bg-ui-inset/70 border border-ui-subtle rounded-lg px-2.5 py-1.5">
+              <p className="text-sm leading-relaxed text-ui-secondary bg-ui-inset/70 border border-ui-subtle rounded-lg px-2.5 py-1.5">
                 {selectedMaterialNode.description}
               </p>
             )}
 
             {selectedMaterialNode.collected &&
               selectedMaterialNode.respawn_at && (
-                <div className="flex items-center gap-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1.5 text-[11px] text-emerald-300 tabular-nums">
-                  <Clock className="w-3.5 h-3.5 shrink-0" />
+                <div className="flex items-center gap-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1.5 text-xs text-emerald-300 tabular-nums">
+                  <Clock className="w-4 h-4 shrink-0" />
                   <span>
                     {(() => {
                       const rem = getRemainingSecondsToIso(
@@ -2886,13 +2890,13 @@ export function ExplorationMap({
                     selectedMaterialNode
                   )
                 }
-                className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-colors duration-150 disabled:opacity-50 ${
+                className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm font-semibold transition-colors duration-150 disabled:opacity-50 ${
                   selectedMaterialNode.collected
                     ? "bg-ui-inset border-ui-strong text-ui-primary hover:bg-ui-hover"
                     : "bg-ui-gold hover:bg-ui-gold-hover border-transparent text-ui-gold-ink"
                 }`}
               >
-                <CheckCircle2 className="w-3.5 h-3.5" />
+                <CheckCircle2 className="w-4 h-4" />
                 <span>
                   {materialNodeBusyId === selectedMaterialNode.node_id
                     ? "Syncing..."
@@ -2906,7 +2910,7 @@ export function ExplorationMap({
             {overlappingMaterialNodes.length > 1 && (
               <div className="pt-2 border-t border-ui-subtle space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-ui-secondary">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-ui-secondary">
                     Stacked nearby ({overlappingMaterialNodes.length})
                   </span>
                   {overlappingMaterialNodes.filter((n) => !n.collected).length >
@@ -2920,7 +2924,7 @@ export function ExplorationMap({
                           overlappingMaterialNodes
                         )
                       }
-                      className="rounded bg-[#D4AF37]/20 hover:bg-[#D4AF37]/30 border border-[#D4AF37]/40 px-1.5 py-0.5 text-[10px] font-semibold text-ui-gold-text disabled:opacity-50"
+                      className="rounded bg-[#D4AF37]/20 hover:bg-[#D4AF37]/30 border border-[#D4AF37]/40 px-1.5 py-0.5 text-xs font-semibold text-ui-gold-text disabled:opacity-50"
                     >
                       {materialNodeBusyId === "__batch__"
                         ? "Syncing..."
@@ -2939,7 +2943,7 @@ export function ExplorationMap({
                     return (
                       <div
                         key={stackNode.node_id}
-                        className={`flex items-center justify-between gap-1.5 rounded-md border px-2 py-1 text-[10px] ${
+                        className={`flex items-center justify-between gap-1.5 rounded-md border px-2 py-1 text-xs ${
                           isSelected
                             ? "bg-[#151D2E] border-[#D4AF37]/40 text-ui-primary"
                             : "bg-ui-inset/70 border-ui-subtle text-ui-secondary"
@@ -2991,7 +2995,7 @@ export function ExplorationMap({
           <div className="p-3.5 text-ui-primary space-y-2.5">
             <div className="pr-4">
               <span
-                className="inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider"
+                className="inline-flex items-center rounded-md border px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wider"
                 style={{
                   borderColor: `${EXPLORATION_LAYER_STYLE[selectedExplorationNode.layer_key].color}66`,
                   backgroundColor: `${EXPLORATION_LAYER_STYLE[selectedExplorationNode.layer_key].color}22`,
@@ -3005,12 +3009,12 @@ export function ExplorationMap({
                     .shortLabel
                 }
               </span>
-              <h4 className="mt-1.5 text-xs font-bold text-ui-primary leading-snug">
+              <h4 className="mt-1.5 text-sm font-bold text-ui-primary leading-snug">
                 {selectedExplorationNode.subtype}
               </h4>
             </div>
 
-            <div className="text-[11px] text-ui-secondary tabular-nums">
+            <div className="text-xs text-ui-secondary tabular-nums">
               ({selectedExplorationNode.x.toFixed(1)},{" "}
               {selectedExplorationNode.y.toFixed(1)})
             </div>
@@ -3025,13 +3029,13 @@ export function ExplorationMap({
                   selectedExplorationNode
                 )
               }
-              className={`w-full inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-colors duration-150 disabled:opacity-50 ${
+              className={`w-full inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm font-semibold transition-colors duration-150 disabled:opacity-50 ${
                 selectedExplorationNode.collected
                   ? "bg-ui-inset border-ui-strong text-ui-primary hover:bg-ui-hover"
                   : "bg-ui-gold hover:bg-ui-gold-hover border-transparent text-ui-gold-ink"
               }`}
             >
-              <CheckCircle2 className="w-3.5 h-3.5" />
+              <CheckCircle2 className="w-4 h-4" />
               <span>
                 {explorationNodeBusyId === selectedExplorationNode.node_id
                   ? "Syncing..."

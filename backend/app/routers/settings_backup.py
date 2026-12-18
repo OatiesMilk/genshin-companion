@@ -96,6 +96,8 @@ class AppSettingsUpdate(BaseModel):
     genshin_uid: int | None = Field(default=None, ge=1)
     clear_genshin_uid: bool = False
     # Strictly write-only secret fields (never echoed back or logged)
+    ltuid: SecretStr | None = None
+    ltoken: SecretStr | None = None
     ltuid_v2: SecretStr | None = None
     ltoken_v2: SecretStr | None = None
     ltmid_v2: SecretStr | None = None
@@ -143,18 +145,56 @@ class BackupImportResponse(BaseModel):
     total_rows: int
 
 
+def _incomplete_session() -> HTTPException:
+    return HTTPException(
+        status_code=422,
+        detail="Incomplete HoYoLAB sign-in info. Copy the whole Cookie value again.",
+    )
+
+
+def _validate_manual_cookie(name: str, value: str) -> None:
+    if name in ("ltuid", "ltuid_v2") and not re.fullmatch(r"[0-9]{6,}", value):
+        raise _incomplete_session()
+    if name in ("ltoken", "ltoken_v2") and not re.fullmatch(r"[^\s;]{16,}", value):
+        raise _incomplete_session()
+
+
 def parse_hoyolab_cookie_header(raw_header: str) -> dict[str, str]:
     """Extract only recognized HoYoLAB auth cookies from a pasted Cookie header string."""
+    raw_header = re.sub(r"^cookie:\s*", "", raw_header.strip(), flags=re.IGNORECASE)
+    if "\r" in raw_header or "\n" in raw_header:
+        raise _incomplete_session()
     extracted: dict[str, str] = {}
     for segment in raw_header.split(";"):
         if "=" not in segment:
             continue
         key, val = segment.split("=", 1)
         clean_key = key.strip()
-        clean_val = val.strip().strip('"').strip("'")
-        if clean_key in _HOYOLAB_COOKIE_MAP and clean_val:
+        if clean_key not in _HOYOLAB_COOKIE_MAP:
+            continue
+        clean_val = val.strip().strip("\"'").strip()
+        _validate_manual_cookie(clean_key, clean_val)
+        if clean_val:
             extracted[clean_key] = clean_val
+    if not _has_valid_cookie_pair(extracted):
+        raise _incomplete_session()
     return extracted
+
+
+def _manual_cookie_updates(payload: AppSettingsUpdate) -> dict[str, str]:
+    cookies = (
+        parse_hoyolab_cookie_header(payload.cookie_header.get_secret_value())
+        if payload.cookie_header is not None
+        else {}
+    )
+    for name in _HOYOLAB_COOKIE_MAP:
+        secret = getattr(payload, name)
+        if secret is not None:
+            value = secret.get_secret_value().strip()
+            _validate_manual_cookie(name, value)
+            if value:
+                cookies[name] = value
+    return cookies
 
 
 def _is_cookie_expired(raw_expiry: Any, now: float) -> bool:
@@ -748,6 +788,7 @@ async def update_app_settings(
         env_updates["GENSHIN_UID"] = str(payload.genshin_uid)
         model_updates["GENSHIN_UID"] = payload.genshin_uid
 
+    incoming_cookies = _manual_cookie_updates(payload)
     invalidate_credentials = False
     if payload.clear_hoyolab_cookies:
         for env_key in _HOYOLAB_ENV_KEYS:
@@ -755,64 +796,34 @@ async def update_app_settings(
             model_updates[env_key] = None
         next_cookie_storage = "none"
         invalidate_credentials = True
-    else:
-        incoming_cookies: dict[str, str] = {}
-        if payload.cookie_header is not None:
-            raw_hdr = payload.cookie_header.get_secret_value().strip()
-            if raw_hdr:
-                parsed = parse_hoyolab_cookie_header(raw_hdr)
-                if not parsed:
-                    raise HTTPException(
-                        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                        detail=(
-                            "No HoYoLAB cookies (ltuid_v2 / ltoken_v2 / ltmid_v2) "
-                            "found in pasted string."
-                        ),
-                    )
-                incoming_cookies.update(parsed)
-
-        if payload.ltuid_v2 is not None and payload.ltuid_v2.get_secret_value().strip():
-            incoming_cookies["ltuid_v2"] = payload.ltuid_v2.get_secret_value().strip()
-        if payload.ltoken_v2 is not None and payload.ltoken_v2.get_secret_value().strip():
-            incoming_cookies["ltoken_v2"] = payload.ltoken_v2.get_secret_value().strip()
-        if payload.ltmid_v2 is not None and payload.ltmid_v2.get_secret_value().strip():
-            incoming_cookies["ltmid_v2"] = payload.ltmid_v2.get_secret_value().strip()
-
-        if incoming_cookies:
-            persist = bool(payload.persist_cookies)
-            has_cookie_header = (
-                payload.cookie_header is not None
-                and bool(payload.cookie_header.get_secret_value().strip())
+    elif incoming_cookies:
+        persist = bool(payload.persist_cookies)
+        if _has_valid_cookie_pair(incoming_cookies):
+            for _env_k, model_field in _HOYOLAB_COOKIE_MAP.values():
+                model_updates[model_field] = None
+        for cookie_key, cookie_val in incoming_cookies.items():
+            _env_k, model_field = _HOYOLAB_COOKIE_MAP[cookie_key]
+            model_updates[model_field] = SecretStr(cookie_val)
+        if persist:
+            env_updates.update(
+                _build_persisted_cookie_env_updates(settings, model_updates)
             )
-            is_full_replacement = has_cookie_header or (
-                "ltuid_v2" in incoming_cookies and "ltoken_v2" in incoming_cookies
+        elif _resolve_env_path(request).is_file():
+            for env_key in _HOYOLAB_ENV_KEYS:
+                env_updates[env_key] = None
+        next_cookie_storage = "env" if persist else "session"
+        invalidate_credentials = True
+    elif payload.persist_cookies is not None and settings.has_valid_cookie_pair():
+        current_storage = _resolve_cookie_storage(request, settings)
+        if payload.persist_cookies is False and current_storage == "env":
+            for env_key in _HOYOLAB_ENV_KEYS:
+                env_updates[env_key] = None
+            next_cookie_storage = "session"
+        elif payload.persist_cookies is True:
+            env_updates.update(
+                _build_persisted_cookie_env_updates(settings, model_updates)
             )
-            if is_full_replacement:
-                for _env_k, model_field in _HOYOLAB_COOKIE_MAP.values():
-                    model_updates[model_field] = None
-            for cookie_key, cookie_val in incoming_cookies.items():
-                _env_k, model_field = _HOYOLAB_COOKIE_MAP[cookie_key]
-                model_updates[model_field] = SecretStr(cookie_val)
-            if persist:
-                env_updates.update(
-                    _build_persisted_cookie_env_updates(settings, model_updates)
-                )
-            elif _resolve_env_path(request).is_file():
-                for env_key in _HOYOLAB_ENV_KEYS:
-                    env_updates[env_key] = None
-            next_cookie_storage = "env" if persist else "session"
-            invalidate_credentials = True
-        elif payload.persist_cookies is not None and settings.has_valid_cookie_pair():
-            current_storage = _resolve_cookie_storage(request, settings)
-            if payload.persist_cookies is False and current_storage == "env":
-                for env_key in _HOYOLAB_ENV_KEYS:
-                    env_updates[env_key] = None
-                next_cookie_storage = "session"
-            elif payload.persist_cookies is True:
-                env_updates.update(
-                    _build_persisted_cookie_env_updates(settings, model_updates)
-                )
-                next_cookie_storage = "env"
+            next_cookie_storage = "env"
 
     settings = _apply_settings_update(
         request,

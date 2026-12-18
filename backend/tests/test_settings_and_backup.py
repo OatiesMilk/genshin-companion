@@ -254,6 +254,55 @@ def test_settings_validation_422_never_echoes_raw_cookies(
         assert leaked_ltoken not in caplog.text
 
 
+def test_incomplete_replacement_preserves_saved_session(tmp_path: Path) -> None:
+    client, env_path = _make_client(tmp_path)
+    saved = {
+        "ltuid_v2": "123456789",
+        "ltmid_v2": "synthetic-middle-id",
+        "ltoken_v2": "synthetic-saved-token",
+    }
+    with client:
+        result = client.put("/api/settings", json={**saved, "persist_cookies": True})
+        assert result.status_code == 200
+        _assert_persisted_cookie(env_path, "ltoken_v2", saved["ltoken_v2"])
+        before = env_path.read_bytes()
+        state = client.app.state
+        generation = state.settings_generation
+        prefix = "ltuid_v2=987654321; ltmid_v2=other-middle-id; ltoken_v2="
+        for replacement in [
+            {"cookie_header": prefix + "v"},
+            {"cookie_header": prefix + "x" * 15, "persist_cookies": False},
+            {"cookie_header": "ltuid_v2=987654321; ltmid_v2=other-middle-id"},
+            {"cookie_header": "ltuid=123456; ltoken=" + "x" * 15},
+            {"cookie_header": prefix + "v; ltuid=123456; ltoken=" + "x" * 16},
+            {"ltuid_v2": "987654321", "ltoken_v2": "v"},
+            {"ltoken_v2": "x" * 15},
+            {"ltuid_v2": "12345"},
+            {"ltuid_v2": "123a56"},
+            {"ltoken": "x" * 15},
+            {"ltuid": "12345"},
+            {"ltuid": "123a56"},
+        ]:
+            response = client.put(
+                "/api/settings",
+                json={"persist_cookies": True, "monitor_index": 2, **replacement},
+            )
+            assert response.status_code == 422
+            assert "other-middle-id" not in response.text
+            assert env_path.read_bytes() == before
+            assert state.settings_generation == generation
+            assert state.cookie_storage == "env"
+            assert state.settings.MONITOR_INDEX == 1
+            assert state.settings.get_hoyolab_cookies() == saved
+            assert state.hoyolab_service.settings.get_hoyolab_cookies() == saved
+        assert Settings(_env_file=env_path).get_hoyolab_cookies() == saved
+
+        legacy = {"ltuid": "123456", "ltoken": "x" * 16}
+        result = client.put("/api/settings", json=legacy)
+        assert result.status_code == 200
+        assert state.settings.get_hoyolab_cookies() == legacy
+
+
 def test_backup_import_rejects_boolean_schema_version_without_erasing_data(
     tmp_path: Path,
 ) -> None:

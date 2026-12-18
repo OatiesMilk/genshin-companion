@@ -77,13 +77,13 @@ export function MapPlaceholder({
       <div className="relative z-10 flex items-center justify-between px-6 pt-5">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#111827]/90 border border-[#1E293B] shadow-lg backdrop-blur-sm">
-            <Compass className="w-4 h-4 text-[#D4AF37]" />
-            <span className="text-xs font-semibold tracking-wider uppercase text-[#F0C75E]">
+            <Compass className="w-5 h-5 text-[#D4AF37]" />
+            <span className="text-sm font-semibold tracking-wider uppercase text-[#F0C75E]">
               Teyvat Cartography Canvas
             </span>
           </div>
-          <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#111827]/80 border border-[#1E293B] text-xs text-slate-400 tabular-nums">
-            <MapPin className="w-3.5 h-3.5 text-[#4CC2F1]" />
+          <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#111827]/80 border border-[#1E293B] text-sm text-slate-400 tabular-nums">
+            <MapPin className="w-4 h-4 text-[#4CC2F1]" />
             <span>Coords: 0.00, 0.00</span>
             <span className="text-slate-600">|</span>
             <span>
@@ -94,11 +94,11 @@ export function MapPlaceholder({
         </div>
 
         <div
-          className={`hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#111827]/80 border border-[#1E293B] text-xs text-slate-400 ${
+          className={`hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#111827]/80 border border-[#1E293B] text-sm text-slate-400 ${
             sidebarCollapsed ? "mr-36" : ""
           }`}
         >
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+          <ShieldCheck className="w-4 h-4 text-emerald-400" />
           <span>Passive Read-Only Monitor 2 HUD</span>
         </div>
       </div>
@@ -169,10 +169,10 @@ export function MapPlaceholder({
             />
             <text
               x="80"
-              y="11"
+              y="13"
               textAnchor="middle"
               fill="#F0C75E"
-              fontSize="9"
+              className="text-sm"
               fontWeight="700"
             >
               N
@@ -181,8 +181,8 @@ export function MapPlaceholder({
         </div>
 
         <div className="max-w-lg rounded-2xl bg-[#111827]/90 border border-[#1E293B] px-6 py-5 shadow-2xl backdrop-blur-md">
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[11px] font-semibold uppercase tracking-wider text-[#F0C75E] mb-3">
-            <Radar className="w-3.5 h-3.5" />
+          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-xs font-semibold uppercase tracking-wider text-[#F0C75E] mb-3">
+            <Radar className="w-4 h-4" />
             <span>Map Viewport Reserved</span>
           </div>
 
@@ -190,13 +190,13 @@ export function MapPlaceholder({
             Milestone 3 — Self-Hosted Exploration Map &amp; Passive Minimap
             Tracker Ready
           </h2>
-          <p className="mt-2 text-xs leading-relaxed text-slate-400">
+          <p className="mt-2 text-sm leading-relaxed text-slate-400">
             This 65% primary canvas expands to 100% when the right sidebar is
             collapsed. In Milestone 3, self-hosted Teyvat Leaflet tiles, local
             pin routing, and passive Monitor 1 minimap tracking will mount here.
           </p>
 
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-[11px] text-slate-400">
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-400">
             <span className="px-2.5 py-1 rounded-md bg-[#161F30] border border-[#1E293B]">
               100% Passive Window
             </span>
@@ -211,7 +211,7 @@ export function MapPlaceholder({
       </div>
 
       {/* Bottom subtle region bar */}
-      <div className="absolute bottom-4 left-6 right-6 z-10 flex items-center justify-between text-[11px] text-slate-500 pointer-events-none">
+      <div className="absolute bottom-4 left-6 right-6 z-10 flex items-center justify-between text-xs text-slate-500 pointer-events-none">
         <span>Regions: Mondstadt · Liyue · Inazuma · Sumeru · Fontaine · Natlan</span>
         <span className="tabular-nums">M1 Shell Active</span>
       </div>

@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import {
   ArrowsClockwise,
-  CaretDown,
   CheckCircle,
   Database,
   DownloadSimple,
@@ -14,6 +13,8 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { api } from "../lib/api";
+import { browserImportHelp, useManualSession } from "../hooks/useManualSession";
+import { HoYoLabLink, ManualSessionPaste } from "./ManualSessionPaste";
 import {
   buildReconciledSettingsUpdatePayload,
   clearUnchangedDirtyFields,
@@ -50,6 +51,19 @@ interface SettingsModalProps {
   onUpdateInfoChange?: (info: UpdateCheckResponse) => void;
   onReloadApp?: () => void;
   restartTimeoutMs?: number;
+}
+
+const UI_SCALES = ["Compact", "Comfortable", "Large"] as const;
+const UI_SCALE_KEY = "genshin-companion-ui-scale";
+type UiScale = (typeof UI_SCALES)[number];
+
+function readUiScale(): UiScale {
+  try {
+    const saved = window.localStorage.getItem(UI_SCALE_KEY);
+    return UI_SCALES.find((scale) => scale === saved) ?? "Comfortable";
+  } catch {
+    return "Comfortable";
+  }
 }
 
 const FUNCTION_KEYS = [
@@ -92,6 +106,20 @@ export function SettingsModal({
   onReloadApp,
   restartTimeoutMs = UPDATE_RESTART_TIMEOUT_MS,
 }: SettingsModalProps) {
+  const [uiScale, setUiScale] = useState(readUiScale);
+  useLayoutEffect(() => {
+    document.documentElement.dataset.uiScale = uiScale;
+  }, [uiScale]);
+
+  function changeUiScale(scale: UiScale) {
+    setUiScale(scale);
+    try {
+      window.localStorage.setItem(UI_SCALE_KEY, scale);
+    } catch {
+      // Keep the current selection usable when storage is blocked.
+    }
+  }
+
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [importingBrowser, setImportingBrowser] = useState(false);
@@ -117,8 +145,7 @@ export function SettingsModal({
   // HoYoLAB browser import & session-only default
   const [browserChoice, setBrowserChoice] = useState<BrowserChoice>("auto");
   const [rememberCookies, setRememberCookies] = useState(false);
-  const [showManualPaste, setShowManualPaste] = useState(false);
-  const [cookieHeader, setCookieHeader] = useState("");
+  const manual = useManualSession(open);
 
   // Pending backup restore preview
   const [pendingBackup, setPendingBackup] = useState<{
@@ -135,7 +162,6 @@ export function SettingsModal({
   const fieldEditVersionRef = useRef<Record<SettingsFormField, number>>(
     createInitialFieldEditVersions()
   );
-  const cookieHeaderVersionRef = useRef(0);
   const formSnapshotRef = useRef<SettingsFormSnapshot>({
     serverRegion,
     artifactHotkey,
@@ -196,12 +222,10 @@ export function SettingsModal({
       genshinUid: ++nextEditSeqRef.current,
       rememberCookies: ++nextEditSeqRef.current,
     };
-    cookieHeaderVersionRef.current = ++nextEditSeqRef.current;
     setLoading(true);
     setError(null);
     setNotice(null);
     setPendingBackup(null);
-    setCookieHeader("");
 
     void api
       .getSettings()
@@ -355,21 +379,18 @@ export function SettingsModal({
       baseRevisionRef.current = getCommittedSettingsRevision();
       applyCommittedSnapshot(updated);
       if (submittedSession === formSessionRef.current) {
+        manual.reset();
         setNotice(
           rememberCookies
             ? "HoYoLAB session imported and saved locally."
             : "HoYoLAB session connected (RAM only — clears when you quit)."
         );
       }
-    } catch (err) {
+    } catch {
       if (!mountedRef.current || submittedSession !== formSessionRef.current) {
         return;
       }
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Could not import HoYoLAB cookies from browser."
-      );
+      setError(browserImportHelp);
     } finally {
       if (mountedRef.current) {
         setImportingBrowser(false);
@@ -393,7 +414,7 @@ export function SettingsModal({
       baseRevisionRef.current = getCommittedSettingsRevision();
       applyCommittedSnapshot(updated);
       if (submittedSession === formSessionRef.current) {
-        setCookieHeader("");
+        manual.reset();
         setNotice("HoYoLAB session disconnected.");
       }
     } catch (err) {
@@ -413,6 +434,7 @@ export function SettingsModal({
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
     if (settingsMutationBusy) return;
+    if (manual.field.incomplete) return;
     const trimmedUid = genshinUid.trim();
     const parsedUid = trimmedUid ? Number.parseInt(trimmedUid, 10) : null;
     if (trimmedUid && (!Number.isInteger(parsedUid) || (parsedUid ?? 0) < 1)) {
@@ -425,8 +447,7 @@ export function SettingsModal({
     const submittedSnapshot: SettingsFormSnapshot = { ...formSnapshotRef.current };
     const submittedDirty = new Set<SettingsFormField>(dirtyFieldsRef.current);
     const submittedVersions = { ...fieldEditVersionRef.current };
-    const submittedCookieHeader = cookieHeader.trim();
-    const submittedCookieVersion = cookieHeaderVersionRef.current;
+    const submittedCookieHeader = manual.header;
 
     setSaving(true);
     setError(null);
@@ -454,16 +475,18 @@ export function SettingsModal({
       baseRevisionRef.current = getCommittedSettingsRevision();
       applyCommittedSnapshot(updated);
       if (submittedSession === formSessionRef.current) {
-        if (cookieHeaderVersionRef.current === submittedCookieVersion) {
-          setCookieHeader("");
-        }
+        manual.reset();
         setNotice("Settings saved.");
       }
     } catch (err) {
       if (!mountedRef.current || submittedSession !== formSessionRef.current) {
         return;
       }
-      setError(err instanceof Error ? err.message : "Failed to save settings.");
+      setError(
+        submittedCookieHeader
+          ? "Couldn’t save your sign-in. Try again or clear it and paste fresh sign-in info."
+          : err instanceof Error ? err.message : "Failed to save settings."
+      );
     } finally {
       if (mountedRef.current) {
         setSaving(false);
@@ -669,12 +692,12 @@ export function SettingsModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-md max-h-[88vh] flex flex-col rounded-2xl bg-ui-surface border border-ui-strong shadow-popover overflow-hidden">
+      <div className="w-full max-w-lg max-h-[88vh] flex flex-col rounded-2xl bg-ui-surface border border-ui-strong shadow-popover overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-ui-subtle">
           <div className="flex items-center gap-2">
-            <GearSix className="w-4 h-4 text-ui-secondary" weight="duotone" />
-            <h2 className="text-sm font-bold text-ui-primary">
+            <GearSix className="w-5 h-5 text-ui-secondary" weight="duotone" />
+            <h2 className="text-base font-bold text-ui-primary">
               Settings &amp; Backup
             </h2>
           </div>
@@ -693,7 +716,7 @@ export function SettingsModal({
           {error && (
             <div
               role="alert"
-              className="ui-badge-err flex items-start gap-2 rounded-xl border px-3 py-2 text-xs"
+              className="ui-badge-err flex items-start gap-2 rounded-xl border px-3 py-2 text-sm"
             >
               <Warning className="w-4 h-4 shrink-0 mt-0.5" weight="fill" />
               <span>{error}</span>
@@ -701,11 +724,32 @@ export function SettingsModal({
           )}
 
           {notice && (
-            <div className="ui-badge-ok flex items-center gap-2 rounded-xl border px-3 py-2 text-xs">
+            <div className="ui-badge-ok flex items-center gap-2 rounded-xl border px-3 py-2 text-sm">
               <CheckCircle className="w-4 h-4 shrink-0" weight="fill" />
               <span>{notice}</span>
             </div>
           )}
+
+          <fieldset className="min-w-0">
+            <legend className="mb-1.5 text-sm font-semibold text-ui-primary">UI Scale</legend>
+            <div className="grid grid-cols-3 gap-1 rounded-xl border border-ui-subtle bg-ui-inset p-1">
+              {UI_SCALES.map((scale) => (
+                <label key={scale} className="cursor-pointer">
+                  <input
+                    type="radio"
+                    name="ui-scale"
+                    value={scale}
+                    checked={uiScale === scale}
+                    onChange={() => changeUiScale(scale)}
+                    className="peer sr-only"
+                  />
+                  <span className="block rounded-lg py-1.5 text-center text-sm font-semibold text-ui-secondary hover:bg-ui-hover peer-checked:bg-ui-card peer-checked:text-ui-gold-text peer-checked:shadow-card peer-focus-visible:ring-2 peer-focus-visible:ring-ui-gold">
+                    {scale}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
 
           {loading ? (
             <div className="space-y-3 animate-pulse">
@@ -717,11 +761,11 @@ export function SettingsModal({
               {/* HoYoLAB Session Connection (1-Click Browser Import + Session-Only Default) */}
               <div className="rounded-xl bg-ui-card border border-ui-subtle p-3.5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-ui-muted">
-                    <Lock className="w-3.5 h-3.5" weight="duotone" />
+                  <div className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-ui-muted">
+                    <Lock className="w-5 h-5" weight="duotone" />
                     <span>HoYoLAB Session</span>
                   </div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-ui-inset border border-ui-subtle px-2 py-0.5 text-[10px] font-semibold text-ui-primary">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-ui-inset border border-ui-subtle px-2 py-0.5 text-xs font-semibold text-ui-primary">
                     <span
                       className={`h-1.5 w-1.5 rounded-full ${
                         settings?.has_hoyolab_cookies
@@ -733,23 +777,19 @@ export function SettingsModal({
                   </span>
                 </div>
 
-                <p className="text-[11px] leading-relaxed text-ui-secondary">
-                  Log into{" "}
-                  <span className="font-semibold text-ui-primary">
-                    hoyolab.com
-                  </span>{" "}
-                  in your browser, then click Import. Cookies stay strictly
-                  private in RAM unless you enable Remember below.
+                <p className="text-sm leading-relaxed text-ui-secondary">
+                  <strong className="block text-ui-gold-text">1-Click Browser Import (Recommended)</strong>
+                  Sign in to <HoYoLabLink />, choose your browser and click <strong>1-Click Import</strong>.
                 </p>
 
                 <div className="flex items-center gap-2">
                   <select
-                    aria-label="Browser to import HoYoLAB cookies from"
+                    aria-label="Browser signed in to HoYoLAB"
                     value={browserChoice}
                     onChange={(e) =>
                       setBrowserChoice(e.target.value as BrowserChoice)
                     }
-                    className="flex-1 min-w-0 rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold px-2.5 py-1.5 text-xs text-ui-primary outline-none"
+                    className="flex-1 min-w-0 rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold px-2.5 py-1.5 text-sm text-ui-primary outline-none"
                   >
                     {BROWSER_CHOICES.map((b) => (
                       <option key={b.value} value={b.value}>
@@ -762,22 +802,22 @@ export function SettingsModal({
                     type="button"
                     disabled={settingsMutationBusy}
                     onClick={() => void handleImportFromBrowser()}
-                    className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-ui-gold hover:bg-ui-gold-hover disabled:opacity-50 px-3 py-1.5 text-xs font-semibold text-ui-gold-ink transition-colors duration-150"
+                    className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-ui-gold hover:bg-ui-gold-hover disabled:opacity-50 px-3 py-1.5 text-sm font-semibold text-ui-gold-ink transition-colors duration-150"
                   >
-                    <Globe className="w-3.5 h-3.5" />
+                    <Globe className="w-4 h-4" />
                     <span>
-                      {importingBrowser ? "Importing..." : "Import"}
+                      {importingBrowser ? "Importing..." : "1-Click Import"}
                     </span>
                   </button>
                 </div>
 
                 <label className="flex items-center justify-between gap-2 cursor-pointer pt-0.5">
                   <div>
-                    <div className="text-xs font-medium text-ui-primary">
+                    <div className="text-sm font-medium text-ui-primary">
                       Remember on this PC
                     </div>
-                    <div className="text-[10px] text-ui-muted">
-                      Off = session-only in RAM (wiped automatically on quit)
+                    <div className="text-xs text-ui-muted">
+                      Leave off to forget your sign-in when you quit.
                     </div>
                   </div>
                   <input
@@ -796,62 +836,36 @@ export function SettingsModal({
                   />
                 </label>
 
-                {/* Manual Paste Fallback + Disconnect */}
-                <div className="pt-2 border-t border-ui-subtle space-y-2">
-                  <div className="flex items-center justify-between gap-2">
+                <ManualSessionPaste
+                  {...manual.field}
+                  disabled={settingsMutationBusy}
+                  nextAction="Click Save Preferences below."
+                >
+                  {settings?.has_hoyolab_cookies && (
                     <button
                       type="button"
-                      onClick={() => setShowManualPaste((prev) => !prev)}
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-ui-secondary hover:text-ui-primary transition-colors"
+                      disabled={settingsMutationBusy}
+                      onClick={() => void handleDisconnectHoyolab()}
+                      className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold text-rose-500 dark:text-rose-400 hover:bg-rose-500/10 disabled:opacity-50 transition-colors"
                     >
-                      <CaretDown
-                        className={`w-3 h-3 transition-transform duration-150 ${
-                          showManualPaste ? "rotate-180" : ""
-                        }`}
-                      />
-                      <span>Manual cookie paste</span>
+                      <SignOut className="w-4 h-4" />
+                      <span>
+                        {disconnecting ? "Clearing..." : "Disconnect"}
+                      </span>
                     </button>
-
-                    {settings?.has_hoyolab_cookies && (
-                      <button
-                        type="button"
-                        disabled={settingsMutationBusy}
-                        onClick={() => void handleDisconnectHoyolab()}
-                        className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold text-rose-500 dark:text-rose-400 hover:bg-rose-500/10 disabled:opacity-50 transition-colors"
-                      >
-                        <SignOut className="w-3 h-3" />
-                        <span>
-                          {disconnecting ? "Clearing..." : "Disconnect"}
-                        </span>
-                      </button>
-                    )}
-                  </div>
-
-                  {showManualPaste && (
-                    <input
-                      type="password"
-                      autoComplete="off"
-                      value={cookieHeader}
-                      onChange={(e) => {
-                        cookieHeaderVersionRef.current = ++nextEditSeqRef.current;
-                        setCookieHeader(e.target.value);
-                      }}
-                      placeholder="Paste full HoYoLAB cookie string (ltuid_v2=...; ltoken_v2=...)"
-                      className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold px-2.5 py-1.5 text-xs text-ui-primary placeholder:text-ui-muted outline-none"
-                    />
                   )}
-                </div>
+                </ManualSessionPaste>
               </div>
 
               {/* General Preferences (No confusing Offline Mock Mode toggle) */}
               <div className="rounded-xl bg-ui-card border border-ui-subtle p-3.5 space-y-3">
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-ui-muted">
+                <div className="text-sm font-semibold uppercase tracking-wider text-ui-muted">
                   App Preferences
                 </div>
 
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
-                    <label className="block text-[11px] font-medium text-ui-secondary mb-1">
+                    <label className="block text-sm font-medium text-ui-secondary mb-1">
                       Server Region
                     </label>
                     <select
@@ -865,7 +879,7 @@ export function SettingsModal({
                         };
                         setServerRegion(nextVal);
                       }}
-                      className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold px-2.5 py-1.5 text-xs text-ui-primary outline-none"
+                      className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold px-2.5 py-1.5 text-sm text-ui-primary outline-none"
                     >
                       {SERVER_REGIONS.map((r) => (
                         <option key={r.value} value={r.value}>
@@ -876,7 +890,7 @@ export function SettingsModal({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-medium text-ui-secondary mb-1">
+                    <label className="block text-sm font-medium text-ui-secondary mb-1">
                       Artifact Hotkey
                     </label>
                     <select
@@ -890,7 +904,7 @@ export function SettingsModal({
                         };
                         setArtifactHotkey(nextVal);
                       }}
-                      className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold px-2.5 py-1.5 text-xs text-ui-primary outline-none"
+                      className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold px-2.5 py-1.5 text-sm text-ui-primary outline-none"
                     >
                       {FUNCTION_KEYS.map((fk) => (
                         <option key={fk} value={fk}>
@@ -903,7 +917,7 @@ export function SettingsModal({
 
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
-                    <label className="block text-[11px] font-medium text-ui-secondary mb-1">
+                    <label className="block text-sm font-medium text-ui-secondary mb-1">
                       Genshin UID (Optional)
                     </label>
                     <input
@@ -920,12 +934,12 @@ export function SettingsModal({
                         setGenshinUid(nextVal);
                       }}
                       placeholder="e.g. 811815871"
-                      className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold px-2.5 py-1.5 text-xs text-ui-primary placeholder:text-ui-muted outline-none tabular-nums"
+                      className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold px-2.5 py-1.5 text-sm text-ui-primary placeholder:text-ui-muted outline-none tabular-nums"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-medium text-ui-secondary mb-1">
+                    <label className="block text-sm font-medium text-ui-secondary mb-1">
                       Game Monitor #
                     </label>
                     <input
@@ -945,7 +959,7 @@ export function SettingsModal({
                         };
                         setMonitorIndex(nextVal);
                       }}
-                      className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold px-2.5 py-1.5 text-xs text-ui-primary outline-none tabular-nums"
+                      className="w-full rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold px-2.5 py-1.5 text-sm text-ui-primary outline-none tabular-nums"
                     />
                   </div>
                 </div>
@@ -953,8 +967,8 @@ export function SettingsModal({
 
               <button
                 type="submit"
-                disabled={settingsMutationBusy}
-                className="w-full rounded-lg bg-ui-gold hover:bg-ui-gold-hover disabled:opacity-50 py-2 text-xs font-bold text-ui-gold-ink transition-colors duration-150"
+                disabled={settingsMutationBusy || manual.field.incomplete}
+                className="w-full rounded-lg bg-ui-gold hover:bg-ui-gold-hover disabled:opacity-50 py-2 text-sm font-bold text-ui-gold-ink transition-colors duration-150"
               >
                 {saving ? "Saving Settings..." : "Save Preferences"}
               </button>
@@ -963,11 +977,11 @@ export function SettingsModal({
 
           {/* 1-Click SQLite Backup & Restore */}
           <div className="rounded-xl bg-ui-card border border-ui-subtle p-3.5 space-y-2.5">
-            <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-ui-muted">
-              <Database className="w-3.5 h-3.5" weight="duotone" />
+            <div className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-ui-muted">
+              <Database className="w-5 h-5" weight="duotone" />
               <span>Progress Backup &amp; Restore</span>
             </div>
-            <p className="text-[11px] text-ui-secondary leading-relaxed">
+            <p className="text-sm text-ui-secondary leading-relaxed">
               Export or restore all local progress (pins, collected oculi/chests,
               character &amp; weapon builds, timers, and artifact history) as a
               single JSON file.
@@ -978,9 +992,9 @@ export function SettingsModal({
                 type="button"
                 disabled={exporting}
                 onClick={() => void handleExportBackup()}
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ui-inset hover:bg-ui-hover border border-ui-subtle px-3 py-2 text-xs font-semibold text-ui-primary disabled:opacity-50 transition-colors duration-150"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ui-inset hover:bg-ui-hover border border-ui-subtle px-3 py-2 text-sm font-semibold text-ui-primary disabled:opacity-50 transition-colors duration-150"
               >
-                <DownloadSimple className="w-3.5 h-3.5" />
+                <DownloadSimple className="w-4 h-4" />
                 <span>{exporting ? "Exporting..." : "Download Backup"}</span>
               </button>
 
@@ -988,9 +1002,9 @@ export function SettingsModal({
                 type="button"
                 disabled={importing}
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ui-inset hover:bg-ui-hover border border-ui-subtle px-3 py-2 text-xs font-semibold text-ui-primary disabled:opacity-50 transition-colors duration-150"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ui-inset hover:bg-ui-hover border border-ui-subtle px-3 py-2 text-sm font-semibold text-ui-primary disabled:opacity-50 transition-colors duration-150"
               >
-                <UploadSimple className="w-3.5 h-3.5" />
+                <UploadSimple className="w-4 h-4" />
                 <span>Restore JSON</span>
               </button>
               <input
@@ -1004,10 +1018,10 @@ export function SettingsModal({
 
             {pendingBackup && (
               <div className="rounded-lg bg-ui-inset border border-ui-gold-border p-2.5 space-y-2">
-                <div className="text-[11px] font-semibold text-ui-primary">
+                <div className="text-xs font-semibold text-ui-primary">
                   Restore {pendingBackup.filename}?
                 </div>
-                <div className="text-[10px] text-ui-secondary">
+                <div className="text-xs text-ui-secondary">
                   This will replace your current local progress with{" "}
                   <span className="font-bold text-ui-primary tabular-nums">
                     {pendingBackup.totalRows}
@@ -1019,7 +1033,7 @@ export function SettingsModal({
                     type="button"
                     disabled={importing}
                     onClick={() => setPendingBackup(null)}
-                    className="rounded-md bg-ui-card hover:bg-ui-hover border border-ui-subtle px-2.5 py-1 text-[11px] font-medium text-ui-secondary"
+                    className="rounded-md bg-ui-card hover:bg-ui-hover border border-ui-subtle px-2.5 py-1 text-xs font-medium text-ui-secondary"
                   >
                     Cancel
                   </button>
@@ -1027,7 +1041,7 @@ export function SettingsModal({
                     type="button"
                     disabled={importing}
                     onClick={() => void handleConfirmRestore()}
-                    className="rounded-md bg-ui-gold hover:bg-ui-gold-hover px-2.5 py-1 text-[11px] font-bold text-ui-gold-ink disabled:opacity-50"
+                    className="rounded-md bg-ui-gold hover:bg-ui-gold-hover px-2.5 py-1 text-xs font-bold text-ui-gold-ink disabled:opacity-50"
                   >
                     {importing ? "Restoring..." : "Confirm Restore"}
                   </button>
@@ -1039,22 +1053,22 @@ export function SettingsModal({
           {/* App Updates */}
           <div className="rounded-xl bg-ui-card border border-ui-subtle p-3.5 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-ui-muted">
-                <ArrowsClockwise className="w-3.5 h-3.5" weight="duotone" />
+              <div className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-ui-muted">
+                <ArrowsClockwise className="w-5 h-5" weight="duotone" />
                 <span>App Updates</span>
               </div>
-              <span className="inline-flex items-center rounded-full bg-ui-inset border border-ui-subtle px-2 py-0.5 text-[10px] font-semibold text-ui-primary tabular-nums">
+              <span className="inline-flex items-center rounded-full bg-ui-inset border border-ui-subtle px-2 py-0.5 text-xs font-semibold text-ui-primary tabular-nums">
                 v{effectiveUpdate?.current_version ?? "0.4.5"}
               </span>
             </div>
 
-            <p className="text-[11px] text-ui-secondary leading-relaxed">
+            <p className="text-sm text-ui-secondary leading-relaxed">
               {updateStatusText}
             </p>
 
             {canAutoUpdate && isDownloadingOrVerifying && installStatus && (
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-[10px] text-ui-secondary tabular-nums">
+                <div className="flex items-center justify-between text-xs text-ui-secondary tabular-nums">
                   <span>
                     {installStatus.state === "verifying"
                       ? "Verifying SHA-256 checksum..."
@@ -1088,7 +1102,7 @@ export function SettingsModal({
                 installState === "installing" ||
                 installState === "error") && (
                 <p
-                  className={`text-[11px] leading-relaxed ${
+                  className={`text-sm leading-relaxed ${
                     installState === "error"
                       ? "text-ui-red"
                       : "text-ui-emerald"
@@ -1107,10 +1121,10 @@ export function SettingsModal({
                   installState === "installing"
                 }
                 onClick={() => void handleCheckUpdates()}
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ui-inset hover:bg-ui-hover border border-ui-subtle px-3 py-1.5 text-xs font-semibold text-ui-primary disabled:opacity-50 transition-colors duration-150"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ui-inset hover:bg-ui-hover border border-ui-subtle px-3 py-1.5 text-sm font-semibold text-ui-primary disabled:opacity-50 transition-colors duration-150"
               >
                 <ArrowsClockwise
-                  className={`w-3.5 h-3.5 ${checkingUpdate ? "animate-spin" : ""}`}
+                  className={`w-4 h-4 ${checkingUpdate ? "animate-spin" : ""}`}
                 />
                 <span>{checkingUpdate ? "Checking..." : "Check Now"}</span>
               </button>
@@ -1122,9 +1136,9 @@ export function SettingsModal({
                       type="button"
                       disabled={startingDownload}
                       onClick={() => void handleStartUpdateDownload()}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ui-gold hover:bg-ui-gold-hover px-3 py-1.5 text-xs font-bold text-ui-gold-ink disabled:opacity-50 transition-colors duration-150"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ui-gold hover:bg-ui-gold-hover px-3 py-1.5 text-sm font-bold text-ui-gold-ink disabled:opacity-50 transition-colors duration-150"
                     >
-                      <DownloadSimple className="w-3.5 h-3.5" />
+                      <DownloadSimple className="w-4 h-4" />
                       <span>
                         {startingDownload
                           ? "Starting..."
@@ -1139,9 +1153,9 @@ export function SettingsModal({
                     <button
                       type="button"
                       disabled
-                      className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ui-gold/70 px-3 py-1.5 text-xs font-bold text-ui-gold-ink opacity-80"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ui-gold/70 px-3 py-1.5 text-sm font-bold text-ui-gold-ink opacity-80"
                     >
-                      <ArrowsClockwise className="w-3.5 h-3.5 animate-spin" />
+                      <ArrowsClockwise className="w-4 h-4 animate-spin" />
                       <span>
                         {installState === "verifying"
                           ? "Verifying..."
@@ -1155,9 +1169,9 @@ export function SettingsModal({
                       type="button"
                       disabled={applyingUpdate}
                       onClick={() => void handleApplyUpdate()}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ui-gold hover:bg-ui-gold-hover px-3 py-1.5 text-xs font-bold text-ui-gold-ink disabled:opacity-50 transition-colors duration-150"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ui-gold hover:bg-ui-gold-hover px-3 py-1.5 text-sm font-bold text-ui-gold-ink disabled:opacity-50 transition-colors duration-150"
                     >
-                      <CheckCircle className="w-3.5 h-3.5" />
+                      <CheckCircle className="w-4 h-4" />
                       <span>
                         {applyingUpdate
                           ? "Launching Installer..."
@@ -1174,9 +1188,9 @@ export function SettingsModal({
                     <button
                       type="button"
                       disabled
-                      className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ui-gold/70 px-3 py-1.5 text-xs font-bold text-ui-gold-ink opacity-80"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ui-gold/70 px-3 py-1.5 text-sm font-bold text-ui-gold-ink opacity-80"
                     >
-                      <ArrowsClockwise className="w-3.5 h-3.5 animate-spin" />
+                      <ArrowsClockwise className="w-4 h-4 animate-spin" />
                       <span>Updating & Restarting...</span>
                     </button>
                   )}
@@ -1186,7 +1200,7 @@ export function SettingsModal({
                       href={safeReleaseUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[11px] font-medium text-ui-secondary hover:text-ui-primary underline underline-offset-2"
+                      className="text-xs font-medium text-ui-secondary hover:text-ui-primary underline underline-offset-2"
                     >
                       Release Notes
                     </a>
@@ -1199,9 +1213,9 @@ export function SettingsModal({
                     href={safeDownloadUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ui-gold hover:bg-ui-gold-hover px-3 py-1.5 text-xs font-bold text-ui-gold-ink transition-colors duration-150"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ui-gold hover:bg-ui-gold-hover px-3 py-1.5 text-sm font-bold text-ui-gold-ink transition-colors duration-150"
                   >
-                    <DownloadSimple className="w-3.5 h-3.5" />
+                    <DownloadSimple className="w-4 h-4" />
                     <span>
                       Download v{effectiveUpdate.latest_version ?? "Latest"}
                     </span>

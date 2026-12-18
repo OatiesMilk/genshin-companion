@@ -369,7 +369,7 @@ export function Sidebar({
         type="button"
         onClick={onToggleCollapse}
         aria-label="Expand sidebar panel"
-        className="ui-glass-bar fixed top-4 right-4 z-30 inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-ui-gold-text hover:bg-ui-hover transition-colors duration-150"
+        className="ui-glass-bar fixed top-4 right-4 z-30 inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold text-ui-gold-text hover:bg-ui-hover transition-colors duration-150"
       >
         <CaretLeft className="w-4 h-4" weight="bold" />
         <span>Expand Panel</span>
@@ -380,22 +380,22 @@ export function Sidebar({
   return (
     <aside
       aria-label="Companion Sidebar"
-      className="flex h-full w-[35%] min-w-[400px] max-w-[640px] shrink-0 flex-col bg-ui-surface border-l border-ui-subtle shadow-card transition-colors duration-200"
+      className="flex h-full w-[35%] min-w-[400px] shrink-0 flex-col bg-ui-surface border-l border-ui-subtle shadow-card transition-colors duration-200"
     >
       {/* Top Status Bar */}
       <header className="shrink-0 border-b border-ui-subtle bg-ui-surface px-4 pt-3 pb-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0 flex items-center gap-2">
-            <h1 className="truncate text-[15px] font-bold tracking-tight text-ui-primary">
+            <h1 className="truncate text-lg font-bold tracking-tight text-ui-primary">
               Genshin Companion
             </h1>
             {notes?.is_mock && (
-              <span className="rounded bg-ui-gold-soft border border-ui-gold-border px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-ui-gold-text">
+              <span className="rounded bg-ui-gold-soft border border-ui-gold-border px-1.5 py-0.5 text-xs font-bold tracking-wider text-ui-gold-text">
                 MOCK
               </span>
             )}
             {notes?.stale && (
-              <span className="ui-badge-warn rounded border px-1.5 py-0.5 text-[10px] font-bold tracking-wider">
+              <span className="ui-badge-warn rounded border px-1.5 py-0.5 text-xs font-bold tracking-wider">
                 STALE
               </span>
             )}
@@ -403,7 +403,7 @@ export function Sidebar({
 
           <div className="flex items-center gap-1.5 shrink-0">
             {/* WebSocket Status Pill (neutral chrome + tiny semantic dot) */}
-            <div className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-medium bg-ui-inset border border-ui-subtle text-ui-secondary">
+            <div className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium bg-ui-inset border border-ui-subtle text-ui-secondary">
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
                   wsState === "live"
@@ -436,7 +436,7 @@ export function Sidebar({
                   ? "Switch to Light Mode"
                   : "Switch to Dark Mode"
               }
-              className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-ui-inset hover:bg-ui-hover border border-ui-subtle text-ui-secondary hover:text-ui-gold-text transition-colors duration-150"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-ui-inset hover:bg-ui-hover border border-ui-subtle text-ui-secondary hover:text-ui-gold-text transition-colors duration-150"
             >
               {theme === "dark" ? (
                 <Sun className="w-4 h-4" weight="duotone" />
@@ -452,7 +452,7 @@ export function Sidebar({
               disabled={refreshingNotes}
               title="Refresh Real-Time Notes"
               aria-label="Refresh Real-Time Notes"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-ui-inset hover:bg-ui-hover border border-ui-subtle text-ui-secondary hover:text-ui-primary disabled:opacity-50 transition-colors duration-150"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-ui-inset hover:bg-ui-hover border border-ui-subtle text-ui-secondary hover:text-ui-primary disabled:opacity-50 transition-colors duration-150"
             >
               <ArrowsClockwise
                 className={`w-4 h-4 ${
@@ -475,7 +475,7 @@ export function Sidebar({
                   ? `Open Settings and Backup (Update v${updateInfo.latest_version} available)`
                   : "Open Settings and Backup"
               }
-              className="relative inline-flex h-7 w-7 items-center justify-center rounded-lg bg-ui-inset hover:bg-ui-hover border border-ui-subtle text-ui-secondary hover:text-ui-primary transition-colors duration-150"
+              className="relative inline-flex h-8 w-8 items-center justify-center rounded-lg bg-ui-inset hover:bg-ui-hover border border-ui-subtle text-ui-secondary hover:text-ui-primary transition-colors duration-150"
             >
               <GearSix className="w-4 h-4" weight="duotone" />
               {updateInfo?.update_available && (
@@ -492,7 +492,7 @@ export function Sidebar({
               onClick={onToggleCollapse}
               title="Collapse Sidebar"
               aria-label="Collapse Sidebar"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-ui-inset hover:bg-ui-hover border border-ui-subtle text-ui-secondary hover:text-ui-gold-text transition-colors duration-150"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-ui-inset hover:bg-ui-hover border border-ui-subtle text-ui-secondary hover:text-ui-gold-text transition-colors duration-150"
             >
               <CaretRight className="w-4 h-4" weight="bold" />
             </button>
@@ -513,13 +513,13 @@ export function Sidebar({
                 type="button"
                 onClick={() => onTabChange(tab.id)}
                 aria-current={active ? "page" : undefined}
-                className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] font-semibold transition-colors duration-150 ${
+                className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-semibold transition-colors duration-150 ${
                   active
                     ? "bg-ui-card text-ui-primary border border-ui-subtle shadow-card"
                     : "text-ui-secondary hover:text-ui-primary border border-transparent"
                 }`}
               >
-                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <Icon className="w-4 h-4 shrink-0" />
                 <span className="truncate">{tab.label}</span>
               </button>
             );
@@ -535,7 +535,7 @@ export function Sidebar({
             className="mt-2 flex w-full items-center gap-2.5 rounded-lg bg-ui-card hover:bg-ui-hover border border-ui-subtle px-2.5 py-1.5 text-left transition-colors duration-150"
           >
             <ResinIcon className="w-4 h-4 shrink-0 text-ui-gold-text" />
-            <span className="text-xs font-bold text-ui-primary tabular-nums shrink-0">
+            <span className="text-sm font-bold text-ui-primary tabular-nums shrink-0">
               {miniResin.effectiveResin}
               <span className="font-medium text-ui-muted">
                 /{miniResin.maxResin}
@@ -549,7 +549,7 @@ export function Sidebar({
                 style={{ width: `${miniResinPct}%` }}
               />
             </div>
-            <span className="text-[11px] font-medium text-ui-secondary tabular-nums shrink-0">
+            <span className="text-sm font-medium text-ui-secondary tabular-nums shrink-0">
               {miniResin.isCapped
                 ? "Capped"
                 : `+1 in ${formatMS(miniResin.secondsToNextResin)}`}
@@ -559,7 +559,7 @@ export function Sidebar({
       </header>
 
       {/* Tab Content */}
-      <div className="flex-1 overflow-y-auto teyvat-scroll p-3.5">
+      <div key={activeTab} className="flex-1 overflow-y-auto teyvat-scroll p-3.5">
         {activeTab === "daily" && (
           <ResinPanel
             notes={notes}

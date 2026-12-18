@@ -785,6 +785,8 @@ export interface AppSettingsUpdate {
   monitor_index?: number;
   genshin_uid?: number | null;
   clear_genshin_uid?: boolean;
+  ltuid?: string;
+  ltoken?: string;
   ltuid_v2?: string;
   ltoken_v2?: string;
   ltmid_v2?: string;

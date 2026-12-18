@@ -174,12 +174,12 @@ export function ArtifactPanel({
       {/* Action Header Bar */}
       <section className="rounded-xl bg-ui-card border border-ui-subtle p-3 shadow-card space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ui-primary">
-            <Sparkles className="w-3.5 h-3.5 text-ui-gold-text" />
+          <div className="inline-flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-ui-primary">
+            <Sparkles className="w-5 h-5 text-ui-gold-text" />
             <span>Artifact Scorer</span>
           </div>
-          <span className="inline-flex items-center gap-1 rounded-md bg-ui-inset border border-ui-subtle px-2 py-0.5 text-[11px] font-mono text-ui-gold-text">
-            <Keyboard className="w-3 h-3" />
+          <span className="inline-flex items-center gap-1 rounded-md bg-ui-inset border border-ui-subtle px-2 py-0.5 text-sm font-mono text-ui-gold-text">
+            <Keyboard className="w-4 h-4" />
             <span>{hotkeyLabel}</span>
           </span>
         </div>
@@ -189,10 +189,10 @@ export function ArtifactPanel({
             type="button"
             disabled={scanning}
             onClick={() => void onScanNow()}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ui-gold hover:bg-ui-gold-hover disabled:opacity-60 px-3 py-2 text-xs font-bold text-ui-gold-ink transition-colors duration-150"
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ui-gold hover:bg-ui-gold-hover disabled:opacity-60 px-3 py-2 text-sm font-bold text-ui-gold-ink transition-colors duration-150"
           >
             <ScanLine
-              className={`w-3.5 h-3.5 ${scanning ? "animate-pulse" : ""}`}
+              className={`w-4 h-4 ${scanning ? "animate-pulse" : ""}`}
             />
             <span>{scanning ? "Scanning..." : "Scan Now"}</span>
           </button>
@@ -201,9 +201,9 @@ export function ArtifactPanel({
             type="button"
             disabled={exporting || artifacts.length === 0}
             onClick={() => void onExportGood()}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ui-inset hover:bg-ui-hover border border-ui-subtle disabled:opacity-50 px-3 py-2 text-xs font-semibold text-ui-primary transition-colors duration-150"
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ui-inset hover:bg-ui-hover border border-ui-subtle disabled:opacity-50 px-3 py-2 text-sm font-semibold text-ui-primary transition-colors duration-150"
           >
-            <Download className="w-3.5 h-3.5" />
+            <Download className="w-4 h-4" />
             <span>{exporting ? "Exporting..." : "Export GOOD"}</span>
           </button>
         </div>
@@ -213,7 +213,7 @@ export function ArtifactPanel({
       {error && (
         <div
           role="alert"
-          className="ui-badge-err flex items-start gap-2 rounded-xl border px-3 py-2.5 text-xs"
+          className="ui-badge-err flex items-start gap-2 rounded-xl border px-3 py-2.5 text-sm"
         >
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
           <span className="leading-relaxed">{error}</span>
@@ -225,8 +225,8 @@ export function ArtifactPanel({
         <section className="rounded-xl bg-ui-card border border-ui-gold-border shadow-card overflow-hidden">
           <div className="flex items-center justify-between gap-2 px-3.5 py-2 border-b border-ui-subtle bg-ui-gold-soft/60">
             <div className="flex items-center gap-1.5 min-w-0">
-              <GitCompare className="w-3.5 h-3.5 text-ui-gold-text shrink-0" />
-              <span className="truncate text-[11px] font-semibold text-ui-primary">
+              <GitCompare className="w-5 h-5 text-ui-gold-text shrink-0" />
+              <span className="truncate text-sm font-semibold text-ui-primary">
                 {comparison
                   ? `vs. ${pinnedBaseline.set} (+${pinnedBaseline.level})`
                   : `Pinned Baseline: ${pinnedBaseline.set} (+${pinnedBaseline.level})`}
@@ -235,15 +235,15 @@ export function ArtifactPanel({
             <button
               type="button"
               onClick={() => setPinnedBaselineId(null)}
-              className="inline-flex items-center gap-1 rounded-md bg-ui-card hover:bg-ui-hover border border-ui-subtle px-2 py-0.5 text-[10px] font-semibold text-ui-secondary hover:text-ui-primary transition-colors duration-150 shrink-0"
+              className="inline-flex items-center gap-1 rounded-md bg-ui-card hover:bg-ui-hover border border-ui-subtle px-2 py-0.5 text-xs font-semibold text-ui-secondary hover:text-ui-primary transition-colors duration-150 shrink-0"
             >
-              <X className="w-3 h-3" />
+              <X className="w-4 h-4" />
               <span>Clear Compare</span>
             </button>
           </div>
 
           {!comparison ? (
-            <div className="px-3.5 py-2 text-[11px] text-ui-secondary">
+            <div className="px-3.5 py-2 text-sm text-ui-secondary">
               Select another scan from history or press{" "}
               <span className="font-mono font-semibold text-ui-primary">
                 {hotkeyLabel}
@@ -253,7 +253,7 @@ export function ArtifactPanel({
           ) : (
             <div className="divide-y divide-ui-subtle">
               {!comparison.sameSlot && (
-                <div className="px-3.5 py-1.5 text-[10px] text-amber-600 dark:text-amber-300 bg-amber-500/10">
+                <div className="px-3.5 py-1.5 text-xs text-amber-600 dark:text-amber-300 bg-amber-500/10">
                   Comparing different slots ({pinnedBaseline.slot_label} vs.{" "}
                   {selectedArtifact.slot_label})
                 </div>
@@ -261,25 +261,25 @@ export function ArtifactPanel({
 
               <div className="grid grid-cols-3 divide-x divide-ui-subtle tabular-nums text-center">
                 <div className="px-2 py-2">
-                  <div className="text-[10px] text-ui-muted">CV Delta</div>
+                  <div className="text-xs text-ui-muted">CV Delta</div>
                   <div
-                    className={`text-xs font-bold ${deltaTone(comparison.cvDelta)}`}
+                    className={`text-sm font-bold ${deltaTone(comparison.cvDelta)}`}
                   >
                     {formatSigned(comparison.cvDelta)}
                   </div>
                 </div>
                 <div className="px-2 py-2">
-                  <div className="text-[10px] text-ui-muted">RV% Delta</div>
+                  <div className="text-xs text-ui-muted">RV% Delta</div>
                   <div
-                    className={`text-xs font-bold ${deltaTone(comparison.rvDelta)}`}
+                    className={`text-sm font-bold ${deltaTone(comparison.rvDelta)}`}
                   >
                     {formatSigned(comparison.rvDelta, "%")}
                   </div>
                 </div>
                 <div className="px-2 py-2">
-                  <div className="text-[10px] text-ui-muted">Proj. Avg CV</div>
+                  <div className="text-xs text-ui-muted">Proj. Avg CV</div>
                   <div
-                    className={`text-xs font-bold ${deltaTone(comparison.projectedAvgCvDelta)}`}
+                    className={`text-sm font-bold ${deltaTone(comparison.projectedAvgCvDelta)}`}
                   >
                     {formatSigned(comparison.projectedAvgCvDelta)}
                   </div>
@@ -290,7 +290,7 @@ export function ArtifactPanel({
                 {comparison.substatRows.map((row) => (
                   <div
                     key={row.key}
-                    className="flex items-center justify-between gap-2 px-3.5 py-1.5 text-[11px] tabular-nums"
+                    className="flex items-center justify-between gap-2 px-3.5 py-1.5 text-sm tabular-nums"
                   >
                     <span className="truncate text-ui-secondary">
                       {row.label}
@@ -339,10 +339,10 @@ export function ArtifactPanel({
           <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-ui-gold-soft border border-ui-gold-border text-ui-gold-text">
             <ScanLine className="w-5 h-5" />
           </div>
-          <h3 className="text-xs font-semibold text-ui-primary">
+          <h3 className="text-sm font-semibold text-ui-primary">
             No Scanned Artifacts Yet
           </h3>
-          <p className="text-[11px] leading-relaxed text-ui-secondary">
+          <p className="text-sm leading-relaxed text-ui-secondary">
             Open an artifact card on Monitor 1 and press{" "}
             <span className="font-mono font-semibold text-ui-gold-text">
               {hotkeyLabel}
@@ -356,17 +356,17 @@ export function ArtifactPanel({
           <div className="p-3.5 border-b border-ui-subtle flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="rounded bg-ui-gold-soft border border-ui-gold-border px-1.5 py-0.5 text-[10px] font-bold text-ui-gold-text tabular-nums">
+                <span className="rounded bg-ui-gold-soft border border-ui-gold-border px-1.5 py-0.5 text-xs font-bold text-ui-gold-text tabular-nums">
                   {selectedArtifact.rarity}★
                 </span>
-                <span className="rounded bg-ui-inset border border-ui-subtle px-1.5 py-0.5 text-[10px] font-bold text-ui-primary tabular-nums">
+                <span className="rounded bg-ui-inset border border-ui-subtle px-1.5 py-0.5 text-xs font-bold text-ui-primary tabular-nums">
                   +{selectedArtifact.level}
                 </span>
-                <span className="text-[11px] font-medium text-ui-secondary truncate">
+                <span className="text-xs font-medium text-ui-secondary truncate">
                   {selectedArtifact.slot_label}
                 </span>
                 <span
-                  className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                  className={`rounded border px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wider ${
                     SOURCE_MODE_STYLES[selectedArtifact.source_mode]
                   }`}
                 >
@@ -383,7 +383,7 @@ export function ArtifactPanel({
                     prev === selectedArtifact.id ? null : selectedArtifact.id
                   )
                 }
-                className={`mt-1.5 inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-semibold transition-colors duration-150 ${
+                className={`mt-1.5 inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-semibold transition-colors duration-150 ${
                   pinnedBaseline?.id === selectedArtifact.id
                     ? "bg-ui-gold-soft border-ui-gold-border text-ui-gold-text"
                     : "bg-ui-inset hover:bg-ui-hover border-ui-subtle text-ui-secondary hover:text-ui-primary"
@@ -391,12 +391,12 @@ export function ArtifactPanel({
               >
                 {pinnedBaseline?.id === selectedArtifact.id ? (
                   <>
-                    <PinOff className="w-3 h-3" />
+                    <PinOff className="w-4 h-4" />
                     <span>Pinned Baseline</span>
                   </>
                 ) : (
                   <>
-                    <Pin className="w-3 h-3" />
+                    <Pin className="w-4 h-4" />
                     <span>Pin to Compare</span>
                   </>
                 )}
@@ -404,10 +404,10 @@ export function ArtifactPanel({
             </div>
 
             <div className="flex flex-col items-end gap-1 shrink-0 tabular-nums">
-              <span className="rounded-md bg-ui-gold-soft border border-ui-gold-border px-2 py-0.5 text-xs font-bold text-ui-gold-text">
+              <span className="rounded-md bg-ui-gold-soft border border-ui-gold-border px-2 py-0.5 text-sm font-bold text-ui-gold-text">
                 CV {selectedArtifact.cv.toFixed(1)}
               </span>
-              <span className="ui-badge-info rounded-md border px-2 py-0.5 text-[11px] font-bold">
+              <span className="ui-badge-info rounded-md border px-2 py-0.5 text-xs font-bold">
                 RV {selectedArtifact.rv_percent.toFixed(1)}%
               </span>
             </div>
@@ -416,10 +416,10 @@ export function ArtifactPanel({
           {/* Main Stat Highlight Strip */}
           <div className="flex items-center justify-between bg-ui-inset/70 border-b border-ui-subtle px-3.5 py-2.5">
             <div>
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-ui-muted">
+              <div className="text-sm font-semibold uppercase tracking-wider text-ui-muted">
                 Main Stat
               </div>
-              <div className="text-xs font-semibold text-ui-primary">
+              <div className="text-sm font-semibold text-ui-primary">
                 {selectedArtifact.main_stat}
               </div>
             </div>
@@ -433,13 +433,13 @@ export function ArtifactPanel({
 
           {/* Substats Table (Hairline-Divided) */}
           <div className="border-b border-ui-subtle">
-            <div className="flex items-center justify-between px-3.5 py-2 text-[10px] font-semibold uppercase tracking-wider text-ui-muted">
+            <div className="flex items-center justify-between px-3.5 py-2 text-sm font-semibold uppercase tracking-wider text-ui-muted">
               <span>Substats ({selectedArtifact.substats.length})</span>
               <span>Rolls · Tier · RV%</span>
             </div>
 
             {selectedArtifact.substats.length === 0 ? (
-              <div className="px-3.5 pb-3 text-[11px] text-ui-muted">
+              <div className="px-3.5 pb-3 text-xs text-ui-muted">
                 No substats detected.
               </div>
             ) : (
@@ -452,24 +452,24 @@ export function ArtifactPanel({
                       className="flex items-center justify-between gap-2 px-3.5 py-2"
                     >
                       <div className="min-w-0 flex items-center gap-2">
-                        <span className="truncate text-xs font-medium text-ui-secondary">
+                        <span className="truncate text-sm font-medium text-ui-secondary">
                           {sub.label}
                         </span>
-                        <span className="text-xs font-bold text-ui-primary tabular-nums shrink-0">
+                        <span className="text-sm font-bold text-ui-primary tabular-nums shrink-0">
                           +{formatStatValue(sub.value, sub.is_percent)}
                         </span>
                       </div>
 
                       <div className="flex items-center gap-1.5 shrink-0 tabular-nums">
-                        <span className="rounded bg-ui-inset border border-ui-subtle px-1.5 py-0.5 text-[10px] font-semibold text-ui-secondary">
+                        <span className="rounded bg-ui-inset border border-ui-subtle px-1.5 py-0.5 text-xs font-semibold text-ui-secondary">
                           ×{sub.estimated_rolls}
                         </span>
                         <span
-                          className={`rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase ${tier.className}`}
+                          className={`rounded border px-1.5 py-0.5 text-xs font-bold uppercase ${tier.className}`}
                         >
                           {tier.label}
                         </span>
-                        <span className="w-12 text-right text-[11px] font-semibold text-ui-primary">
+                        <span className="w-12 text-right text-xs font-semibold text-ui-primary">
                           {sub.rv_percent.toFixed(1)}%
                         </span>
                       </div>
@@ -483,34 +483,34 @@ export function ArtifactPanel({
           {/* Projected +20 Potential (Split Strip) */}
           <div className="border-b border-ui-subtle bg-ui-inset/50">
             <div className="flex items-center justify-between px-3.5 pt-2.5 pb-1">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-ui-muted">
+              <span className="text-sm font-semibold uppercase tracking-wider text-ui-muted">
                 Projected +20 Potential
               </span>
               {selectedArtifact.level >= 20 && (
-                <span className="text-[10px] font-semibold text-emerald-500 dark:text-emerald-400">
+                <span className="text-xs font-semibold text-emerald-500 dark:text-emerald-400">
                   Max Level Reached
                 </span>
               )}
             </div>
             <div className="grid grid-cols-2 divide-x divide-ui-subtle tabular-nums">
               <div className="px-3.5 py-2">
-                <div className="text-[10px] text-ui-muted">Projected CV</div>
-                <div className="text-xs font-bold text-ui-gold-text">
+                <div className="text-xs text-ui-muted">Projected CV</div>
+                <div className="text-sm font-bold text-ui-gold-text">
                   {selectedArtifact.projected_min_cv.toFixed(1)} –{" "}
                   {selectedArtifact.projected_max_cv.toFixed(1)}
                 </div>
-                <div className="text-[10px] text-ui-secondary">
+                <div className="text-xs text-ui-secondary">
                   Avg {selectedArtifact.projected_avg_cv.toFixed(1)}
                 </div>
               </div>
 
               <div className="px-3.5 py-2">
-                <div className="text-[10px] text-ui-muted">Projected RV%</div>
-                <div className="text-xs font-bold text-ui-primary">
+                <div className="text-xs text-ui-muted">Projected RV%</div>
+                <div className="text-sm font-bold text-ui-primary">
                   {selectedArtifact.projected_min_rv.toFixed(1)}% –{" "}
                   {selectedArtifact.projected_max_rv.toFixed(1)}%
                 </div>
-                <div className="text-[10px] text-ui-secondary">
+                <div className="text-xs text-ui-secondary">
                   Current {selectedArtifact.rv_percent.toFixed(1)}%
                 </div>
               </div>
@@ -519,13 +519,13 @@ export function ArtifactPanel({
 
           {/* Top-3 Character Matches */}
           <div>
-            <div className="flex items-center gap-1.5 px-3.5 py-2 text-[10px] font-semibold uppercase tracking-wider text-ui-muted">
-              <Trophy className="w-3.5 h-3.5 text-ui-gold-text" />
+            <div className="flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold uppercase tracking-wider text-ui-muted">
+              <Trophy className="w-5 h-5 text-ui-gold-text" />
               <span>Top Character Matches</span>
             </div>
 
             {selectedArtifact.top_characters.length === 0 ? (
-              <div className="px-3.5 pb-3 text-[11px] text-ui-muted">
+              <div className="px-3.5 pb-3 text-xs text-ui-muted">
                 No matching character builds found.
               </div>
             ) : (
@@ -560,25 +560,25 @@ export function ArtifactPanel({
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="text-[10px] font-bold text-ui-muted tabular-nums">
+                            <span className="text-xs font-bold text-ui-muted tabular-nums">
                               #{idx + 1}
                             </span>
-                            <span className="truncate text-xs font-semibold text-ui-primary">
+                            <span className="truncate text-sm font-semibold text-ui-primary">
                               {match.name}
                             </span>
                             {isBuilding && (
-                              <span className="rounded bg-ui-gold-soft border border-ui-gold-border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-ui-gold-text shrink-0">
+                              <span className="rounded bg-ui-gold-soft border border-ui-gold-border px-1.5 py-0.5 text-xs font-bold uppercase tracking-wider text-ui-gold-text shrink-0">
                                 Building
                               </span>
                             )}
                             <span
-                              className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold ${elementStyle}`}
+                              className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs font-semibold ${elementStyle}`}
                             >
-                              <ElementIcon element={match.element} className="w-3 h-3" />
+                              <ElementIcon element={match.element} className="w-4 h-4" />
                               <span>{match.element}</span>
                             </span>
                           </div>
-                          <span className="shrink-0 text-xs font-bold text-ui-gold-text tabular-nums">
+                          <span className="shrink-0 text-sm font-bold text-ui-gold-text tabular-nums">
                             {match.score.toFixed(1)}
                           </span>
                         </div>
@@ -588,7 +588,7 @@ export function ArtifactPanel({
                           {match.reasons.map((reason, rIdx) => (
                             <span
                               key={`${reason}-${rIdx}`}
-                              className="rounded bg-ui-inset border border-ui-subtle px-1.5 py-0.5 text-[10px] text-ui-secondary"
+                              className="rounded bg-ui-inset border border-ui-subtle px-1.5 py-0.5 text-xs text-ui-secondary"
                             >
                               {reason}
                             </span>
@@ -608,11 +608,11 @@ export function ArtifactPanel({
       <section className="rounded-xl bg-ui-card border border-ui-subtle shadow-card overflow-hidden">
         <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-ui-subtle">
           <div className="flex items-center gap-2">
-            <History className="w-4 h-4 text-ui-gold-text" />
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-ui-primary">
+            <History className="w-5 h-5 text-ui-gold-text" />
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-ui-primary">
               Session History
             </h3>
-            <span className="rounded-full bg-ui-inset border border-ui-subtle px-2 py-0.5 text-[10px] font-semibold text-ui-secondary tabular-nums">
+            <span className="rounded-full bg-ui-inset border border-ui-subtle px-2 py-0.5 text-xs font-semibold text-ui-secondary tabular-nums">
               {artifacts.length}
             </span>
           </div>
@@ -621,15 +621,15 @@ export function ArtifactPanel({
             type="button"
             disabled={clearing || artifacts.length === 0}
             onClick={() => void handleClear()}
-            className="inline-flex items-center gap-1 rounded-lg bg-ui-inset hover:bg-rose-500/15 border border-ui-subtle hover:border-rose-500/40 px-2 py-1 text-[10px] font-semibold text-ui-secondary hover:text-rose-500 dark:hover:text-rose-300 disabled:opacity-40 transition-colors duration-150"
+            className="inline-flex items-center gap-1 rounded-lg bg-ui-inset hover:bg-rose-500/15 border border-ui-subtle hover:border-rose-500/40 px-2 py-1 text-sm font-semibold text-ui-secondary hover:text-rose-500 dark:hover:text-rose-300 disabled:opacity-40 transition-colors duration-150"
           >
-            <Trash2 className="w-3 h-3" />
+            <Trash2 className="w-4 h-4" />
             <span>{clearing ? "Clearing..." : "Clear"}</span>
           </button>
         </div>
 
         {artifacts.length === 0 ? (
-          <div className="py-5 text-center text-[11px] text-ui-muted">
+          <div className="py-5 text-center text-sm text-ui-muted">
             Scan history is empty.
           </div>
         ) : (
@@ -657,14 +657,14 @@ export function ArtifactPanel({
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="truncate text-xs font-semibold text-ui-primary">
+                      <span className="truncate text-sm font-semibold text-ui-primary">
                         {item.set}
                       </span>
-                      <span className="shrink-0 text-[10px] font-bold text-ui-gold-text tabular-nums">
+                      <span className="shrink-0 text-xs font-bold text-ui-gold-text tabular-nums">
                         +{item.level}
                       </span>
                     </div>
-                    <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-ui-muted truncate">
+                    <div className="mt-0.5 flex items-center gap-1.5 text-xs text-ui-muted truncate">
                       <span>{item.slot_label}</span>
                       <span>·</span>
                       <span className="truncate text-ui-secondary">
@@ -683,10 +683,10 @@ export function ArtifactPanel({
 
                   <div className="flex items-center gap-2 shrink-0 tabular-nums">
                     <div className="text-right">
-                      <div className="text-[11px] font-bold text-ui-gold-text">
+                      <div className="text-sm font-bold text-ui-gold-text">
                         CV {item.cv.toFixed(1)}
                       </div>
-                      <div className="text-[10px] text-ui-secondary">
+                      <div className="text-xs text-ui-secondary">
                         {item.rv_percent.toFixed(0)}% RV
                       </div>
                     </div>
@@ -701,7 +701,7 @@ export function ArtifactPanel({
                       aria-label={`Delete scanned artifact ${item.set}`}
                       className="rounded p-1 text-ui-muted hover:text-rose-500 hover:bg-rose-500/10 disabled:opacity-40 transition-colors duration-150"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                 </div>

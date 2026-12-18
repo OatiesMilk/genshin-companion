@@ -89,7 +89,7 @@ export function TransformerIcon({ className = "w-4 h-4", ...props }: IconProps) 
 /** 7 Teyvat Elemental Emblems */
 export function ElementIcon({
   element,
-  className = "w-3.5 h-3.5",
+  className = "w-4 h-4",
 }: {
   element: string;
   className?: string;
@@ -167,7 +167,7 @@ export function ElementIcon({
 /** 5 Genshin Weapon Type Silhouettes */
 export function WeaponTypeIcon({
   type,
-  className = "w-3.5 h-3.5",
+  className = "w-4 h-4",
 }: {
   type: string;
   className?: string;

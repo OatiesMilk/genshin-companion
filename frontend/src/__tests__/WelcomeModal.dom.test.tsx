@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WelcomeModal } from "../components/WelcomeModal";
+import { SettingsModal } from "../components/SettingsModal";
 import { api } from "../lib/api";
 import { resetSettingsCoordinatorForTests } from "../lib/welcomeState";
 import type { AppSettingsResponse, AppSettingsUpdate } from "../types/api";
@@ -42,7 +43,7 @@ function setControlledInputValue(input: HTMLInputElement, value: string): void {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-describe("WelcomeModal DOM regression tests", () => {
+describe("HoYoLAB onboarding and settings", () => {
   let container: HTMLDivElement;
   let root: Root | null = null;
 
@@ -65,6 +66,7 @@ describe("WelcomeModal DOM regression tests", () => {
       root = null;
     }
     container.remove();
+    delete document.documentElement.dataset.uiScale;
   });
 
   const renderModal = (
@@ -79,6 +81,205 @@ describe("WelcomeModal DOM regression tests", () => {
     });
     return { onClose };
   };
+
+  const renderSettings = async (settings = makeSettings()) => {
+    vi.spyOn(api, "getSettings").mockResolvedValue(settings);
+    vi.spyOn(api, "checkAppUpdate").mockRejectedValue(new Error("unavailable"));
+    vi.spyOn(api, "getAppUpdateStatus").mockRejectedValue(new Error("unavailable"));
+    root = createRoot(container);
+    await act(async () => {
+      root?.render(<SettingsModal open onClose={vi.fn()} />);
+    });
+  };
+
+  const button = (text: string) => getButtonByText(container, text);
+  const click = async (text: string) => {
+    await act(async () => button(text).click());
+  };
+  const paste = (text: string) => {
+    const input = container.querySelector<HTMLInputElement>('input[type="password"]')!;
+    const event = new Event("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(event, "clipboardData", {
+      value: { getData: (type: string) => type === "text/plain" ? text : "" },
+    });
+    act(() => { input.dispatchEvent(event); });
+    expect(event.defaultPrevented).toBe(true);
+    expect(input.value).toBe("");
+  };
+  const manualLabel = "Paste sign-in info manually";
+
+  it("applies UI scale immediately and restores it before Settings opens", async () => {
+    const key = "genshin-companion-ui-scale";
+    localStorage.setItem(key, "unknown");
+    const update = vi.spyOn(api, "updateSettings");
+    await renderSettings();
+    const html = document.documentElement;
+    expect(html.dataset.uiScale).toBe("Comfortable");
+    expect(container.querySelector<HTMLInputElement>('input[name="ui-scale"]:checked')?.value)
+      .toBe("Comfortable");
+
+    for (const scale of ["Compact", "Comfortable", "Large"]) {
+      const radio = container.querySelector<HTMLInputElement>(`input[value="${scale}"]`)!;
+      act(() => radio.click());
+      expect(html.dataset.uiScale).toBe(scale);
+      expect(localStorage.getItem(key)).toBe(scale);
+    }
+    expect(update).not.toHaveBeenCalled();
+
+    act(() => root?.unmount());
+    delete html.dataset.uiScale;
+    root = createRoot(container);
+    act(() => root?.render(<SettingsModal open={false} onClose={vi.fn()} />));
+    expect(html.dataset.uiScale).toBe("Large");
+  });
+
+  it("keeps UI scale usable when browser storage is blocked", async () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new DOMException("Blocked", "SecurityError");
+    });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("Blocked", "SecurityError");
+    });
+    await renderSettings();
+    expect(document.documentElement.dataset.uiScale).toBe("Comfortable");
+    act(() => container.querySelector<HTMLInputElement>('input[value="Compact"]')!.click());
+    expect(document.documentElement.dataset.uiScale).toBe("Compact");
+  });
+
+  it.each(["Welcome", "Settings"])("%s recommends import and guides a private, complete paste", async (modal) => {
+    const update = vi.spyOn(api, "updateSettings").mockResolvedValue(makeSettings());
+    vi.spyOn(api, "importBrowserCookies").mockRejectedValue(new Error("internal detail"));
+    if (modal === "Welcome") renderModal();
+    else await renderSettings();
+    const next = modal === "Welcome" ? "Next" : "Save Preferences";
+    const toggle = button(manualLabel);
+    expect(container.textContent).toContain("1-Click Browser Import");
+    expect(container.textContent).toContain("Recommended");
+    expect(button("1-Click Import").compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(container.querySelector('input[type="password"]')).toBeNull();
+    await click("1-Click Import");
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(manualLabel);
+    expect(container.textContent).not.toContain("internal detail");
+    await click(manualLabel);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    const guide = document.getElementById(toggle.getAttribute("aria-controls")!)!;
+    expect(guide.querySelectorAll("ol li")).toHaveLength(5);
+    const link = guide.querySelector("a")!;
+    expect(link.getAttribute("href")).toBe("https://www.hoyolab.com");
+    expect(link.target).toBe("_blank");
+    expect(link.rel).toBe("noopener noreferrer");
+    expect(guide.textContent).toMatch(/Network.*Request Headers.*Copy value.*Ctrl \+ V/);
+    expect(guide.innerHTML).not.toMatch(/ltuid|ltoken|ltmid|<script/i);
+    const input = guide.querySelector("input")!;
+    expect(input.type).toBe("password");
+    expect(input.autocomplete).toBe("off");
+    expect(input.placeholder).toContain("sign-in info");
+    for (const text of [
+      "unrelated",
+      "ltuid_v2=123456",
+      "ltuid=123456; ltoken_v2=mismatched-token",
+      'ltuid=123456; ltoken=""',
+      "ltuid=123456; ltoken=test-only-token==\nOther: header",
+    ]) {
+      paste(text);
+      expect(input.value).toBe("");
+      expect(input.getAttribute("aria-invalid")).toBe("true");
+      expect(guide.textContent).toContain("copy the whole Cookie value");
+      expect(button(next).disabled).toBe(true);
+      await click(next);
+    }
+    expect(update).not.toHaveBeenCalled();
+    paste("Cookie: other=omit; ltuid=123456; ltoken=test-only-token==");
+    expect(container.innerHTML).not.toContain("test-only");
+    expect(guide.textContent).toContain("Sign-in info ready");
+    expect(button(next).disabled).toBe(false);
+    await click(next);
+    if (modal === "Welcome") await click("Start Using Companion");
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(update.mock.calls[0][0]).toMatchObject({
+      cookie_header: "ltuid=123456; ltoken=test-only-token==",
+      persist_cookies: false,
+    });
+  });
+
+  it.each(["Welcome", "Settings"])("%s blocks a truncated replacement and offers a retry", async (modal) => {
+    const saved = makeSettings({ has_hoyolab_cookies: true, cookie_storage: "env" });
+    const update = vi.spyOn(api, "updateSettings").mockResolvedValue(saved);
+    if (modal === "Welcome") renderModal(saved);
+    else await renderSettings(saved);
+    await click(manualLabel);
+    const next = modal === "Welcome" ? "Next" : "Save Preferences";
+    const prefix = "ltuid_v2=123456789; ltmid_v2=synthetic-middle-id; ltoken_v2=";
+    for (const text of [
+      prefix + "v",
+      prefix + "x".repeat(15),
+      "ltuid=123456; ltoken=" + "x".repeat(15),
+      "ltuid=12345; ltoken=" + "x".repeat(16),
+      "ltuid_v2=123a56; ltoken_v2=" + "x".repeat(16),
+      prefix + "v; ltuid=123456; ltoken=" + "x".repeat(16),
+    ]) {
+      paste(text);
+      expect(container.textContent).toContain("copy the whole Cookie value again");
+      expect(container.textContent).not.toContain("Sign-in info ready");
+      expect(button(next).disabled).toBe(true);
+      await click(next);
+      expect(container.textContent).not.toContain("Start Using Companion");
+    }
+    if (modal === "Settings") {
+      await act(async () => { button(next).form!.requestSubmit(); });
+    }
+    expect(update).not.toHaveBeenCalled();
+    const corrected = prefix + "x".repeat(16);
+    paste(corrected);
+    expect(container.textContent).toContain("Sign-in info ready");
+    expect(button(next).disabled).toBe(false);
+    await click(next);
+    if (modal === "Welcome") await click("Start Using Companion");
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(update.mock.calls[0][0]).toMatchObject({
+      cookie_header: corrected,
+      persist_cookies: modal === "Settings",
+    });
+  });
+
+  it.each(["collapse", "import"])("Settings discards a manual draft on %s before saving", async (action) => {
+    vi.spyOn(api, "importBrowserCookies").mockResolvedValue(
+      makeSettings({ has_hoyolab_cookies: true, cookie_storage: "session" })
+    );
+    const update = vi.spyOn(api, "updateSettings").mockResolvedValue(makeSettings());
+    await renderSettings();
+    await click(manualLabel);
+    paste("ltuid_v2=123456; ltoken_v2=abandoned-draft-token");
+    await click(action === "collapse" ? manualLabel : "1-Click Import");
+    expect(button(manualLabel).getAttribute("aria-expanded")).toBe("false");
+    await click("Save Preferences");
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(update.mock.calls[0][0]).not.toHaveProperty("cookie_header");
+  });
+
+  it("Settings keeps Remember on retry and never reflects a rejected paste", async () => {
+    const update = vi.spyOn(api, "updateSettings")
+      .mockRejectedValueOnce(new Error("sensitive-detail"))
+      .mockResolvedValue(makeSettings({ has_hoyolab_cookies: true, cookie_storage: "env" }));
+    await renderSettings();
+    act(() => container.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
+    await click(manualLabel);
+    paste("ltuid_v2=123456; ltoken_v2=sensitive-detail");
+    await click("Save Preferences");
+    expect(container.innerHTML).not.toContain("sensitive-detail");
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain("Try again");
+    await click("Clear");
+    const replacement = "ltuid_v2=234567; ltoken_v2=test-replacement; ltmid_v2=mid";
+    paste(replacement);
+    await click("Save Preferences");
+    expect(update.mock.calls[1][0]).toMatchObject({
+      cookie_header: replacement,
+      persist_cookies: true,
+    });
+    expect(button(manualLabel).getAttribute("aria-expanded")).toBe("false");
+    expect(container.textContent).toContain("Saved Locally");
+  });
 
   it("P1 #1: honors turning off Remember on this PC across Import -> Back -> Next -> Start", async () => {
     const importSpy = vi
@@ -167,7 +368,7 @@ describe("WelcomeModal DOM regression tests", () => {
     const { onClose } = renderModal();
 
     await act(async () => {
-      getButtonByText(container, "Manual cookie paste").click();
+      getButtonByText(container, "Paste sign-in info manually").click();
     });
     const passwordInput = container.querySelector(
       'input[type="password"]'
@@ -175,11 +376,13 @@ describe("WelcomeModal DOM regression tests", () => {
     await act(async () => {
       setControlledInputValue(passwordInput, accountAToken);
     });
-    expect(passwordInput.value).toBe(accountAToken);
+    expect(container.textContent).toContain("Sign-in info ready");
+    expect(passwordInput.value).toBe("");
+    expect(container.innerHTML).not.toContain("account_a_draft_secret");
 
     // Collapse manual paste and enable Remember before 1-Click Import of account B
     await act(async () => {
-      getButtonByText(container, "Manual cookie paste").click();
+      getButtonByText(container, "Paste sign-in info manually").click();
     });
     await act(async () => {
       (container.querySelector('input[type="checkbox"]') as HTMLInputElement).click();
@@ -211,7 +414,7 @@ describe("WelcomeModal DOM regression tests", () => {
     renderModal();
 
     await act(async () => {
-      getButtonByText(container, "Manual cookie paste").click();
+      getButtonByText(container, "Paste sign-in info manually").click();
     });
     const passwordInput = container.querySelector(
       'input[type="password"]'
