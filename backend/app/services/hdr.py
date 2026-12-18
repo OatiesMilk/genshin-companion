@@ -10,6 +10,7 @@ import mss
 import numpy as np
 
 from app.config import HdrMode
+from app.services import dpi
 
 U32 = ct.c_uint32
 
@@ -86,6 +87,7 @@ def _detect(index: int, interval: int) -> bool:
     from app.services.minimap_cv import _find_genshin_client_rect
 
     try:
+        dpi.ensure_thread()
         region = _find_genshin_client_rect()
         if region is None:
             with mss.mss() as capture:

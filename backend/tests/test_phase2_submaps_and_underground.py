@@ -984,7 +984,7 @@ async def test_live_tracker_discards_stale_worker_match_across_switch_and_resync
 
     call_counter = 0
 
-    def _fake_capture_and_match_snapshot(**kwargs):
+    def _fake_match_snapshot(**kwargs):
         nonlocal call_counter
         call_counter += 1
         idx = call_counter
@@ -1034,8 +1034,8 @@ async def test_live_tracker_discards_stale_worker_match_across_switch_and_resync
 
     monkeypatch.setattr(
         minimap_cv,
-        "_capture_and_match_snapshot",
-        _fake_capture_and_match_snapshot,
+        "_match_snapshot",
+        _fake_match_snapshot,
     )
 
     async def _wait_event(ev: threading.Event) -> None:

@@ -15,7 +15,6 @@ import ctypes
 import logging
 import multiprocessing
 import os
-import re
 import secrets
 import shutil
 import subprocess
@@ -28,6 +27,7 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pystray
 import uvicorn
 from PIL import Image, ImageDraw
@@ -51,6 +51,7 @@ from app.paths import (  # noqa: E402
     get_user_data_dir,
     is_frozen,
 )
+from app.services import dpi  # noqa: E402
 
 
 def _resolve_app_port() -> int:
@@ -120,6 +121,23 @@ def _is_server_healthy(timeout: float = 0.8) -> bool:
         return False
 
 
+def _request_desktop_activation() -> int:
+    if _should_suppress_browser():
+        return 0
+    try:
+        response = httpx.post(
+            f"{APP_URL}/api/desktop/activate",
+            headers={"X-Genshin-Companion-Action": "api"},
+            timeout=12.0,
+            trust_env=False,
+        )
+        response.raise_for_status()
+    except httpx.HTTPError as exc:
+        logging.warning("Could not activate the running Companion desktop: %s", exc)
+        return 1
+    return 0
+
+
 def _find_chromium_browser() -> str | None:
     """Locate Microsoft Edge or Google Chrome on Windows for standalone --app mode."""
     candidates = [
@@ -169,10 +187,6 @@ def _classify_app_window(class_name: str, title: str) -> int:
     if _DESKTOP_ID:
         expected = f"{APP_WINDOW_TITLE} [{_DESKTOP_ID}]"
         return 2 if class_name == "Chrome_WidgetWin_1" and title == expected else 0
-    if class_name == "Chrome_WidgetWin_1" and re.fullmatch(
-        r"genshin companion \[[0-9a-f]{16}\]", lowered
-    ):
-        return 2
     if class_name == "Chrome_WidgetWin_1" and lowered == app_title_lower:
         return 2
     if (
@@ -255,6 +269,7 @@ def _find_existing_app_window() -> int | None:
     """Return the HWND of an already-open Genshin Companion window on Windows, if any."""
     if sys.platform != "win32":
         return None
+    dpi.ensure_thread()
     try:
         user32, enum_proc = _create_user32_client()
         best_hwnd: int | None = None
@@ -475,22 +490,21 @@ def _release_instance_mutex(handle: int | None) -> None:
         pass
 
 
-def open_app_window() -> None:
+def open_app_window(*, managed_only: bool = False) -> bool:
     """Focus an existing Genshin Companion window, or open a clean standalone app window."""
-    if _should_suppress_browser():
-        return
+    if _should_suppress_browser() or (managed_only and not _DESKTOP_ID):
+        return False
     with _window_open_lock(APP_PORT) as acquired:
         if not acquired:
-            focus_existing_app_window()
-            return
+            return focus_existing_app_window()
         if focus_existing_app_window():
-            return
+            return True
         launched = False
         browser = _find_chromium_browser()
         if browser:
             try:
                 target = APP_URL
-                if _DESKTOP_ID and Path(browser).name.lower() in {"msedge.exe", "chrome.exe"}:
+                if _DESKTOP_ID:
                     target += f"/#desktop={_DESKTOP_ID}"
                 subprocess.Popen(
                     [
@@ -500,14 +514,21 @@ def open_app_window() -> None:
                     ],
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                 )
                 launched = True
             except Exception:
                 pass
-        if not launched:
+        if not launched and not managed_only:
             launched = bool(webbrowser.open(APP_URL))
-        if launched:
-            _wait_for_app_window()
+        return launched and _wait_for_app_window()
+
+
+def _register_desktop_owner(state: Any) -> None:
+    global _DESKTOP_ID
+    _DESKTOP_ID = secrets.token_hex(8)
+    state.desktop_id = _DESKTOP_ID
+    state.activate_desktop = lambda: open_app_window(managed_only=True)
 
 
 def _build_tray_icon_image() -> Image.Image:
@@ -553,19 +574,19 @@ def _build_tray_icon_image() -> Image.Image:
 
 def main() -> int:
     multiprocessing.freeze_support()
+    dpi.initialize()
     _configure_headless_logging()
     if not is_frozen():
         os.chdir(BACKEND_DIR)
 
-    # If already running, focus the existing app window (or open one) and exit
     if _is_server_healthy():
-        open_app_window()
-        return 0
+        return _request_desktop_activation()
 
     mutex_handle, acquired = _acquire_instance_mutex(APP_PORT)
     if not acquired:
-        if not _should_suppress_browser():
-            focus_existing_app_window()
+        # The owner opens its own window once server warmup finishes.
+        if _is_server_healthy():
+            return _request_desktop_activation()
         return 0
 
     try:
@@ -574,14 +595,10 @@ def main() -> int:
             cleanup_staged_updates()
             cleanup_browser_import_temp()
 
-        import httpx
-
         from app.main import app as fastapi_app
 
-        global _DESKTOP_ID
         if sys.platform == "win32" and not _should_suppress_browser():
-            _DESKTOP_ID = secrets.token_hex(8)
-            fastapi_app.state.desktop_id = _DESKTOP_ID
+            _register_desktop_owner(fastapi_app.state)
 
         config = uvicorn.Config(
             fastapi_app,
@@ -611,7 +628,7 @@ def main() -> int:
 
         def _on_open(icon: pystray.Icon, item: pystray.MenuItem) -> None:
             del icon, item
-            open_app_window()
+            threading.Thread(target=open_app_window, name="tray-open", daemon=True).start()
 
         def _on_open_browser(icon: pystray.Icon, item: pystray.MenuItem) -> None:
             del icon, item

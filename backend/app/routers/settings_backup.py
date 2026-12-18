@@ -34,6 +34,7 @@ from app.config import HdrMode, Settings
 from app.db import get_db
 from app.dpapi import protect_secret
 from app.paths import _atomic_write_text, get_browser_import_temp_dir, get_env_file_path
+from app.security import require_local_action
 from app.services import backup as backup_service
 from app.services.overlay import clamp_opacity
 
@@ -734,10 +735,11 @@ def _apply_settings_update(
     cookie_storage: CookieStorageMode | None = None,
     invalidate_credentials: bool = False,
 ) -> Settings:
-    if env_updates:
-        _update_env_file(_resolve_env_path(request), env_updates)
+    updated_settings = settings.model_copy(update=model_updates)
+    with request.app.state.prepare_hotkeys(updated_settings, set(model_updates)):
+        if env_updates:
+            _update_env_file(_resolve_env_path(request), env_updates)
     if model_updates:
-        updated_settings = settings.model_copy(update=model_updates)
         request.app.state.settings = updated_settings
         hoyolab_service = getattr(request.app.state, "hoyolab_service", None)
         if hoyolab_service is not None:
@@ -760,8 +762,6 @@ def _apply_settings_update(
         tracker = getattr(request.app.state, "tracker_service", None)
         if tracker is not None:
             tracker.update_capture_settings(updated_settings)
-        if settings.ARTIFACT_HOTKEY != updated_settings.ARTIFACT_HOTKEY:
-            request.app.state.rebind_artifact(updated_settings.ARTIFACT_HOTKEY)
         request.app.state.overlay.refresh(updated_settings)
         settings = updated_settings
     if cookie_storage is not None:
@@ -770,6 +770,18 @@ def _apply_settings_update(
         prev_gen = int(getattr(request.app.state, "settings_generation", 0))
         request.app.state.settings_generation = prev_gen + 1
     return settings
+
+
+@router.post("/desktop/activate", dependencies=[Depends(require_local_action("api"))])
+async def activate_desktop(request: Request) -> dict[str, bool]:
+    state = request.app.state
+    activate = getattr(state, "activate_desktop", None)
+    if not activate or not getattr(state, "desktop_id", None):
+        raise HTTPException(409, detail="No running desktop owner.")
+    if not await asyncio.to_thread(activate):
+        raise HTTPException(503, detail="Could not open the managed desktop window.")
+    state.overlay.refresh(state.settings)
+    return {"active": state.overlay.active}
 
 
 @router.get("/overlay/status")

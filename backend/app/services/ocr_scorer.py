@@ -31,7 +31,7 @@ from app.schemas.artifacts import (
     GoodExportResponse,
     RollTier,
 )
-from app.services import hdr
+from app.services import dpi, hdr
 from app.services.good_export import (
     ARTIFACT_SET_KEY_MAP,
     SLOT_LABELS,
@@ -941,6 +941,7 @@ def capture_monitor_frame(monitor_index: int) -> np.ndarray:
     from app.services.minimap_cv import _find_genshin_client_rect
 
     try:
+        dpi.ensure_thread()
         with mss.mss() as sct:
             client_rect = _find_genshin_client_rect()
             if client_rect is not None:

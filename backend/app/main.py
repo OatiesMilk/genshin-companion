@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import asyncio
 import os
-from contextlib import asynccontextmanager, suppress
+from contextlib import ExitStack, asynccontextmanager, contextmanager, suppress
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -114,16 +114,48 @@ def create_app(
 
         application.state.hotkey_listener = hotkey_listener
 
-        def rebind_artifact(key: str) -> None:
+        @contextmanager
+        def prepare_hotkeys(updated: Settings, fields: set[str]):
             nonlocal hotkey_listener
-            if hotkey_listener is not None:
-                overlay.close()
-                hotkey_listener.stop()
-                hotkey_listener = HotkeyListener(key, _on_hotkey, loop)
-                hotkey_listener.start()
-                application.state.hotkey_listener = hotkey_listener
+            if not fields.intersection({"ARTIFACT_HOTKEY", "OVERLAY_HOTKEY", "OVERLAY_ENABLED"}):
+                yield
+                return
+            current = [item for item in (hotkey_listener, overlay.listener) if item]
+            registered = {item.hotkey: item for item in current if item.is_registered}
+            with ExitStack() as rollback:
+                def reserve(key: str, hotkey_id: int) -> HotkeyListener:
+                    if key in registered:
+                        return registered[key]
+                    item = HotkeyListener(
+                        key, None, asyncio.get_running_loop(), hotkey_id=hotkey_id
+                    )
+                    rollback.callback(item.stop)
+                    if not item.start() or not item.is_registered:
+                        raise HTTPException(
+                            409, detail=f"Windows could not register {key}. Choose a free hotkey."
+                        )
+                    return item
 
-        application.state.rebind_artifact = rebind_artifact
+                artifact = hotkey_listener
+                if artifact and "ARTIFACT_HOTKEY" in fields:
+                    artifact = reserve(updated.ARTIFACT_HOTKEY, 1)
+                pop = None
+                if overlay.window and updated.OVERLAY_ENABLED and not updated.MOCK_MODE:
+                    pop = reserve(updated.OVERLAY_HOTKEY, 2)
+                # Keep the old callbacks and reservations until the atomic settings write succeeds.
+                yield
+                if artifact:
+                    artifact.bind(_on_hotkey, 0.75)
+                if pop:
+                    pop.bind(overlay.toggle, 0.25)
+                hotkey_listener = application.state.hotkey_listener = artifact
+                overlay.listener = pop
+                rollback.pop_all()
+            for item in current:
+                if item is not artifact and item is not pop:
+                    item.stop()
+
+        application.state.prepare_hotkeys = prepare_hotkeys
 
         async def maintain_overlay() -> None:
             while True:
@@ -148,7 +180,7 @@ def create_app(
                 overlay_task.cancel()
                 with suppress(asyncio.CancelledError):
                     await overlay_task
-                overlay.close()
+            overlay.close()
             await resolved_map_sync.aclose()
             await app_update_service.aclose()
             await tracker_service.stop()

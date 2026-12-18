@@ -13,6 +13,7 @@ from pathlib import Path
 
 from app.config import Settings
 from app.paths import _atomic_write_text, get_user_data_dir
+from app.services import dpi
 from app.services.hotkey import HotkeyListener
 
 logger = logging.getLogger(__name__)
@@ -22,6 +23,7 @@ WS_EX_LAYERED = 0x80000
 HWND_TOPMOST, HWND_NOTOPMOST = -1, -2
 SW_HIDE, SW_SHOWNOACTIVATE, SW_RESTORE, SW_MAXIMIZE = 0, 4, 9, 3
 SWP_NOACTIVATE = 0x10
+DOCK_VERSION = 1
 
 
 def overlaps(a: Rect, b: Rect) -> bool:
@@ -67,6 +69,7 @@ class CompanionWindow:
         api.GetMonitorInfoW.argtypes = [wt.HANDLE, ct.POINTER(_MonitorInfo)]
 
     def find(self) -> int | None:
+        dpi.ensure_thread()
         handle = self.api.FindWindowW("Chrome_WidgetWin_1", self.title)
         if handle and not self.api.GetWindow(handle, 4):
             return handle
@@ -129,14 +132,18 @@ class OverlayController:
         self.path: Path = get_user_data_dir() / "overlay-rect.json"
         self.saved: Rect | None = None
         if self.window:
+            dpi.ensure_thread()
             try:
                 data = json.loads(self.path.read_text(encoding="utf-8"))
+                rect = data.get("physical_rect") if isinstance(data, dict) else None
                 if (
-                    isinstance(data, list)
-                    and len(data) == 4
-                    and all(type(x) is int and abs(x) < 100000 for x in data)
+                    isinstance(rect, list)
+                    and data.get("version") == DOCK_VERSION
+                    and len(rect) == 4
+                    and all(type(x) is int and abs(x) < 100000 for x in rect)
+                    and rect[0] < rect[2] and rect[1] < rect[3]
                 ):
-                    self.saved = tuple(data)
+                    self.saved = tuple(rect)
             except (ValueError, OSError):
                 pass
 
@@ -158,7 +165,8 @@ class OverlayController:
         if rect and rect != self.saved:
             self.saved = rect
             try:
-                _atomic_write_text(self.path, json.dumps(rect))
+                data = {"version": DOCK_VERSION, "physical_rect": rect}
+                _atomic_write_text(self.path, json.dumps(data))
             except OSError:
                 logger.warning("Could not save the Companion window position.")
 
@@ -174,10 +182,7 @@ class OverlayController:
                 handle, SW_RESTORE if win.api.IsIconic(handle) else SW_SHOWNOACTIVATE
             )
 
-    def close(self):
-        if self.listener:
-            self.listener.stop()
-            self.listener = None
+    def _restore_window(self):
         win, handle = self.window, self.handle
         if win and handle and self.original and win.find() == handle:
             self.remember()
@@ -191,6 +196,12 @@ class OverlayController:
         self.handle = None
         self.original = None
         self.opacity = None
+
+    def close(self):
+        if self.listener:
+            self.listener.stop()
+            self.listener = None
+        self._restore_window()
 
     def sync(self, settings: Settings):
         win = self.window
@@ -206,8 +217,9 @@ class OverlayController:
             self.error = "Choose different artifact and overlay hotkeys."
             return
         if handle != self.handle:
-            self.close()
+            self._restore_window()
         if not handle:
+            self.close()
             self.error = "Open the standalone Companion window."
             return
         if not self.active:

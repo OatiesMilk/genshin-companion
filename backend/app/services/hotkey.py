@@ -80,7 +80,7 @@ class HotkeyListener:
     def __init__(
         self,
         hotkey: str,
-        on_hotkey: Callable[[], Awaitable[None]],
+        on_hotkey: Callable[[], Awaitable[None]] | None,
         loop: asyncio.AbstractEventLoop,
         *,
         debounce_seconds: float = 0.75,
@@ -102,6 +102,11 @@ class HotkeyListener:
     @property
     def is_registered(self) -> bool:
         return self._registered
+
+    def bind(self, callback: Callable[[], Awaitable[None]], debounce_seconds: float) -> None:
+        """Change the action without releasing the Windows registration."""
+        self._on_hotkey = callback
+        self._debounce_seconds = debounce_seconds
 
     def start(self) -> bool:
         if sys.platform != "win32":
@@ -177,10 +182,11 @@ class HotkeyListener:
             logger.info("Unregistered global hotkey %s.", self.hotkey)
 
     def _dispatch_callback(self) -> None:
-        if self._loop.is_closed():
+        callback = self._on_hotkey
+        if callback is None or self._loop.is_closed():
             return
         try:
-            future = asyncio.run_coroutine_threadsafe(self._on_hotkey(), self._loop)
+            future = asyncio.run_coroutine_threadsafe(callback(), self._loop)
             future.add_done_callback(self._log_future_exception)
         except RuntimeError as exc:
             logger.debug("Skipped hotkey dispatch because event loop is unavailable: %s", exc)

@@ -28,7 +28,7 @@ from app.schemas.map import (
     TrackerStatusResponse,
     UndergroundFloorOverlay,
 )
-from app.services import hdr, overlay
+from app.services import dpi, hdr, overlay
 from app.services import submaps as submaps_service
 from app.services import underground_floors as underground_floors_service
 
@@ -1365,6 +1365,7 @@ def capture_minimap_monitor_frame(
 ) -> np.ndarray:
     """Capture Genshin client area (or Monitor 1 fallback) passively via mss."""
     try:
+        dpi.ensure_thread()
         with mss.mss() as sct:
             monitors = sct.monitors
             if not monitors:
@@ -1738,11 +1739,11 @@ def _match_frame_pure(
     )
 
 
-def _capture_and_match_snapshot(
+def _match_snapshot(
     *,
+    frame: np.ndarray,
     locked_floor_id: int | None = None,
     hold_fix: _RawCvMatch | None = None,
-    overlay_rect: Callable[[], overlay.Rect | None] | None = None,
     hdr_mode: HdrMode = "off",
     monitor_index: int,
     reference_map: ReferenceMap | None,
@@ -1753,11 +1754,6 @@ def _capture_and_match_snapshot(
     confidence_threshold: float,
     underground_scan_offset: int = 0,
 ) -> _RawCvMatch | None:
-    frame = (
-        capture_minimap_monitor_frame(monitor_index, overlay_rect)
-        if overlay_rect
-        else capture_minimap_monitor_frame(monitor_index)
-    )
     if hold_fix:
         view = cv2.resize(frame, (1280, 720), interpolation=cv2.INTER_AREA)
         if _map_arrow(hdr.compensate(view, hdr_mode, monitor_index)):
@@ -1827,6 +1823,9 @@ class MinimapTrackerService:
         self._state_epoch: int = 0
         self._locked_floor_id: int | None = None
         self._sync_lock = asyncio.Lock()
+        self._capture_lock = asyncio.Lock()
+        self._capture_sequence = 0
+        self._accepted_sequence = 0
         self._full_map_fix: _RawCvMatch | None = None
         self._running = False
         self._task: asyncio.Task[None] | None = None
@@ -2070,6 +2069,19 @@ class MinimapTrackerService:
             await self.ws_hub.broadcast_tracker_status(snapshot)
             return snapshot
 
+    async def _capture(
+        self, monitor: int, overlay_rect: Callable[[], overlay.Rect | None] | None = None
+    ) -> tuple[int, np.ndarray]:
+        # Serialize just the grabs so worker scheduling cannot invert capture order.
+        async with self._capture_lock:
+            self._capture_sequence += 1
+            grab = capture_minimap_monitor_frame
+            frame = await (
+                asyncio.to_thread(grab, monitor, overlay_rect)
+                if overlay_rect else asyncio.to_thread(grab, monitor)
+            )
+            return self._capture_sequence, frame
+
     async def quick_sync(self) -> TrackerStatusResponse:
         if self._sync_lock.locked():
             raise ValueError("Map sync is already in progress.")
@@ -2086,7 +2098,7 @@ class MinimapTrackerService:
                 monitor = self.settings.MONITOR_INDEX
                 mode = self.settings.HDR_MODE
 
-            frame = await asyncio.to_thread(capture_minimap_monitor_frame, monitor)
+            sequence, frame = await self._capture(monitor)
             frame = await asyncio.to_thread(hdr.compensate, frame, mode, monitor)
             try:
                 match = await asyncio.to_thread(
@@ -2097,14 +2109,17 @@ class MinimapTrackerService:
             async with self._lock:
                 if epoch != self._state_epoch or not self._running:
                     raise ValueError("Tracker changed during sync. Try again.")
+                if sequence < self._accepted_sequence:
+                    raise ValueError("Stale sync. A newer live position was already accepted.")
                 if match is None or not (
                     max(0.78, self.smoother.confidence_threshold) <= match.confidence <= 1
+                    and math.isfinite(match.angle)
                     and WORLD_MIN <= match.x <= WORLD_MAX
                     and WORLD_MIN <= match.y <= WORLD_MAX
                     and (locked is None or match.active_floor_id == locked)
                 ):
                     raise ValueError("Open M, center your player arrow and try again.")
-                self._state_epoch += 1
+                self._accepted_sequence = sequence
                 self.smoother.reset()
                 self._full_map_fix = match
                 await self._handle_tick_result_locked(self._apply_raw_match_locked(match))
@@ -2284,20 +2299,26 @@ class MinimapTrackerService:
                         snap_conf_threshold = self.smoother.confidence_threshold
                         snap_monitor_index = self.settings.MONITOR_INDEX
                         snap_scan_offset = self._underground_scan_offset
+                        snap_hold = self._full_map_fix
+                        snap_hdr = self.settings.HDR_MODE
 
                     paused = False
+                    sequence = None
                     try:
+                        sequence, frame = await self._capture(
+                            snap_monitor_index, self._overlay_rect
+                        )
                         raw_match = await asyncio.to_thread(
-                            _capture_and_match_snapshot,
+                            _match_snapshot,
+                            frame=frame,
                             monitor_index=snap_monitor_index,
-                            hdr_mode=self.settings.HDR_MODE,
+                            hdr_mode=snap_hdr,
                             reference_map=snap_ref,
                             active_map_key=snap_map_key,
                             prev_coords=snap_prev_coords,
                             prev_floor_id=snap_prev_floor_id,
                             locked_floor_id=snap_locked,
-                            hold_fix=self._full_map_fix,
-                            overlay_rect=self._overlay_rect,
+                            hold_fix=snap_hold,
                             underground_dir=snap_underground_dir,
                             confidence_threshold=snap_conf_threshold,
                             underground_scan_offset=snap_scan_offset,
@@ -2330,13 +2351,20 @@ class MinimapTrackerService:
                     async with self._lock:
                         if not self._running or self._state_epoch != snap_epoch:
                             continue
+                        if sequence is not None and sequence < self._accepted_sequence:
+                            continue
                         if paused != self._paused:
                             self._paused = paused
                             await self.ws_hub.broadcast_tracker_status(self.status())
                         if not paused:
-                            if raw_match is not self._full_map_fix:
-                                self._full_map_fix = None
+                            held = raw_match is not None and raw_match is snap_hold
+                            if held and snap_hold is not self._full_map_fix:
+                                continue
                             pos = self._apply_raw_match_locked(raw_match)
+                            if not held and (pos is not None or self._full_map_fix is snap_hold):
+                                self._full_map_fix = None
+                            if pos is not None and not held and sequence is not None:
+                                self._accepted_sequence = sequence
                             await self._handle_tick_result_locked(pos)
 
                 elapsed = time.perf_counter() - tick_start
