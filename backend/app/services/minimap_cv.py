@@ -28,7 +28,7 @@ from app.schemas.map import (
     TrackerStatusResponse,
     UndergroundFloorOverlay,
 )
-from app.services import hdr
+from app.services import hdr, overlay
 from app.services import submaps as submaps_service
 from app.services import underground_floors as underground_floors_service
 
@@ -1347,7 +1347,22 @@ def _find_genshin_client_rect() -> dict[str, int] | None:
         return None
 
 
-def capture_minimap_monitor_frame(monitor_index: int) -> np.ndarray:
+class OverlayOverlap(Exception):
+    """The current capture would contain the dashboard instead of minimap terrain."""
+
+
+def _check_minimap_clear(region: dict[str, int], rect: overlay.Rect | None) -> None:
+    if rect is None:
+        return
+    x, y = region["left"], region["top"]
+    lft, top, right, bottom = _minimap_crop_box(region["width"], region["height"])
+    if overlay.overlaps(rect, (x + lft, y + top, x + right, y + bottom)):
+        raise OverlayOverlap
+
+
+def capture_minimap_monitor_frame(
+    monitor_index: int, overlay_rect: Callable[[], overlay.Rect | None] | None = None
+) -> np.ndarray:
     """Capture Genshin client area (or Monitor 1 fallback) passively via mss."""
     try:
         with mss.mss() as sct:
@@ -1362,9 +1377,13 @@ def capture_minimap_monitor_frame(monitor_index: int) -> np.ndarray:
                 if int(mon.get("width", 0)) <= 0 or int(mon.get("height", 0)) <= 0:
                     raise MinimapCaptureError("Selected display monitor has zero dimensions.")
                 region = mon
+            if overlay_rect:
+                _check_minimap_clear(region, overlay_rect())
             shot = sct.grab(region)
+            if overlay_rect:
+                _check_minimap_clear(region, overlay_rect())
             bgra = np.array(shot, dtype=np.uint8)
-    except MinimapCaptureError:
+    except (MinimapCaptureError, OverlayOverlap):
         raise
     except Exception as exc:
         raise MinimapCaptureError(f"Passive minimap capture failed: {exc}") from exc
@@ -1723,6 +1742,7 @@ def _capture_and_match_snapshot(
     *,
     locked_floor_id: int | None = None,
     hold_fix: _RawCvMatch | None = None,
+    overlay_rect: Callable[[], overlay.Rect | None] | None = None,
     hdr_mode: HdrMode = "off",
     monitor_index: int,
     reference_map: ReferenceMap | None,
@@ -1733,7 +1753,11 @@ def _capture_and_match_snapshot(
     confidence_threshold: float,
     underground_scan_offset: int = 0,
 ) -> _RawCvMatch | None:
-    frame = capture_minimap_monitor_frame(monitor_index)
+    frame = (
+        capture_minimap_monitor_frame(monitor_index, overlay_rect)
+        if overlay_rect
+        else capture_minimap_monitor_frame(monitor_index)
+    )
     if hold_fix:
         view = cv2.resize(frame, (1280, 720), interpolation=cv2.INTER_AREA)
         if _map_arrow(hdr.compensate(view, hdr_mode, monitor_index)):
@@ -1765,11 +1789,14 @@ class MinimapTrackerService:
         *,
         submaps_dir: Path | None = None,
         underground_dir: Path | None = None,
+        overlay_rect: Callable[[], overlay.Rect | None] | None = None,
         ensure_teyvat_ready: Callable[[], bool] | None = None,
     ) -> None:
         self.settings = settings
         self.ws_hub = ws_hub
         self._ensure_teyvat_ready = ensure_teyvat_ready
+        self._overlay_rect = overlay_rect
+        self._paused = False
         self._submaps_dir = (
             submaps_dir if submaps_dir is not None else submaps_service.DEFAULT_SUBMAPS_DIR
         )
@@ -1821,13 +1848,14 @@ class MinimapTrackerService:
 
     def update_capture_settings(self, settings: Settings) -> None:
         if (self.settings.MONITOR_INDEX, self.settings.HDR_MODE) != (
-            settings.MONITOR_INDEX, settings.HDR_MODE
+            settings.MONITOR_INDEX,
+            settings.HDR_MODE,
         ):
             self._state_epoch += 1
             self._full_map_fix = None
-            self.settings = self.settings.model_copy(update={
-                "MONITOR_INDEX": settings.MONITOR_INDEX, "HDR_MODE": settings.HDR_MODE
-            })
+            self.settings = self.settings.model_copy(
+                update={"MONITOR_INDEX": settings.MONITOR_INDEX, "HDR_MODE": settings.HDR_MODE}
+            )
 
     def _teyvat_ready(self) -> bool:
         return self._ensure_teyvat_ready is None or self._ensure_teyvat_ready()
@@ -1850,6 +1878,7 @@ class MinimapTrackerService:
     def status(self) -> TrackerStatusResponse:
         return TrackerStatusResponse(
             running=self._running,
+            paused_reason="Paused — overlay overlaps minimap" if self._paused else None,
             locked_floor_id=self._locked_floor_id,
             mode=self.mode,
             hz=float(self.settings.MAP_TRACKER_HZ),
@@ -1957,7 +1986,7 @@ class MinimapTrackerService:
         )
 
     def _capture_and_process_live_sync(self) -> PlayerPosition | None:
-        frame = capture_minimap_monitor_frame(self.settings.MONITOR_INDEX)
+        frame = capture_minimap_monitor_frame(self.settings.MONITOR_INDEX, self._overlay_rect)
         return self.process_frame(frame, region=self._active_map_key)
 
     async def _handle_tick_result(self, pos: PlayerPosition | None) -> None:
@@ -2180,6 +2209,7 @@ class MinimapTrackerService:
         async with self._lock:
             self._state_epoch += 1
             self._locked_floor_id = None
+            self._paused = False
             task = self._task
             self._running = False
             self._task = None
@@ -2255,6 +2285,7 @@ class MinimapTrackerService:
                         snap_monitor_index = self.settings.MONITOR_INDEX
                         snap_scan_offset = self._underground_scan_offset
 
+                    paused = False
                     try:
                         raw_match = await asyncio.to_thread(
                             _capture_and_match_snapshot,
@@ -2266,10 +2297,14 @@ class MinimapTrackerService:
                             prev_floor_id=snap_prev_floor_id,
                             locked_floor_id=snap_locked,
                             hold_fix=self._full_map_fix,
+                            overlay_rect=self._overlay_rect,
                             underground_dir=snap_underground_dir,
                             confidence_threshold=snap_conf_threshold,
                             underground_scan_offset=snap_scan_offset,
                         )
+                    except OverlayOverlap:
+                        paused = True
+                        raw_match = None
                     except MinimapCaptureError as exc:
                         logger.warning("Minimap tracker stopped due to capture error: %s", exc)
                         async with self._lock:
@@ -2277,6 +2312,7 @@ class MinimapTrackerService:
                                 continue
                             self._state_epoch += 1
                             self._locked_floor_id = None
+                            self._paused = False
                             self._running = False
                             self._last_error = str(exc)
                             self._task = None
@@ -2294,10 +2330,14 @@ class MinimapTrackerService:
                     async with self._lock:
                         if not self._running or self._state_epoch != snap_epoch:
                             continue
-                        if raw_match is not self._full_map_fix:
-                            self._full_map_fix = None
-                        pos = self._apply_raw_match_locked(raw_match)
-                        await self._handle_tick_result_locked(pos)
+                        if paused != self._paused:
+                            self._paused = paused
+                            await self.ws_hub.broadcast_tracker_status(self.status())
+                        if not paused:
+                            if raw_match is not self._full_map_fix:
+                                self._full_map_fix = None
+                            pos = self._apply_raw_match_locked(raw_match)
+                            await self._handle_tick_result_locked(pos)
 
                 elapsed = time.perf_counter() - tick_start
                 sleep_for = max(0.005, interval - elapsed)
@@ -2314,6 +2354,7 @@ class MinimapTrackerService:
                 self._state_epoch += 1
                 self._running = False
                 self._locked_floor_id = None
+                self._paused = False
                 self._last_error = f"Minimap tracker stopped unexpectedly: {exc}"
                 self._task = None
                 snapshot = self.status()

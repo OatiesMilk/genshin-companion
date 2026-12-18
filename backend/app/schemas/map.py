@@ -190,6 +190,7 @@ class FloorLockRequest(BaseModel):
 
 
 class TrackerStatusResponse(BaseModel):
+    paused_reason: str | None = None
     locked_floor_id: int | None = None
     running: bool
     mode: TrackerMode

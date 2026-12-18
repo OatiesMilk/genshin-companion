@@ -88,6 +88,7 @@ import type {
 } from "../types/api";
 
 interface ExplorationMapProps {
+  compact?: boolean;
   sidebarCollapsed: boolean;
   wsState: WsConnectionState;
   serverDay?: string;
@@ -397,6 +398,7 @@ interface PendingPinDraft {
 }
 
 export function ExplorationMap({
+  compact = false,
   sidebarCollapsed,
   wsState,
   serverDay,
@@ -1756,7 +1758,7 @@ export function ExplorationMap({
             </div>
 
             {/* Compact Live Coordinates & Bearing */}
-            <div className="ui-glass-bar inline-flex h-9 items-center gap-2 rounded-xl px-3 text-sm text-ui-secondary tabular-nums">
+            {!compact && <div className="ui-glass-bar inline-flex h-9 items-center gap-2 rounded-xl px-3 text-sm text-ui-secondary tabular-nums">
               <MapPin className="w-4 h-4 text-ui-muted shrink-0" />
               <span className="font-mono text-sm text-ui-primary">
                 {visiblePlayerPosition
@@ -1778,13 +1780,13 @@ export function ExplorationMap({
                   </span>
                 </>
               )}
-            </div>
+            </div>}
           </div>
 
           {/* Right Command Cluster (clears Expand Panel button when sidebar is collapsed) */}
           <div
             className={`pointer-events-auto flex flex-wrap items-center gap-1.5 ${
-              sidebarCollapsed ? "mr-40" : ""
+              compact ? "mr-28" : sidebarCollapsed ? "mr-40" : ""
             }`}
           >
             {mapUpdateAvailable && onOpenSettings && (
@@ -1805,7 +1807,7 @@ export function ExplorationMap({
             >
               <span
                 className={`h-2 w-2 rounded-full ${
-                  isFixLost
+                  trackerStatus?.paused_reason ? "bg-amber-400" : isFixLost
                     ? "bg-rose-400"
                     : isRunning
                       ? "bg-emerald-400 animate-pulse"
@@ -1815,7 +1817,7 @@ export function ExplorationMap({
               <span>
                 {!isRunning
                   ? "Idle"
-                  : isFixLost
+                  : trackerStatus?.paused_reason ? "Paused" : isFixLost
                     ? "Signal Lost"
                     : `${confidencePct !== null ? `${confidencePct}%` : "Syncing"}`}
               </span>
@@ -1928,6 +1930,11 @@ export function ExplorationMap({
           </div>
         </div>
 
+        {trackerStatus?.paused_reason && (
+          <div role="status" className="ui-glass-bar self-start rounded-lg px-3 py-2 text-sm text-ui-gold-text">
+            {trackerStatus.paused_reason}
+          </div>
+        )}
         {/* Collapsible Left Layers Trigger + Active Floor Chip */}
         <div
           ref={filterBarRef}

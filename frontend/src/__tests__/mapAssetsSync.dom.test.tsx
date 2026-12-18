@@ -361,6 +361,37 @@ describe("Map Data Updates API & SettingsModal DOM tests", () => {
     container.remove();
   });
 
+  it("shows the overlap pause and saves a distinct overlay hotkey", async () => {
+    stubCommonHarnessApis();
+    vi.spyOn(api, "getMapAssetsStatus").mockResolvedValue(makeMapStatus());
+    const initial = { ...makeSettings(), overlay_available: true, overlay_enabled: false };
+    vi.mocked(api.getSettings).mockResolvedValue(initial);
+    vi.mocked(api.getTrackerStatus).mockResolvedValue({
+      ...makeTrackerStatus(), running: true, paused_reason: "Paused — overlay overlaps minimap",
+    });
+    const save = vi.spyOn(api, "updateSettings").mockResolvedValue({
+      ...initial, overlay_enabled: true, overlay_hotkey: "F8",
+    });
+    root = createRoot(container);
+    await act(async () => root?.render(<AppSyncHarness initialSettingsOpen />));
+    expect(container.textContent).toContain("Paused — overlay overlaps minimap");
+    const key = container.querySelector<HTMLSelectElement>('[aria-label="Overlay hotkey"]')!;
+    expect(key.value).toBe("F10");
+    expect(key.querySelector<HTMLOptionElement>('option:disabled')?.textContent).toBe("F9");
+    const fieldset = key.closest("fieldset")!;
+    const opacity = fieldset.querySelector<HTMLInputElement>('input[type="range"]')!;
+    expect([opacity.min, opacity.max]).toEqual(["75", "100"]);
+    await act(async () => fieldset.querySelector<HTMLInputElement>('input[type="checkbox"]')?.click());
+    await act(async () => {
+      key.value = "F8";
+      key.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await act(async () => key.form?.requestSubmit());
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({
+      overlay_enabled: true, overlay_hotkey: "F8",
+    }));
+  });
+
   it("loads and saves the capture mode", async () => {
     stubCommonHarnessApis();
     vi.spyOn(api, "getMapAssetsStatus").mockResolvedValue(makeMapStatus());

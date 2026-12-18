@@ -61,6 +61,7 @@ import { WelcomeModal } from "./WelcomeModal";
 export type SidebarTab = "daily" | "planner" | "artifacts" | "timers";
 
 interface SidebarProps {
+  compact?: boolean;
   collapsed: boolean;
   onToggleCollapse: () => void;
   activeTab: SidebarTab;
@@ -158,6 +159,7 @@ const TABS: {
 ];
 
 export function Sidebar({
+  compact = false,
   collapsed,
   onToggleCollapse,
   activeTab,
@@ -415,7 +417,7 @@ export function Sidebar({
           className="ui-glass-bar fixed top-4 right-4 z-30 inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold text-ui-gold-text hover:bg-ui-hover transition-colors duration-150"
         >
           <CaretLeft className="w-4 h-4" weight="bold" />
-          <span>Expand Panel</span>
+          <span>{compact ? "Panel" : "Expand Panel"}</span>
         </button>
         {modals}
       </>
@@ -425,7 +427,7 @@ export function Sidebar({
   return (
     <aside
       aria-label="Companion Sidebar"
-      className="flex h-full w-[35%] min-w-[400px] shrink-0 flex-col bg-ui-surface border-l border-ui-subtle shadow-card transition-colors duration-200"
+      className={`flex h-full shrink-0 flex-col bg-ui-surface border-l border-ui-subtle shadow-card transition-colors duration-200 ${compact ? "absolute inset-0 z-40 w-full" : "w-[35%] min-w-[400px]"}`}
     >
       {/* Top Status Bar */}
       <header className="shrink-0 border-b border-ui-subtle bg-ui-surface px-4 pt-3 pb-2.5">

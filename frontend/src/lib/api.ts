@@ -530,6 +530,10 @@ export const api = {
     );
   },
 
+  getOverlayStatus(): Promise<{ active: boolean; error: string | null }> {
+    return request("/api/overlay/status");
+  },
+
   getSettings(): Promise<AppSettingsResponse> {
     return request<AppSettingsResponse>("/api/settings");
   },

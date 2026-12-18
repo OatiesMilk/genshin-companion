@@ -9,11 +9,14 @@ for a seamless desktop-app experience with zero terminal windows:
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import ctypes
 import logging
 import multiprocessing
 import os
+import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -67,6 +70,7 @@ APP_URL = f"http://127.0.0.1:{APP_PORT}"
 HEALTH_URL = f"{APP_URL}/api/health"
 LOG_PATH = get_user_data_dir() / "app.log"
 APP_WINDOW_TITLE = "Genshin Companion"
+_DESKTOP_ID = ""
 _BROWSER_WINDOW_CLASSES = frozenset({"Chrome_WidgetWin_1", "MozillaWindowClass"})
 _BROWSER_TITLE_SUFFIXES = (
     "microsoft edge",
@@ -162,6 +166,13 @@ def _classify_app_window(class_name: str, title: str) -> int:
         return 0
     lowered = normalized.casefold()
     app_title_lower = APP_WINDOW_TITLE.casefold()
+    if _DESKTOP_ID:
+        expected = f"{APP_WINDOW_TITLE} [{_DESKTOP_ID}]"
+        return 2 if class_name == "Chrome_WidgetWin_1" and title == expected else 0
+    if class_name == "Chrome_WidgetWin_1" and re.fullmatch(
+        r"genshin companion \[[0-9a-f]{16}\]", lowered
+    ):
+        return 2
     if class_name == "Chrome_WidgetWin_1" and lowered == app_title_lower:
         return 2
     if (
@@ -229,7 +240,9 @@ def _activate_window(user32: Any, hwnd: int) -> bool:
         user32.ShowWindow(hwnd, _SW_SHOW)
     user32.BringWindowToTop(hwnd)
     focused = bool(user32.SetForegroundWindow(hwnd))
-    if not focused:
+    if not focused and not _DESKTOP_ID and not (
+        user32.GetWindowLongW(ctypes.c_void_p(hwnd), -20) & 8
+    ):
         # Briefly toggle topmost on our own window only (never AttachThreadInput or synthetic keys).
         user32.SetWindowPos(hwnd, ctypes.c_void_p(-1), 0, 0, 0, 0, _SWP_NOMOVE_NOSIZE_SHOW)
         user32.SetWindowPos(hwnd, ctypes.c_void_p(-2), 0, 0, 0, 0, _SWP_NOMOVE_NOSIZE_SHOW)
@@ -249,7 +262,7 @@ def _find_existing_app_window() -> int | None:
 
         def _enum_callback(hwnd: int, _lparam: int) -> bool:
             nonlocal best_hwnd, best_score
-            if not user32.IsWindowVisible(hwnd):
+            if not _DESKTOP_ID and not user32.IsWindowVisible(hwnd):
                 return True
             if user32.GetWindow(hwnd, _GW_OWNER):
                 return True
@@ -476,10 +489,13 @@ def open_app_window() -> None:
         browser = _find_chromium_browser()
         if browser:
             try:
+                target = APP_URL
+                if _DESKTOP_ID and Path(browser).name.lower() in {"msedge.exe", "chrome.exe"}:
+                    target += f"/#desktop={_DESKTOP_ID}"
                 subprocess.Popen(
                     [
                         browser,
-                        f"--app={APP_URL}",
+                        f"--app={target}",
                         "--window-size=1600,900",
                     ],
                     stdout=subprocess.DEVNULL,
@@ -558,7 +574,14 @@ def main() -> int:
             cleanup_staged_updates()
             cleanup_browser_import_temp()
 
+        import httpx
+
         from app.main import app as fastapi_app
+
+        global _DESKTOP_ID
+        if sys.platform == "win32" and not _should_suppress_browser():
+            _DESKTOP_ID = secrets.token_hex(8)
+            fastapi_app.state.desktop_id = _DESKTOP_ID
 
         config = uvicorn.Config(
             fastapi_app,
@@ -594,6 +617,30 @@ def main() -> int:
             del icon, item
             webbrowser.open(APP_URL)
 
+        async def _change_overlay(pop: bool) -> None:
+            state = fastapi_app.state
+            if pop:
+                await state.overlay.toggle()
+                return
+            async with httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=fastapi_app), base_url=APP_URL
+            ) as client:
+                result = await client.put(
+                    "/api/settings",
+                    json={"overlay_enabled": not state.settings.OVERLAY_ENABLED},
+                    headers={"X-Genshin-Companion-Action": "api"},
+                )
+                if result.is_error:
+                    tray_icon.notify(str(result.json().get("detail", "Overlay unavailable.")))
+                elif state.overlay.error:
+                    tray_icon.notify(state.overlay.error)
+                tray_icon.update_menu()
+
+        def _overlay_action(pop: bool) -> None:
+            loop = getattr(fastapi_app.state, "loop", None)
+            if loop and loop.is_running():
+                asyncio.run_coroutine_threadsafe(_change_overlay(pop), loop)
+
         def _on_quit(icon: pystray.Icon, item: pystray.MenuItem) -> None:
             del icon, item
             _request_shutdown()
@@ -605,6 +652,13 @@ def main() -> int:
             menu=pystray.Menu(
                 pystray.MenuItem("Open Genshin Companion", _on_open, default=True),
                 pystray.MenuItem("Open in Browser Tab", _on_open_browser),
+                pystray.Menu.SEPARATOR,
+                pystray.MenuItem(
+                    "Overlay Mode", lambda: _overlay_action(False),
+                    checked=lambda _: bool(getattr(fastapi_app.state, "settings", None)
+                                           and fastapi_app.state.settings.OVERLAY_ENABLED),
+                ),
+                pystray.MenuItem("Pop / Hide Overlay", lambda: _overlay_action(True)),
                 pystray.Menu.SEPARATOR,
                 pystray.MenuItem("Quit", _on_quit),
             ),

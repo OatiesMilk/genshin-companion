@@ -117,7 +117,7 @@ class HotkeyListener:
         try:
             modifiers, vk_code = parse_hotkey_spec(self.hotkey)
         except ValueError as exc:
-            logger.warning("Invalid ARTIFACT_HOTKEY %r: %s", self.hotkey, exc)
+            logger.warning("Invalid hotkey %r: %s", self.hotkey, exc)
             return False
 
         self._ready_event.clear()
@@ -128,7 +128,7 @@ class HotkeyListener:
         self._thread = threading.Thread(
             target=self._run_message_loop,
             args=(modifiers, vk_code),
-            name="artifact-hotkey-listener",
+            name=f"hotkey-listener-{self._hotkey_id}",
             daemon=True,
         )
         self._thread.start()
@@ -195,7 +195,7 @@ class HotkeyListener:
 
     def stop(self) -> None:
         self._stop_requested.set()
-        if sys.platform == "win32" and self._win32_thread_id is not None:
+        if sys.platform == "win32" and self._registered and self._win32_thread_id is not None:
             try:
                 ctypes.windll.user32.PostThreadMessageW(
                     self._win32_thread_id,

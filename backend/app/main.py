@@ -38,6 +38,7 @@ from app.services.map_pins import ensure_default_map_pins_seeded
 from app.services.map_sync import MapAssetSyncService
 from app.services.minimap_cv import MinimapTrackerService
 from app.services.ocr_scorer import ArtifactService, warm_ocr_engine
+from app.services.overlay import OverlayController
 from app.services.updates import UpdateCheckService
 
 
@@ -66,9 +67,13 @@ def create_app(
         artifact_scan_lock = asyncio.Lock()
         resolved_map_sync = map_sync_service or MapAssetSyncService(resolved_settings)
         resolved_map_sync.recover_interrupted_commit()
+        overlay = OverlayController(getattr(application.state, "desktop_id", ""), resolved_settings)
+        application.state.overlay = overlay
+        application.state.loop = asyncio.get_running_loop()
         tracker_service = MinimapTrackerService(
             resolved_settings,
             ws_hub,
+            overlay_rect=overlay.visible_rect if overlay.window else None,
             ensure_teyvat_ready=resolved_map_sync.recover_interrupted_commit,
         )
         app_update_service = update_service or UpdateCheckService(resolved_settings)
@@ -109,9 +114,26 @@ def create_app(
 
         application.state.hotkey_listener = hotkey_listener
 
+        def rebind_artifact(key: str) -> None:
+            nonlocal hotkey_listener
+            if hotkey_listener is not None:
+                overlay.close()
+                hotkey_listener.stop()
+                hotkey_listener = HotkeyListener(key, _on_hotkey, loop)
+                hotkey_listener.start()
+                application.state.hotkey_listener = hotkey_listener
+
+        application.state.rebind_artifact = rebind_artifact
+
+        async def maintain_overlay() -> None:
+            while True:
+                overlay.refresh(application.state.settings)
+                await asyncio.sleep(0.75)
+
         # Pre-initialize and warm up RapidOCR before advertising server readiness
         await asyncio.to_thread(warm_ocr_engine)
 
+        overlay_task = asyncio.create_task(maintain_overlay()) if overlay.window else None
         ws_task = asyncio.create_task(
             ws_hub.run_periodic_loop(
                 notes_service,
@@ -122,6 +144,11 @@ def create_app(
         try:
             yield
         finally:
+            if overlay_task:
+                overlay_task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await overlay_task
+                overlay.close()
             await resolved_map_sync.aclose()
             await app_update_service.aclose()
             await tracker_service.stop()

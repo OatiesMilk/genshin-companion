@@ -39,6 +39,7 @@ import {
 import type {
   AppSettingsResponse,
   HdrMode,
+  OverlayPreferences,
   BackupExportPayload,
   BrowserChoice,
   MapAssetsStatusResponse,
@@ -157,6 +158,11 @@ export function SettingsModal({
   const [settings, setSettings] = useState<AppSettingsResponse | null>(null);
   const [serverRegion, setServerRegion] = useState("");
   const [artifactHotkey, setArtifactHotkey] = useState("F9");
+  const [overlay, setOverlay] = useState<OverlayPreferences>({});
+  const overlayKey = overlay.overlay_hotkey ?? settings?.overlay_hotkey ?? "F10";
+  const overlayOpacity = overlay.overlay_opacity ?? settings?.overlay_opacity ?? 90;
+  const overlayEnabled = overlay.overlay_enabled ?? settings?.overlay_enabled ?? false;
+  const keyConflict = overlayKey === artifactHotkey;
   const [hdrMode, setHdrMode] = useState<HdrMode>();
   const [monitorIndex, setMonitorIndex] = useState(1);
   const [genshinUid, setGenshinUid] = useState("");
@@ -235,6 +241,7 @@ export function SettingsModal({
     baseRevisionRef.current = startRevision;
     dirtyFieldsRef.current.clear();
     setHdrMode(undefined);
+    setOverlay({});
     fieldEditVersionRef.current = {
       serverRegion: ++nextEditSeqRef.current,
       artifactHotkey: ++nextEditSeqRef.current,
@@ -512,7 +519,7 @@ export function SettingsModal({
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
     if (settingsMutationBusy) return;
-    if (manual.field.incomplete) return;
+    if (manual.field.incomplete || keyConflict) return;
     const trimmedUid = genshinUid.trim();
     const parsedUid = trimmedUid ? Number.parseInt(trimmedUid, 10) : null;
     if (trimmedUid && (!Number.isInteger(parsedUid) || (parsedUid ?? 0) < 1)) {
@@ -541,7 +548,7 @@ export function SettingsModal({
           { cookieHeader: submittedCookieHeader }
         );
         if (hdrMode !== undefined) payload.hdr_mode = hdrMode;
-        const next = await api.updateSettings(payload);
+        const next = await api.updateSettings({ ...payload, ...overlay });
         publishCommittedSettings(next);
         return next;
       });
@@ -556,7 +563,8 @@ export function SettingsModal({
       if (submittedSession === formSessionRef.current) {
         manual.reset();
         setHdrMode(undefined);
-        setNotice("Settings saved.");
+        setOverlay({});
+        setNotice(updated.overlay_error ?? "Settings saved.");
       }
     } catch (err) {
       if (!mountedRef.current || submittedSession !== formSessionRef.current) {
@@ -1096,9 +1104,41 @@ export function SettingsModal({
                 </label>
               </div>
 
+              <fieldset disabled={settingsMutationBusy} className="space-y-3 rounded-xl border border-ui-subtle bg-ui-inset p-3 text-sm">
+                <label className="flex items-center gap-2 font-semibold text-ui-primary">
+                  <input type="checkbox" checked={overlayEnabled}
+                    disabled={!settings?.overlay_available && !overlayEnabled}
+                    onChange={e => setOverlay({ ...overlay, overlay_enabled: e.target.checked })} />
+                  Floating overlay
+                </label>
+                <p className="text-xs text-ui-secondary">
+                  {settings?.overlay_available
+                    ? "Keep the standalone window on top. Drag it to dock and use the hotkey to show or hide it."
+                    : "Available with the Windows tray launcher in live mode using Edge or Chrome."}
+                </p>
+                <div className="grid grid-cols-2 gap-4 text-ui-secondary">
+                  <label>Pop / hide hotkey
+                    <select aria-label="Overlay hotkey" value={overlayKey}
+                      onChange={e => setOverlay({ ...overlay, overlay_hotkey: e.target.value })}
+                      className="mt-1 block w-full rounded-lg border border-ui-subtle bg-ui-card px-2 py-1.5 text-sm text-ui-primary">
+                      {FUNCTION_KEYS.filter(k => k !== "F12").map(k => (
+                        <option key={k} disabled={k === artifactHotkey}>{k}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>Opacity · {overlayOpacity}%
+                    <input className="mt-3 block w-full" type="range" min="75" max="100"
+                      aria-label="Overlay opacity" value={overlayOpacity}
+                      onChange={e => setOverlay({ ...overlay, overlay_opacity: Number(e.target.value) })} />
+                  </label>
+                </div>
+                {keyConflict && <p role="alert" className="text-sm text-ui-gold-text">Choose different artifact and overlay hotkeys.</p>}
+                {settings?.overlay_error && <p className="text-xs text-ui-secondary">{settings.overlay_error}</p>}
+              </fieldset>
+
               <button
                 type="submit"
-                disabled={settingsMutationBusy || manual.field.incomplete}
+                disabled={settingsMutationBusy || manual.field.incomplete || keyConflict}
                 className="w-full rounded-lg bg-ui-gold hover:bg-ui-gold-hover disabled:opacity-50 py-2 text-sm font-bold text-ui-gold-ink transition-colors duration-150"
               >
                 {saving ? "Saving Settings..." : "Save Preferences"}

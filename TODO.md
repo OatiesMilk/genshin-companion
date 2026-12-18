@@ -2,15 +2,14 @@
 
 ## Open Backlog
 
-### 7. Phase 4 — Single-Monitor Floating Overlay Mode (`overlay.py`, `tray_launcher.py`, `SettingsModal.tsx`)
-- **Desktop-only OS Always-on-Top window:** Allow toggling the standalone Edge/Chrome `--app` window into a compact Always-on-Top (`HWND_TOPMOST`) floating overlay with adjustable opacity (75%–100%) and remembered docked position—zero DLL injection, DirectX hooks, or low-level keyboard hooks.
-- **Pop / Hide hotkey & self-occlusion guard:** Register a passive Windows `RegisterHotKey` toggle (default **`F10`**, customizable) + System Tray controls to pop/hide the overlay while tracking continues, plus automatic CV pause if the overlay overlaps the top-left minimap crop box.
-
 When adding a new live-testing issue here, include:
 1. Observed symptom and Monitor/Resolution context.
 2. Expected passive behavior and acceptance check.
 
 ## Completed
+
+### 7. Phase 4 — Single-Monitor Floating Overlay Mode — Done
+- Enable Floating overlay from the Windows tray or Settings in live mode. The standalone Edge or Chrome window remembers its dock. F10 shows or hides it by default. Tracking pauses automatically if the overlay covers the minimap.
 
 ### 6. Phase 3 — Windows HDR Capture Handling — Done
 - Settings saves Auto, On or Off for HDR capture compensation. Auto checks Windows Advanced Color for the capture display. Map tracking and manual artifact scans share the same contrast curve.

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ExplorationMap } from "./components/ExplorationMap";
 import { Sidebar, type SidebarTab } from "./components/Sidebar";
 import { useArtifacts } from "./hooks/useArtifacts";
+import { useDesktopOverlay } from "./hooks/useDesktopOverlay";
 import { useExplorationMap } from "./hooks/useExplorationMap";
 import { useIntervalTick } from "./hooks/useIntervalTick";
 import { useMapAssetsSync } from "./hooks/useMapAssetsSync";
@@ -47,7 +48,10 @@ export function App() {
   const nowMs = useIntervalTick(1000);
   const { theme, toggleTheme } = useTheme();
 
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const compact = useDesktopOverlay();
+  const [overlayPanel, setOverlayPanel] = useState(false);
+  const [desktopCollapsed, setDesktopCollapsed] = useState(false);
+  const sidebarCollapsed = compact ? !overlayPanel : desktopCollapsed;
   const [activeTab, setActiveTab] = useState<SidebarTab>("daily");
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -627,6 +631,7 @@ export function App() {
   return (
     <main className="h-screen w-screen overflow-hidden flex bg-ui-canvas text-ui-primary transition-colors duration-200">
       <ExplorationMap
+        compact={compact}
         sidebarCollapsed={sidebarCollapsed}
         wsState={connectionState}
         serverDay={today?.server_day}
@@ -680,7 +685,8 @@ export function App() {
 
       <Sidebar
         collapsed={sidebarCollapsed}
-        onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+        compact={compact}
+        onToggleCollapse={() => compact ? setOverlayPanel(c => !c) : setDesktopCollapsed(c => !c)}
         activeTab={activeTab}
         onTabChange={setActiveTab}
         theme={theme}

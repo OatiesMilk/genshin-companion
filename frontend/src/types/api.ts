@@ -360,6 +360,7 @@ export interface PlayerPosition {
 }
 
 export interface TrackerStatusResponse {
+  paused_reason?: string | null;
   locked_floor_id?: number | null;
   running: boolean;
   mode: TrackerMode;
@@ -771,7 +772,15 @@ export type BrowserChoice = "auto" | "edge" | "chrome" | "brave" | "firefox";
 
 export type HdrMode = "auto" | "on" | "off";
 
-export interface AppSettingsResponse {
+export interface OverlayPreferences {
+  overlay_enabled?: boolean;
+  overlay_hotkey?: string;
+  overlay_opacity?: number;
+}
+
+export interface AppSettingsResponse extends OverlayPreferences {
+  overlay_available?: boolean;
+  overlay_error?: string | null;
   hdr_mode?: HdrMode;
   mock_mode: boolean;
   server_region: string;
@@ -782,7 +791,7 @@ export interface AppSettingsResponse {
   cookie_storage: CookieStorageMode;
 }
 
-export interface AppSettingsUpdate {
+export interface AppSettingsUpdate extends OverlayPreferences {
   hdr_mode?: HdrMode;
   mock_mode?: boolean;
   server_region?: string;

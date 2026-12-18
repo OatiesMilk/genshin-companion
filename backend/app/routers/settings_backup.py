@@ -35,6 +35,7 @@ from app.db import get_db
 from app.dpapi import protect_secret
 from app.paths import _atomic_write_text, get_browser_import_temp_dir, get_env_file_path
 from app.services import backup as backup_service
+from app.services.overlay import clamp_opacity
 
 router = APIRouter(prefix="/api", tags=["settings-backup"])
 
@@ -84,6 +85,11 @@ class AppSettingsResponse(BaseModel):
     artifact_hotkey: str
     monitor_index: int
     hdr_mode: HdrMode
+    overlay_enabled: bool
+    overlay_available: bool
+    overlay_hotkey: str
+    overlay_opacity: int
+    overlay_error: str | None
     genshin_uid: int | None
     has_hoyolab_cookies: bool
     cookie_storage: CookieStorageMode
@@ -93,6 +99,9 @@ class AppSettingsUpdate(BaseModel):
     mock_mode: bool | None = None
     server_region: str | None = None
     artifact_hotkey: str | None = None
+    overlay_enabled: bool | None = None
+    overlay_hotkey: str | None = Field(default=None, pattern=r"^F(?:[1-9]|1[01])$")
+    overlay_opacity: StrictInt | None = None
     hdr_mode: HdrMode | None = None
     monitor_index: int | None = Field(default=None, ge=1, le=8)
     genshin_uid: int | None = Field(default=None, ge=1)
@@ -634,6 +643,11 @@ def _to_settings_response(
         artifact_hotkey=settings.ARTIFACT_HOTKEY,
         monitor_index=settings.MONITOR_INDEX,
         hdr_mode=settings.HDR_MODE,
+        overlay_available=request.app.state.overlay.window is not None,
+        overlay_enabled=settings.OVERLAY_ENABLED,
+        overlay_hotkey=settings.OVERLAY_HOTKEY,
+        overlay_opacity=settings.OVERLAY_OPACITY,
+        overlay_error=request.app.state.overlay.error,
         genshin_uid=settings.GENSHIN_UID,
         has_hoyolab_cookies=settings.has_valid_cookie_pair(),
         cookie_storage=_resolve_cookie_storage(request, settings),
@@ -746,6 +760,9 @@ def _apply_settings_update(
         tracker = getattr(request.app.state, "tracker_service", None)
         if tracker is not None:
             tracker.update_capture_settings(updated_settings)
+        if settings.ARTIFACT_HOTKEY != updated_settings.ARTIFACT_HOTKEY:
+            request.app.state.rebind_artifact(updated_settings.ARTIFACT_HOTKEY)
+        request.app.state.overlay.refresh(updated_settings)
         settings = updated_settings
     if cookie_storage is not None:
         request.app.state.cookie_storage = cookie_storage
@@ -753,6 +770,12 @@ def _apply_settings_update(
         prev_gen = int(getattr(request.app.state, "settings_generation", 0))
         request.app.state.settings_generation = prev_gen + 1
     return settings
+
+
+@router.get("/overlay/status")
+async def overlay_status(request: Request) -> dict[str, bool | str | None]:
+    overlay = request.app.state.overlay
+    return {"active": overlay.active, "error": overlay.error}
 
 
 @router.get("/settings", response_model=AppSettingsResponse)
@@ -782,6 +805,33 @@ async def update_app_settings(
     if payload.artifact_hotkey is not None:
         env_updates["ARTIFACT_HOTKEY"] = payload.artifact_hotkey
         model_updates["ARTIFACT_HOTKEY"] = payload.artifact_hotkey
+
+    artifact = payload.artifact_hotkey or settings.ARTIFACT_HOTKEY
+    key = payload.overlay_hotkey or settings.OVERLAY_HOTKEY
+    enabled = (
+        settings.OVERLAY_ENABLED if payload.overlay_enabled is None else payload.overlay_enabled
+    )
+    if artifact == key and not enabled and payload.artifact_hotkey and not payload.overlay_hotkey:
+        # Older clients only send the artifact binding. Keep its previous key free for the overlay.
+        previous = settings.ARTIFACT_HOTKEY
+        if previous != artifact and re.fullmatch(r"F(?:[1-9]|1[01])", previous):
+            key = previous
+        else:
+            key = "F10" if artifact != "F10" else "F9"
+    if artifact == key and (enabled or payload.overlay_hotkey is not None):
+        raise HTTPException(422, detail="Choose different artifact and overlay hotkeys.")
+    if payload.overlay_enabled is not None:
+        if enabled and request.app.state.overlay.window is None:
+            raise HTTPException(409, detail="Use the Windows tray launcher in live mode.")
+        env_updates["OVERLAY_ENABLED"] = str(enabled).lower()
+        model_updates["OVERLAY_ENABLED"] = enabled
+    if payload.overlay_hotkey is not None or key != settings.OVERLAY_HOTKEY:
+        env_updates["OVERLAY_HOTKEY"] = key
+        model_updates["OVERLAY_HOTKEY"] = key
+    if payload.overlay_opacity is not None:
+        opacity = clamp_opacity(payload.overlay_opacity)
+        env_updates["OVERLAY_OPACITY"] = str(opacity)
+        model_updates["OVERLAY_OPACITY"] = opacity
 
     if payload.hdr_mode is not None:
         env_updates["HDR_MODE"] = payload.hdr_mode

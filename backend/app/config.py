@@ -137,6 +137,9 @@ class Settings(BaseSettings):
     )
     ARTIFACT_HOTKEY: str = "F9"
     ENABLE_HOTKEY: bool = True
+    OVERLAY_ENABLED: bool = False
+    OVERLAY_HOTKEY: str = "F10"
+    OVERLAY_OPACITY: int = Field(default=90, ge=75, le=100)
     HDR_MODE: HdrMode = "auto"
     MONITOR_INDEX: int = Field(default=1, ge=1)
     ARTIFACTS_MOCK_FIXTURE: str = ""
@@ -144,6 +147,14 @@ class Settings(BaseSettings):
     MAP_CONFIDENCE_THRESHOLD: float = Field(default=0.55, ge=0.0, le=1.0)
     MAP_SMOOTHING_ALPHA: float = Field(default=0.35, gt=0.0, le=1.0)
     MAP_REFERENCE_PATH: str = ""
+
+    @field_validator("OVERLAY_HOTKEY", mode="before")
+    @classmethod
+    def _overlay_key(cls, value: Any) -> str:
+        key = str(value).strip().upper()
+        if not re.fullmatch(r"F(?:[1-9]|1[01])", key):
+            raise ValueError("Overlay hotkey must be F1 through F11.")
+        return key
 
     @field_validator("ARTIFACT_HOTKEY", mode="before")
     @classmethod
