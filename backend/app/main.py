@@ -35,6 +35,7 @@ from app.security import LocalSecurityMiddleware
 from app.services.hotkey import HotkeyListener
 from app.services.hoyolab import HoyolabService
 from app.services.map_pins import ensure_default_map_pins_seeded
+from app.services.map_sync import MapAssetSyncService
 from app.services.minimap_cv import MinimapTrackerService
 from app.services.ocr_scorer import ArtifactService, warm_ocr_engine
 from app.services.updates import UpdateCheckService
@@ -45,6 +46,7 @@ def create_app(
     *,
     hoyolab_service: HoyolabService | None = None,
     update_service: UpdateCheckService | None = None,
+    map_sync_service: MapAssetSyncService | None = None,
     ws_interval_seconds: float = 60.0,
     enable_hotkey: bool | None = None,
 ) -> FastAPI:
@@ -62,7 +64,13 @@ def create_app(
         notes_service = hoyolab_service or HoyolabService(resolved_settings)
         artifact_service = ArtifactService(resolved_settings)
         artifact_scan_lock = asyncio.Lock()
-        tracker_service = MinimapTrackerService(resolved_settings, ws_hub)
+        resolved_map_sync = map_sync_service or MapAssetSyncService(resolved_settings)
+        resolved_map_sync.recover_interrupted_commit()
+        tracker_service = MinimapTrackerService(
+            resolved_settings,
+            ws_hub,
+            ensure_teyvat_ready=resolved_map_sync.recover_interrupted_commit,
+        )
         app_update_service = update_service or UpdateCheckService(resolved_settings)
 
         application.state.settings = resolved_settings
@@ -73,6 +81,7 @@ def create_app(
         application.state.artifact_scan_lock = artifact_scan_lock
         application.state.tracker_service = tracker_service
         application.state.update_service = app_update_service
+        application.state.map_sync_service = resolved_map_sync
 
         should_enable_hotkey = (
             enable_hotkey
@@ -113,6 +122,7 @@ def create_app(
         try:
             yield
         finally:
+            await resolved_map_sync.aclose()
             await app_update_service.aclose()
             await tracker_service.stop()
             if hotkey_listener is not None:

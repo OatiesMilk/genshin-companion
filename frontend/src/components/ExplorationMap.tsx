@@ -113,6 +113,9 @@ interface ExplorationMapProps {
   onSearchQueryChange: (query: string) => void;
   trackerStatus: TrackerStatusResponse | null;
   mapConfig?: MapConfigResponse | null;
+  mapAssetRevision?: number;
+  mapUpdateAvailable?: boolean;
+  onOpenSettings?: () => void;
   trackerBusy: boolean;
   playerPosition: PlayerPosition | null;
   autoFollow: boolean;
@@ -418,6 +421,9 @@ export function ExplorationMap({
   onSearchQueryChange,
   trackerStatus,
   mapConfig,
+  mapAssetRevision = 0,
+  mapUpdateAvailable = false,
+  onOpenSettings,
   trackerBusy,
   playerPosition,
   autoFollow,
@@ -579,7 +585,7 @@ export function ExplorationMap({
     return () => {
       active = false;
     };
-  }, [activeMapKey]);
+  }, [activeMapKey, mapAssetRevision]);
 
   // Detect overlapping/stacked nodes within 32 world units so players can toggle
   // closely packed specialties (e.g. 2-3 Violetgrass on the same cliff) from one popup.
@@ -1068,8 +1074,8 @@ export function ExplorationMap({
 
     if (hasMatchedConfig && cfgHasReferenceMap && cfgReferenceUrl) {
       const refUrl = cfgReferenceUrl.includes("?")
-        ? `${cfgReferenceUrl}&v=clean1`
-        : `${cfgReferenceUrl}?v=clean1`;
+        ? `${cfgReferenceUrl}&v=clean1_${mapAssetRevision}`
+        : `${cfgReferenceUrl}?v=clean1_${mapAssetRevision}`;
       const overlay = L.imageOverlay(refUrl, MAP_BOUNDS, {
         interactive: false,
         opacity: surfaceOpacity,
@@ -1081,8 +1087,8 @@ export function ExplorationMap({
 
     if (hasMatchedConfig && cfgTilesUrl) {
       const cacheBustedUrl = cfgTilesUrl.includes("?")
-        ? `${cfgTilesUrl}&v=p0_2`
-        : `${cfgTilesUrl}?v=p0_2`;
+        ? `${cfgTilesUrl}&v=p0_2_${mapAssetRevision}`
+        : `${cfgTilesUrl}?v=p0_2_${mapAssetRevision}`;
       const hdLayer = L.tileLayer(cacheBustedUrl, {
         minZoom: 3,
         maxZoom,
@@ -1115,6 +1121,7 @@ export function ExplorationMap({
     cfgTilesUrl,
     cfgMaxZoom,
     cfgMaxNativeZoom,
+    mapAssetRevision,
   ]);
 
   // Only show fallback TeyvatGridLayer when no reference map image is available; dim surface layers in underground mode
@@ -1769,6 +1776,18 @@ export function ExplorationMap({
               sidebarCollapsed ? "mr-40" : ""
             }`}
           >
+            {mapUpdateAvailable && onOpenSettings && (
+              <button
+                type="button"
+                onClick={onOpenSettings}
+                title="New HoYoLAB map data available — open Settings to sync"
+                className="ui-glass-bar inline-flex h-9 items-center gap-1.5 rounded-xl border border-ui-gold-border bg-ui-gold-soft px-2.5 text-sm font-semibold text-ui-gold-text hover:bg-ui-hover transition-colors duration-150"
+              >
+                <RefreshCw className="w-4 h-4" />
+                <span className="hidden xl:inline">Map Update</span>
+              </button>
+            )}
+
             {/* Confidence / Signal Status Pill */}
             <div
               className={`inline-flex h-9 items-center gap-1.5 px-2.5 rounded-xl border text-sm font-semibold tabular-nums ${confidenceToneClass}`}

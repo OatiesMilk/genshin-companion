@@ -22,6 +22,7 @@ import type {
   FarmingGoalUpdate,
   GoodExportResponse,
   HealthResponse,
+  MapAssetsStatusResponse,
   MapConfigResponse,
   MapPinCreate,
   MapPinResponse,
@@ -573,6 +574,17 @@ export const api = {
       headers: {
         "X-Genshin-Companion-Action": "updater",
       },
+    });
+  },
+
+  getMapAssetsStatus(force = false): Promise<MapAssetsStatusResponse> {
+    const query = force ? "?force=true" : "";
+    return request<MapAssetsStatusResponse>(`/api/map/assets/status${query}`);
+  },
+
+  syncMapAssets(): Promise<MapAssetsStatusResponse> {
+    return request<MapAssetsStatusResponse>("/api/map/assets/sync", {
+      method: "POST",
     });
   },
 };

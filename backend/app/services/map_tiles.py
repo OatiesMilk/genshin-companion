@@ -17,7 +17,7 @@ from typing import Any
 
 from PIL import Image
 
-from app.paths import get_map_user_dir
+from app.paths import MAP_ASSETS_IO_LOCK, get_map_user_dir
 from app.services.underground_floors import fetch_allowed_cdn_bytes
 
 _SAFE_MAP_VERSION_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
@@ -45,15 +45,16 @@ def _transparent_tile_png() -> bytes:
 
 
 def load_teyvat_meta(meta_path: Path = DEFAULT_META_PATH) -> dict[str, Any] | None:
-    if not meta_path.exists():
-        return None
-    try:
-        data = json.loads(meta_path.read_text(encoding="utf-8"))
-        if not isinstance(data, dict) or not is_safe_map_version(data.get("map_version")):
+    with MAP_ASSETS_IO_LOCK:
+        if not meta_path.exists():
             return None
-        return data
-    except Exception:
-        return None
+        try:
+            data = json.loads(meta_path.read_text(encoding="utf-8"))
+            if not isinstance(data, dict) or not is_safe_map_version(data.get("map_version")):
+                return None
+            return data
+        except Exception:
+            return None
 
 
 def _fetch_hoyolab_raw_tile(

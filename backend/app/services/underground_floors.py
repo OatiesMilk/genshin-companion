@@ -13,7 +13,7 @@ from typing import Any
 import httpx
 from PIL import Image
 
-from app.paths import get_map_user_dir
+from app.paths import MAP_ASSETS_IO_LOCK, get_map_user_dir
 from app.schemas.map import (
     SubMapKey,
     UndergroundFloorOverlay,
@@ -160,39 +160,40 @@ def _load_catalog(
 ) -> tuple[tuple[CachedFloorEntry, ...], dict[int, CachedFloorEntry]]:
     base_dir = underground_dir if underground_dir is not None else DEFAULT_UNDERGROUND_DIR
     floors_path = base_dir / "floors.json"
-    if not floors_path.is_file():
-        return (), {}
+    with MAP_ASSETS_IO_LOCK:
+        if not floors_path.is_file():
+            return (), {}
 
-    path_key = str(floors_path.resolve())
-    try:
-        mtime = floors_path.stat().st_mtime
-    except OSError:
-        return (), {}
+        path_key = str(floors_path.resolve())
+        try:
+            mtime = floors_path.stat().st_mtime
+        except OSError:
+            return (), {}
 
-    cached = _CATALOG_CACHE.get(path_key)
-    if cached is not None and cached[0] == mtime:
-        return cached[1], cached[2]
+        cached = _CATALOG_CACHE.get(path_key)
+        if cached is not None and cached[0] == mtime:
+            return cached[1], cached[2]
 
-    try:
-        raw = json.loads(floors_path.read_text(encoding="utf-8"))
-    except Exception:
-        return (), {}
+        try:
+            raw = json.loads(floors_path.read_text(encoding="utf-8"))
+        except Exception:
+            return (), {}
 
-    raw_floors = raw.get("floors", []) if isinstance(raw, dict) else []
-    entries: list[CachedFloorEntry] = []
-    by_id: dict[int, CachedFloorEntry] = {}
-    for item in raw_floors:
-        if not isinstance(item, dict):
-            continue
-        parsed = _parse_floor_entry(item)
-        if parsed is None or parsed.floor_id in by_id:
-            continue
-        entries.append(parsed)
-        by_id[parsed.floor_id] = parsed
+        raw_floors = raw.get("floors", []) if isinstance(raw, dict) else []
+        entries: list[CachedFloorEntry] = []
+        by_id: dict[int, CachedFloorEntry] = {}
+        for item in raw_floors:
+            if not isinstance(item, dict):
+                continue
+            parsed = _parse_floor_entry(item)
+            if parsed is None or parsed.floor_id in by_id:
+                continue
+            entries.append(parsed)
+            by_id[parsed.floor_id] = parsed
 
-    entries_tuple = tuple(entries)
-    _CATALOG_CACHE[path_key] = (mtime, entries_tuple, by_id)
-    return entries_tuple, by_id
+        entries_tuple = tuple(entries)
+        _CATALOG_CACHE[path_key] = (mtime, entries_tuple, by_id)
+        return entries_tuple, by_id
 
 
 def fetch_allowed_cdn_bytes(

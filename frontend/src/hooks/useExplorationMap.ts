@@ -72,6 +72,7 @@ export function useExplorationMap({
   const [trackerStatus, setTrackerStatus] =
     useState<TrackerStatusResponse | null>(null);
   const [mapConfig, setMapConfig] = useState<MapConfigResponse | null>(null);
+  const [mapAssetRevision, setMapAssetRevision] = useState(0);
   const [trackerBusy, setTrackerBusy] = useState(false);
   const [playerPosition, setPlayerPosition] = useState<PlayerPosition | null>(
     null
@@ -534,6 +535,28 @@ export function useExplorationMap({
       ? (playerPosition.active_floor_name ?? null)
       : null;
 
+  const refreshMapAssets = useCallback(async () => {
+    const currentKey = activeMapKeyRef.current;
+    const [configRes, submapsRes, floorsRes] = await Promise.allSettled([
+      api.getSubmapConfig(currentKey),
+      api.getSubmaps(),
+      api.getUndergroundFloors("teyvat"),
+    ]);
+    if (submapsRes.status === "fulfilled") {
+      setSubmaps(submapsRes.value);
+    }
+    if (floorsRes.status === "fulfilled") {
+      setUndergroundFloors(floorsRes.value.floors);
+    }
+    if (
+      configRes.status === "fulfilled" &&
+      activeMapKeyRef.current === currentKey
+    ) {
+      setMapConfig(configRes.value);
+    }
+    setMapAssetRevision((prev) => prev + 1);
+  }, []);
+
   const filteredPins = useMemo(
     () =>
       filterMapPins(filterPinsForSubmap(pins, activeMapKey), {
@@ -568,6 +591,8 @@ export function useExplorationMap({
     setSearchQuery,
     trackerStatus,
     mapConfig,
+    mapAssetRevision,
+    refreshMapAssets,
     trackerBusy,
     playerPosition,
     autoFollow,

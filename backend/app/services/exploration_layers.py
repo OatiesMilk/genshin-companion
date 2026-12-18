@@ -10,7 +10,7 @@ from pathlib import Path
 import aiosqlite
 
 from app.db import get_connection_lock
-from app.paths import get_map_user_dir
+from app.paths import MAP_ASSETS_IO_LOCK, get_map_user_dir
 from app.schemas.map import (
     ExplorationLayerKey,
     ExplorationLayerNode,
@@ -112,38 +112,41 @@ def load_exploration_layers(
         return _empty_layers(canonical_map)
 
     cache_key = (str(resolved_path.resolve()), canonical_map)
-    mtime = resolved_path.stat().st_mtime
-    cached = _CACHE_STATE.get(cache_key)
-    if cached is not None and cached[0] == mtime:
-        return cached[1]
+    with MAP_ASSETS_IO_LOCK:
+        if not resolved_path.exists():
+            return _empty_layers(canonical_map)
+        mtime = resolved_path.stat().st_mtime
+        cached = _CACHE_STATE.get(cache_key)
+        if cached is not None and cached[0] == mtime:
+            return cached[1]
 
-    raw = json.loads(resolved_path.read_text(encoding="utf-8"))
-    raw_layers = raw.get("layers", {}) if isinstance(raw, dict) else {}
+        raw = json.loads(resolved_path.read_text(encoding="utf-8"))
+        raw_layers = raw.get("layers", {}) if isinstance(raw, dict) else {}
 
-    result: dict[ExplorationLayerKey, CachedLayerEntry] = {}
-    for layer_key, default_label in _layer_order_for_map(canonical_map):
-        entry_raw = raw_layers.get(layer_key, {})
-        label = str(entry_raw.get("label") or default_label)
-        nodes_raw = entry_raw.get("nodes", [])
-        nodes = tuple(
-            CachedLayerNode(
-                node_id=str(item["node_id"]),
-                subtype=str(item["subtype"]).replace("\xa0", " "),
-                x=float(item["x"]),
-                y=float(item["y"]),
+        result: dict[ExplorationLayerKey, CachedLayerEntry] = {}
+        for layer_key, default_label in _layer_order_for_map(canonical_map):
+            entry_raw = raw_layers.get(layer_key, {})
+            label = str(entry_raw.get("label") or default_label)
+            nodes_raw = entry_raw.get("nodes", [])
+            nodes = tuple(
+                CachedLayerNode(
+                    node_id=str(item["node_id"]),
+                    subtype=str(item["subtype"]).replace("\xa0", " "),
+                    x=float(item["x"]),
+                    y=float(item["y"]),
+                )
+                for item in nodes_raw
+                if isinstance(item, dict) and "node_id" in item
             )
-            for item in nodes_raw
-            if isinstance(item, dict) and "node_id" in item
-        )
-        result[layer_key] = CachedLayerEntry(
-            layer_key=layer_key,
-            label=label,
-            nodes=nodes,
-            node_ids=frozenset(n.node_id for n in nodes),
-        )
+            result[layer_key] = CachedLayerEntry(
+                layer_key=layer_key,
+                label=label,
+                nodes=nodes,
+                node_ids=frozenset(n.node_id for n in nodes),
+            )
 
-    _CACHE_STATE[cache_key] = (mtime, result)
-    return result
+        _CACHE_STATE[cache_key] = (mtime, result)
+        return result
 
 
 def _validate_layer_key(layer_key: str, *, map_key: SubMapKey = "teyvat") -> ExplorationLayerKey:

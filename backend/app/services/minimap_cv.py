@@ -7,7 +7,7 @@ import math
 import sys
 import time
 from collections import OrderedDict
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from contextlib import suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -1612,9 +1612,11 @@ class MinimapTrackerService:
         *,
         submaps_dir: Path | None = None,
         underground_dir: Path | None = None,
+        ensure_teyvat_ready: Callable[[], bool] | None = None,
     ) -> None:
         self.settings = settings
         self.ws_hub = ws_hub
+        self._ensure_teyvat_ready = ensure_teyvat_ready
         self._submaps_dir = (
             submaps_dir if submaps_dir is not None else submaps_service.DEFAULT_SUBMAPS_DIR
         )
@@ -1632,7 +1634,7 @@ class MinimapTrackerService:
             self.reference_map: ReferenceMap | None = reference_map
             self._reference_maps[self._active_map_key] = reference_map
         else:
-            loaded = ReferenceMap.from_settings(settings)
+            loaded = ReferenceMap.from_settings(settings) if self._teyvat_ready() else None
             self.reference_map = loaded
             if loaded is not None:
                 self._reference_maps["teyvat"] = loaded
@@ -1661,10 +1663,15 @@ class MinimapTrackerService:
     def mode(self) -> TrackerMode:
         return "mock" if self.settings.MOCK_MODE else "live"
 
+    def _teyvat_ready(self) -> bool:
+        return self._ensure_teyvat_ready is None or self._ensure_teyvat_ready()
+
     def _get_or_load_reference_map(self, map_key: SubMapKey) -> ReferenceMap | None:
         cached = self._reference_maps.get(map_key)
         if cached is not None:
             return cached
+        if map_key == "teyvat" and not self._teyvat_ready():
+            return None
         loaded = ReferenceMap.from_submap(
             self.settings,
             map_key,
@@ -1945,6 +1952,29 @@ class MinimapTrackerService:
             snapshot = self.status()
             await self.ws_hub.broadcast_tracker_status(snapshot)
             return snapshot
+
+    async def reload_reference_maps(self) -> None:
+        """Drop cached reference atlases/underground floors and reload the active map."""
+        active_key = self._active_map_key
+        if active_key == "teyvat" and not await asyncio.to_thread(self._teyvat_ready):
+            reloaded = None
+        else:
+            reloaded = await asyncio.to_thread(
+                ReferenceMap.from_submap,
+                self.settings,
+                active_key,
+                submaps_dir=self._submaps_dir,
+            )
+        async with self._lock:
+            self._reference_maps.clear()
+            _UNDERGROUND_FLOOR_CACHE.clear()
+            if self._active_map_key != active_key:
+                reloaded = self._get_or_load_reference_map(self._active_map_key)
+            elif reloaded is not None:
+                self._reference_maps[active_key] = reloaded
+            self.reference_map = reloaded
+            self._state_epoch += 1
+            self._underground_scan_offset = 0
 
     async def _run_loop(self) -> None:
         interval = 1.0 / max(1.0, float(self.settings.MAP_TRACKER_HZ))

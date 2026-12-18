@@ -8,10 +8,12 @@ from fastapi.responses import FileResponse
 
 from app.config import Settings
 from app.db import get_db
+from app.paths import MAP_ASSETS_IO_LOCK
 from app.schemas.map import (
     ExplorationLayerResponse,
     ExplorationLayerSummary,
     ExplorationNodeToggleResponse,
+    MapAssetsStatusResponse,
     MapConfigResponse,
     MapPinCreate,
     MapPinResponse,
@@ -27,6 +29,7 @@ from app.schemas.map import (
 )
 from app.services import exploration_layers as exploration_layers_service
 from app.services import map_pins as map_pins_service
+from app.services import map_sync as map_sync_service
 from app.services import map_tiles as map_tiles_service
 from app.services import material_spawns as material_spawns_service
 from app.services import submaps as submaps_service
@@ -72,26 +75,37 @@ async def get_submap_config_endpoint(
         ) from exc
 
 
+def _read_submap_reference_bytes(settings: Settings, map_key: str) -> bytes | None:
+    with MAP_ASSETS_IO_LOCK:
+        ref_path = submaps_service.resolve_reference_image_for_map(settings, map_key)
+        if ref_path is None:
+            return None
+        try:
+            return ref_path.read_bytes()
+        except FileNotFoundError:
+            return None
+
+
 @router.get("/submaps/{map_key}/reference")
 async def get_submap_reference_image(
     map_key: str,
     request: Request,
-) -> FileResponse:
+) -> Response:
     settings: Settings = request.app.state.settings
     try:
-        ref_path = submaps_service.resolve_reference_image_for_map(settings, map_key)
+        image_bytes = await asyncio.to_thread(_read_submap_reference_bytes, settings, map_key)
     except submaps_service.UnknownSubMapError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(exc),
         ) from exc
-    if ref_path is None:
+    if image_bytes is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"No reference map image is cached for '{map_key}'.",
         )
-    return FileResponse(
-        path=ref_path,
+    return Response(
+        content=image_bytes,
         media_type="image/png",
         headers={"Cache-Control": "no-cache"},
     )
@@ -172,23 +186,37 @@ _ALLOWED_REFERENCE_MEDIA_TYPES: dict[str, str] = {
 }
 
 
+def _read_teyvat_reference_bytes(settings: Settings) -> tuple[bytes, str]:
+    with MAP_ASSETS_IO_LOCK:
+        ref_path = ReferenceMap.resolve_reference_path(settings)
+        if ref_path is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="No Teyvat reference map image is configured (set MAP_REFERENCE_PATH).",
+            )
+        media_type = _ALLOWED_REFERENCE_MEDIA_TYPES.get(ref_path.suffix.lower())
+        if media_type is None:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Unsupported reference map image format.",
+            )
+        try:
+            return ref_path.read_bytes(), media_type
+        except FileNotFoundError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="No Teyvat reference map image is configured (set MAP_REFERENCE_PATH).",
+            ) from exc
+
+
 @router.get("/reference")
-async def get_map_reference_image(request: Request) -> FileResponse:
+async def get_map_reference_image(request: Request) -> Response:
     settings: Settings = request.app.state.settings
-    ref_path = ReferenceMap.resolve_reference_path(settings)
-    if ref_path is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="No Teyvat reference map image is configured (set MAP_REFERENCE_PATH).",
-        )
-    media_type = _ALLOWED_REFERENCE_MEDIA_TYPES.get(ref_path.suffix.lower())
-    if media_type is None:
-        raise HTTPException(
-            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-            detail="Unsupported reference map image format.",
-        )
-    return FileResponse(
-        path=ref_path,
+    image_bytes, media_type = await asyncio.to_thread(
+        _read_teyvat_reference_bytes, settings
+    )
+    return Response(
+        content=image_bytes,
         media_type=media_type,
         headers={"Cache-Control": "no-cache"},
     )
@@ -547,3 +575,19 @@ async def get_underground_floor_image(
         media_type="image/png",
         headers={"Cache-Control": "public, max-age=86400"},
     )
+
+
+@router.get("/assets/status", response_model=MapAssetsStatusResponse)
+async def get_map_assets_status(
+    request: Request,
+    force: bool = Query(default=False),
+) -> MapAssetsStatusResponse:
+    svc: map_sync_service.MapAssetSyncService = request.app.state.map_sync_service
+    return await svc.check_status(force=force)
+
+
+@router.post("/assets/sync", response_model=MapAssetsStatusResponse)
+async def sync_map_assets(request: Request) -> MapAssetsStatusResponse:
+    svc: map_sync_service.MapAssetSyncService = request.app.state.map_sync_service
+    tracker: MinimapTrackerService = request.app.state.tracker_service
+    return await svc.start_sync(tracker_service=tracker)

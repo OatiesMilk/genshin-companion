@@ -887,3 +887,22 @@ export interface UpdateInstallStatusResponse {
   install_mode: InstallMode;
   server_instance_id?: string;
 }
+
+export type MapAssetSyncState =
+  | "idle"
+  | "checking"
+  | "syncing"
+  | "completed"
+  | "error";
+
+export interface MapAssetsStatusResponse {
+  state: MapAssetSyncState;
+  local_version: string | null;
+  latest_version: string | null;
+  update_available: boolean;
+  progress_percent: number | null;
+  stage: string;
+  last_checked_at: string | null;
+  last_synced_at: string | null;
+  error: string | null;
+}

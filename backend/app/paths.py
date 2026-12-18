@@ -7,6 +7,7 @@ import os
 import shutil
 import sys
 import tempfile
+import threading
 import time
 from collections.abc import Iterator
 from pathlib import Path
@@ -14,6 +15,9 @@ from typing import Literal
 
 APP_NAME = "GenshinCompanion"
 APP_VERSION = "0.4.6"
+
+# Synchronizes concurrent reads and transactional swaps of Teyvat map assets.
+MAP_ASSETS_IO_LOCK = threading.RLock()
 
 _TOP_LEVEL_MAP_FILES = (
     "teyvat.png",

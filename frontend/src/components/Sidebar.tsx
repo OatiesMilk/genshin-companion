@@ -33,6 +33,7 @@ import type {
   FarmingGoalCreate,
   FarmingGoalResponse,
   FarmingGoalUpdate,
+  MapAssetsStatusResponse,
   MaterialOverlayResponse,
   NotesResponse,
   PlannerCatalogResponse,
@@ -138,6 +139,11 @@ interface SidebarProps {
   onClearArtifactHistory: () => Promise<void>;
   onExportArtifactsGood: () => Promise<void>;
   nowMs: number;
+  settingsOpen?: boolean;
+  onSettingsOpenChange?: (open: boolean) => void;
+  mapAssetsStatus?: MapAssetsStatusResponse | null;
+  onMapAssetsStatusChange?: (status: MapAssetsStatusResponse) => void;
+  onMapAssetsSynced?: () => void;
 }
 
 const TABS: {
@@ -210,8 +216,22 @@ export function Sidebar({
   onClearArtifactHistory,
   onExportArtifactsGood,
   nowMs,
+  settingsOpen: controlledSettingsOpen,
+  onSettingsOpenChange,
+  mapAssetsStatus = null,
+  onMapAssetsStatusChange,
+  onMapAssetsSynced,
 }: SidebarProps) {
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [uncontrolledSettingsOpen, setUncontrolledSettingsOpen] =
+    useState(false);
+  const settingsOpen = controlledSettingsOpen ?? uncontrolledSettingsOpen;
+  const setSettingsOpen = useCallback(
+    (next: boolean) => {
+      setUncontrolledSettingsOpen(next);
+      onSettingsOpenChange?.(next);
+    },
+    [onSettingsOpenChange]
+  );
   const [welcomeOpen, setWelcomeOpen] = useState(false);
   const [appSettings, setAppSettings] = useState<
     AppSettingsResponse | null | undefined
@@ -363,17 +383,42 @@ export function Sidebar({
     : 0;
   const miniNearCap = miniResin ? miniResin.effectiveResin >= 180 : false;
 
+  const modals = (
+    <>
+      <SettingsModal
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        onSettingsSaved={handleSettingsSaved}
+        updateInfo={updateInfo}
+        onUpdateInfoChange={setUpdateInfo}
+        mapAssetsStatus={mapAssetsStatus}
+        onMapAssetsStatusChange={onMapAssetsStatusChange}
+        onMapAssetsSynced={onMapAssetsSynced}
+      />
+
+      <WelcomeModal
+        open={welcomeOpen}
+        settings={appSettings ?? null}
+        onClose={() => setWelcomeOpen(false)}
+        onSettingsSaved={handleSettingsSaved}
+      />
+    </>
+  );
+
   if (collapsed) {
     return (
-      <button
-        type="button"
-        onClick={onToggleCollapse}
-        aria-label="Expand sidebar panel"
-        className="ui-glass-bar fixed top-4 right-4 z-30 inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold text-ui-gold-text hover:bg-ui-hover transition-colors duration-150"
-      >
-        <CaretLeft className="w-4 h-4" weight="bold" />
-        <span>Expand Panel</span>
-      </button>
+      <>
+        <button
+          type="button"
+          onClick={onToggleCollapse}
+          aria-label="Expand sidebar panel"
+          className="ui-glass-bar fixed top-4 right-4 z-30 inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold text-ui-gold-text hover:bg-ui-hover transition-colors duration-150"
+        >
+          <CaretLeft className="w-4 h-4" weight="bold" />
+          <span>Expand Panel</span>
+        </button>
+        {modals}
+      </>
     );
   }
 
@@ -478,7 +523,8 @@ export function Sidebar({
               className="relative inline-flex h-8 w-8 items-center justify-center rounded-lg bg-ui-inset hover:bg-ui-hover border border-ui-subtle text-ui-secondary hover:text-ui-primary transition-colors duration-150"
             >
               <GearSix className="w-4 h-4" weight="duotone" />
-              {updateInfo?.update_available && (
+              {(updateInfo?.update_available ||
+                mapAssetsStatus?.update_available) && (
                 <span
                   aria-hidden="true"
                   className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-ui-gold ring-2 ring-[var(--bg-surface)]"
@@ -635,20 +681,7 @@ export function Sidebar({
         )}
       </div>
 
-      <SettingsModal
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        onSettingsSaved={handleSettingsSaved}
-        updateInfo={updateInfo}
-        onUpdateInfoChange={setUpdateInfo}
-      />
-
-      <WelcomeModal
-        open={welcomeOpen}
-        settings={appSettings ?? null}
-        onClose={() => setWelcomeOpen(false)}
-        onSettingsSaved={handleSettingsSaved}
-      />
+      {modals}
     </aside>
   );
 }

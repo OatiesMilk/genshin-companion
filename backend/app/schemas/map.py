@@ -331,3 +331,18 @@ class UndergroundFloorsResponse(BaseModel):
     total_count: int = Field(ge=0)
     cached_image_count: int = Field(ge=0)
     floors: list[UndergroundFloorOverlay]
+
+
+MapAssetSyncState = Literal["idle", "checking", "syncing", "completed", "error"]
+
+
+class MapAssetsStatusResponse(BaseModel):
+    state: MapAssetSyncState = "idle"
+    local_version: str | None = None
+    latest_version: str | None = None
+    update_available: bool = False
+    progress_percent: float | None = Field(default=None, ge=0.0, le=100.0)
+    stage: str = ""
+    last_checked_at: datetime | None = None
+    last_synced_at: datetime | None = None
+    error: str | None = None

@@ -4,6 +4,7 @@ import { Sidebar, type SidebarTab } from "./components/Sidebar";
 import { useArtifacts } from "./hooks/useArtifacts";
 import { useExplorationMap } from "./hooks/useExplorationMap";
 import { useIntervalTick } from "./hooks/useIntervalTick";
+import { useMapAssetsSync } from "./hooks/useMapAssetsSync";
 import { useTheme } from "./hooks/useTheme";
 import { useWebSocket } from "./hooks/useWebSocket";
 import { api } from "./lib/api";
@@ -48,6 +49,7 @@ export function App() {
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState<SidebarTab>("daily");
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const [notes, setNotes] = useState<NotesResponse | null>(null);
   const [notesLoading, setNotesLoading] = useState(true);
@@ -152,9 +154,16 @@ export function App() {
     wsState: connectionState,
     onMaterialNodeChanged: handleMaterialNodeChanged,
   });
-  const { activeMaterialOverlay, refreshMaterialOverlay } = explorationMap;
+  const { activeMaterialOverlay, refreshMaterialOverlay, refreshMapAssets } =
+    explorationMap;
   playerPosHandlerRef.current = explorationMap.handleWsPlayerPosition;
   trackerStatusHandlerRef.current = explorationMap.handleWsTrackerStatus;
+
+  const { mapAssetsStatus, updateMapAssetsStatus } = useMapAssetsSync({
+    onSynced: () => {
+      void refreshMapAssets();
+    },
+  });
 
   const loadPlannerState = useCallback(async () => {
     const [todayRes, goalsRes, buildsRes, weaponBuildsRes] =
@@ -645,6 +654,9 @@ export function App() {
         onSearchQueryChange={explorationMap.setSearchQuery}
         trackerStatus={explorationMap.trackerStatus}
         mapConfig={explorationMap.mapConfig}
+        mapAssetRevision={explorationMap.mapAssetRevision}
+        mapUpdateAvailable={Boolean(mapAssetsStatus?.update_available)}
+        onOpenSettings={() => setSettingsOpen(true)}
         trackerBusy={explorationMap.trackerBusy}
         playerPosition={explorationMap.playerPosition}
         autoFollow={explorationMap.autoFollow}
@@ -724,6 +736,13 @@ export function App() {
         onClearArtifactHistory={handleClearArtifactHistory}
         onExportArtifactsGood={handleExportArtifactsGood}
         nowMs={nowMs}
+        settingsOpen={settingsOpen}
+        onSettingsOpenChange={setSettingsOpen}
+        mapAssetsStatus={mapAssetsStatus}
+        onMapAssetsStatusChange={updateMapAssetsStatus}
+        onMapAssetsSynced={() => {
+          void refreshMapAssets();
+        }}
       />
     </main>
   );
