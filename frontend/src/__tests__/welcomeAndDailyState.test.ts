@@ -400,10 +400,14 @@ describe("Track A: no-offline-wording guarantee & required UI copy", () => {
   });
 
   it("serializes overlapping connection mutations via FIFO coordinator in SettingsModal.tsx and WelcomeModal.tsx", async () => {
-    const [settingsModalSrc, welcomeModalSrc] = await Promise.all([
+    const [settingsModalSrc, welcomeModalSrc, connectionSrc] = await Promise.all([
       readSourceFile("../components/SettingsModal.tsx"),
       readSourceFile("../components/WelcomeModal.tsx"),
+      readSourceFile("../hooks/useHoYoLabConnection.ts"),
     ]);
+    expect(connectionSrc).toMatch(
+      /enqueueSettingsMutation\([\s\S]*?api\.signInHoYoLab\([\s\S]*?api\.importBrowserCookies\([\s\S]*?publishCommittedSettings\(next\)/
+    );
 
     expect(settingsModalSrc).toContain("settingsMutationBusy");
     expect(settingsModalSrc).toContain("enqueueSettingsMutation");
@@ -428,7 +432,7 @@ describe("Track A: no-offline-wording guarantee & required UI copy", () => {
       /handleSave[\s\S]*?clearUnchangedDirtyFields\(/
     );
     expect(settingsModalSrc).toMatch(
-      /handleImportFromBrowser[\s\S]*?if\s*\(settingsMutationBusy\)\s*return;[\s\S]*?enqueueSettingsMutation\(/
+      /handleConnect[\s\S]*?if\s*\(settingsMutationBusy\)\s*return;[\s\S]*?connection\.connect\(method, rememberCookies\)/
     );
     expect(settingsModalSrc).toMatch(
       /handleDisconnectHoyolab[\s\S]*?if\s*\(settingsMutationBusy\)\s*return;[\s\S]*?enqueueSettingsMutation\(/
@@ -449,7 +453,7 @@ describe("Track A: no-offline-wording guarantee & required UI copy", () => {
       /subscribeCommittedSettings\(\(committed\)\s*=>\s*\{[\s\S]*?applyCommittedStep2Fields\(committed\)/
     );
     expect(welcomeModalSrc).toMatch(
-      /handleImportFromBrowser[\s\S]*?if\s*\(welcomeMutationBusy\)\s*return;[\s\S]*?enqueueSettingsMutation\([\s\S]*?applyCommittedStep2Fields\(updated\)/
+      /handleConnect[\s\S]*?if\s*\(welcomeMutationBusy\)\s*return;[\s\S]*?connection\.connect\(method, rememberCookies\)[\s\S]*?applyCommittedStep2Fields\(updated\)/
     );
     expect(welcomeModalSrc).toMatch(
       /handleStartUsingCompanion[\s\S]*?if\s*\(welcomeMutationBusy\)\s*return;[\s\S]*?enqueueSettingsMutation\([\s\S]*?reconcileWelcomeStep2WithCommitted\(/

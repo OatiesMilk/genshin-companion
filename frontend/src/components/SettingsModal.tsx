@@ -5,7 +5,6 @@ import {
   Database,
   DownloadSimple,
   GearSix,
-  Globe,
   Lock,
   MapPin,
   SignOut,
@@ -14,8 +13,10 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { api } from "../lib/api";
-import { browserImportHelp, useManualSession } from "../hooks/useManualSession";
-import { HoYoLabLink, ManualSessionPaste } from "./ManualSessionPaste";
+import { connectionError, useHoYoLabConnection, type ConnectionMethod } from "../hooks/useHoYoLabConnection";
+import { HoYoLabConnection } from "./HoYoLabConnection";
+import { useManualSession } from "../hooks/useManualSession";
+import { ManualSessionPaste } from "./ManualSessionPaste";
 import {
   buildReconciledSettingsUpdatePayload,
   clearUnchangedDirtyFields,
@@ -41,7 +42,6 @@ import type {
   HdrMode,
   OverlayPreferences,
   BackupExportPayload,
-  BrowserChoice,
   MapAssetsStatusResponse,
   UpdateCheckResponse,
   UpdateInstallStatusResponse,
@@ -96,14 +96,6 @@ const SERVER_REGIONS = [
   { value: "sar", label: "TW / HK / MO (UTC+8)" },
 ];
 
-const BROWSER_CHOICES: { value: BrowserChoice; label: string }[] = [
-  { value: "auto", label: "Auto-detect Browser" },
-  { value: "edge", label: "Microsoft Edge" },
-  { value: "chrome", label: "Google Chrome" },
-  { value: "brave", label: "Brave" },
-  { value: "firefox", label: "Firefox" },
-];
-
 export function SettingsModal({
   open,
   onClose,
@@ -132,7 +124,7 @@ export function SettingsModal({
 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [importingBrowser, setImportingBrowser] = useState(false);
+  const connection = useHoYoLabConnection(open);
   const [disconnecting, setDisconnecting] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -168,7 +160,6 @@ export function SettingsModal({
   const [genshinUid, setGenshinUid] = useState("");
 
   // HoYoLAB browser import & session-only default
-  const [browserChoice, setBrowserChoice] = useState<BrowserChoice>("auto");
   const [rememberCookies, setRememberCookies] = useState(false);
   const manual = useManualSession(open);
 
@@ -201,7 +192,7 @@ export function SettingsModal({
     genshinUid,
     rememberCookies,
   };
-  const settingsMutationBusy = saving || importingBrowser || disconnecting;
+  const settingsMutationBusy = saving || connection.pending !== null || disconnecting;
 
   const markFieldDirty = useCallback((field: SettingsFormField) => {
     dirtyFieldsRef.current.add(field);
@@ -445,21 +436,13 @@ export function SettingsModal({
 
   if (!open) return null;
 
-  const handleImportFromBrowser = async () => {
+  const handleConnect = async (method: ConnectionMethod) => {
     if (settingsMutationBusy) return;
     const submittedSession = formSessionRef.current;
-    setImportingBrowser(true);
     setError(null);
     setNotice(null);
     try {
-      const updated = await enqueueSettingsMutation(async () => {
-        const next = await api.importBrowserCookies({
-          browser: browserChoice,
-          persist_cookies: rememberCookies,
-        });
-        publishCommittedSettings(next);
-        return next;
-      });
+      const updated = await connection.connect(method, rememberCookies);
       if (!mountedRef.current) return;
       baseRevisionRef.current = getCommittedSettingsRevision();
       applyCommittedSnapshot(updated);
@@ -467,19 +450,15 @@ export function SettingsModal({
         manual.reset();
         setNotice(
           rememberCookies
-            ? "HoYoLAB session imported and saved locally."
+            ? "HoYoLAB connected and saved locally."
             : "HoYoLAB session connected (RAM only — clears when you quit)."
         );
       }
-    } catch {
+    } catch (error) {
       if (!mountedRef.current || submittedSession !== formSessionRef.current) {
         return;
       }
-      setError(browserImportHelp);
-    } finally {
-      if (mountedRef.current) {
-        setImportingBrowser(false);
-      }
+      setError(connectionError(method, error));
     }
   };
 
@@ -880,7 +859,6 @@ export function SettingsModal({
             </div>
           ) : (
             <form onSubmit={(e) => void handleSave(e)} className="space-y-4">
-              {/* HoYoLAB Session Connection (1-Click Browser Import + Session-Only Default) */}
               <div className="rounded-xl bg-ui-card border border-ui-subtle p-3.5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-ui-muted">
@@ -899,39 +877,12 @@ export function SettingsModal({
                   </span>
                 </div>
 
-                <p className="text-sm leading-relaxed text-ui-secondary">
-                  <strong className="block text-ui-gold-text">1-Click Browser Import (Recommended)</strong>
-                  Sign in to <HoYoLabLink />, choose your browser and click <strong>1-Click Import</strong>.
-                </p>
-
-                <div className="flex items-center gap-2">
-                  <select
-                    aria-label="Browser signed in to HoYoLAB"
-                    value={browserChoice}
-                    onChange={(e) =>
-                      setBrowserChoice(e.target.value as BrowserChoice)
-                    }
-                    className="flex-1 min-w-0 rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold px-2.5 py-1.5 text-sm text-ui-primary outline-none"
-                  >
-                    {BROWSER_CHOICES.map((b) => (
-                      <option key={b.value} value={b.value}>
-                        {b.label}
-                      </option>
-                    ))}
-                  </select>
-
-                  <button
-                    type="button"
-                    disabled={settingsMutationBusy}
-                    onClick={() => void handleImportFromBrowser()}
-                    className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-ui-gold hover:bg-ui-gold-hover disabled:opacity-50 px-3 py-1.5 text-sm font-semibold text-ui-gold-ink transition-colors duration-150"
-                  >
-                    <Globe className="w-4 h-4" />
-                    <span>
-                      {importingBrowser ? "Importing..." : "1-Click Import"}
-                    </span>
-                  </button>
-                </div>
+                <HoYoLabConnection
+                  pending={connection.pending}
+                  disabled={settingsMutationBusy}
+                  onConnect={handleConnect}
+                  onCancel={connection.cancel}
+                />
 
                 <label className="flex items-center justify-between gap-2 cursor-pointer pt-0.5">
                   <div>
@@ -945,6 +896,7 @@ export function SettingsModal({
                   <input
                     type="checkbox"
                     checked={rememberCookies}
+                    disabled={settingsMutationBusy}
                     onChange={(e) => {
                       const nextVal = e.target.checked;
                       markFieldDirty("rememberCookies");

@@ -49,7 +49,7 @@ export function ManualSessionPaste({
               here and never share it. Companion won’t ask for your password.
             </p>
             <ol className="list-decimal pl-5 space-y-1.5 marker:text-ui-gold-text marker:font-semibold">
-              <li>Open <HoYoLabLink /> in Chrome or Edge and sign in to your Genshin account.</li>
+              <li>Open <HoYoLabLink /> in Brave, Chrome or Edge and sign in to your Genshin account.</li>
               <li>
                 On that page, press <strong>Ctrl + Shift + I</strong> to open the
                 browser tools. Click <strong>Network</strong> (look under <strong>»</strong> if hidden).

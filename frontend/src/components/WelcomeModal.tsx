@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle,
-  Globe,
   Lock,
   Monitor,
   Sparkle,
@@ -11,8 +10,10 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { api } from "../lib/api";
-import { browserImportHelp, useManualSession } from "../hooks/useManualSession";
-import { HoYoLabLink, ManualSessionPaste } from "./ManualSessionPaste";
+import { connectionError, useHoYoLabConnection, type ConnectionMethod } from "../hooks/useHoYoLabConnection";
+import { HoYoLabConnection } from "./HoYoLabConnection";
+import { useManualSession } from "../hooks/useManualSession";
+import { ManualSessionPaste } from "./ManualSessionPaste";
 import {
   enqueueSettingsMutation,
   getCommittedSettingsRevision,
@@ -26,7 +27,7 @@ import {
   type WelcomeStep2Field,
   type WelcomeStep2Snapshot,
 } from "../lib/welcomeState";
-import type { AppSettingsResponse, BrowserChoice } from "../types/api";
+import type { AppSettingsResponse } from "../types/api";
 
 export interface WelcomeModalProps {
   open: boolean;
@@ -50,24 +51,15 @@ const FUNCTION_KEYS = [
   "F12",
 ];
 
-const BROWSER_CHOICES: { value: BrowserChoice; label: string }[] = [
-  { value: "firefox", label: "Firefox (Recommended · All Profiles)" },
-  { value: "auto", label: "Auto-detect Browser (Firefox / Edge / Chrome / Brave)" },
-  { value: "edge", label: "Microsoft Edge" },
-  { value: "chrome", label: "Google Chrome" },
-  { value: "brave", label: "Brave" },
-];
-
 export function WelcomeModal({
   open,
   settings,
   onClose,
 }: WelcomeModalProps) {
   const [step, setStep] = useState<1 | 2>(1);
-  const [browserChoice, setBrowserChoice] = useState<BrowserChoice>("firefox");
   const [rememberCookies, setRememberCookies] = useState(false);
   const manual = useManualSession(open);
-  const [importingBrowser, setImportingBrowser] = useState(false);
+  const connection = useHoYoLabConnection(open);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [connectedNotice, setConnectedNotice] = useState<string | null>(null);
@@ -91,7 +83,7 @@ export function WelcomeModal({
     artifactHotkey,
     serverRegion,
   };
-  const welcomeMutationBusy = importingBrowser || saving;
+  const welcomeMutationBusy = connection.pending !== null || saving;
   const continueDisabled = welcomeMutationBusy || manual.field.incomplete;
 
   const applyCommittedStep2Fields = useCallback(
@@ -131,7 +123,6 @@ export function WelcomeModal({
     baseRevisionRef.current = getCommittedSettingsRevision();
     dirtyStep2FieldsRef.current.clear();
     setStep(1);
-    setBrowserChoice("firefox");
     setRememberCookies(false);
     setError(null);
     setConnectedNotice(null);
@@ -175,20 +166,12 @@ export function WelcomeModal({
 
   if (!open) return null;
 
-  const handleImportFromBrowser = async () => {
+  const handleConnect = async (method: ConnectionMethod) => {
     if (welcomeMutationBusy) return;
     const submittedRememberSeq = rememberEditSeqRef.current;
-    setImportingBrowser(true);
     setError(null);
     try {
-      const updated = await enqueueSettingsMutation(async () => {
-        const next = await api.importBrowserCookies({
-          browser: browserChoice,
-          persist_cookies: rememberCookies,
-        });
-        publishCommittedSettings(next);
-        return next;
-      });
+      const updated = await connection.connect(method, rememberCookies);
       if (!mountedRef.current) return;
       if (rememberEditSeqRef.current === submittedRememberSeq) {
         rememberDirtyRef.current = false;
@@ -202,13 +185,9 @@ export function WelcomeModal({
           : "HoYoLAB connected (RAM only — clears when you quit)."
       );
       setStep(2);
-    } catch {
+    } catch (error) {
       if (!mountedRef.current) return;
-      setError(browserImportHelp);
-    } finally {
-      if (mountedRef.current) {
-        setImportingBrowser(false);
-      }
+      setError(connectionError(method, error));
     }
   };
 
@@ -346,7 +325,7 @@ export function WelcomeModal({
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-ui-muted">
                     <Lock className="w-5 h-5" weight="duotone" />
-                    <span>1-Click Browser Import</span>
+                    <span>HoYoLAB sign-in</span>
                   </div>
                   <span className="rounded-full bg-ui-gold-soft border border-ui-gold-border px-2 py-0.5 text-xs font-semibold text-ui-gold-text">
                     Recommended
@@ -355,37 +334,13 @@ export function WelcomeModal({
 
                 <p className="text-sm leading-relaxed text-ui-secondary">
                   See live Resin, Commissions, Serenitea Pot and Expeditions.
-                  Sign in to <HoYoLabLink />, choose your browser and click <strong>1-Click Import</strong>.
                 </p>
-
-                <div className="flex items-center gap-2">
-                  <select
-                    aria-label="Browser signed in to HoYoLAB"
-                    value={browserChoice}
-                    onChange={(e) =>
-                      setBrowserChoice(e.target.value as BrowserChoice)
-                    }
-                    className="flex-1 min-w-0 rounded-lg bg-ui-inset border border-ui-subtle focus:border-ui-gold px-2.5 py-1.5 text-sm text-ui-primary outline-none"
-                  >
-                    {BROWSER_CHOICES.map((b) => (
-                      <option key={b.value} value={b.value}>
-                        {b.label}
-                      </option>
-                    ))}
-                  </select>
-
-                  <button
-                    type="button"
-                    disabled={welcomeMutationBusy}
-                    onClick={() => void handleImportFromBrowser()}
-                    className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-ui-gold hover:bg-ui-gold-hover disabled:opacity-50 px-3 py-1.5 text-sm font-semibold text-ui-gold-ink transition-colors duration-150"
-                  >
-                    <Globe className="w-4 h-4" />
-                    <span>
-                      {importingBrowser ? "Importing..." : "1-Click Import"}
-                    </span>
-                  </button>
-                </div>
+                <HoYoLabConnection
+                  pending={connection.pending}
+                  disabled={welcomeMutationBusy}
+                  onConnect={handleConnect}
+                  onCancel={connection.cancel}
+                />
 
                 <label className="flex items-center justify-between gap-2 cursor-pointer pt-0.5">
                   <div>

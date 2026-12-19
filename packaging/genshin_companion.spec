@@ -20,6 +20,11 @@ datas: list[tuple[str, str]] = [
     (str(BACKEND_DIR / "app" / "data"), "app/data"),
     (str(DIST_DIR), "frontend/dist"),
 ]
+for name in (
+    "CompanionSignIn.exe", "WebView2Loader.dll", "LICENSE.txt",
+    "Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.WinForms.dll",
+):
+    datas.append((str(REPO_ROOT / "build" / "signin" / name), "signin"))
 
 icon_ico = PUBLIC_DIR / "favicon.ico"
 if icon_ico.is_file():

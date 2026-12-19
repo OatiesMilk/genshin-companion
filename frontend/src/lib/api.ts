@@ -545,6 +545,14 @@ export const api = {
     });
   },
 
+  signInHoYoLab(remember: boolean, signal: AbortSignal): Promise<AppSettingsResponse> {
+    return request<AppSettingsResponse>("/api/settings/sign-in", {
+      method: "POST",
+      body: JSON.stringify({ persist_cookies: remember }),
+      signal,
+    });
+  },
+
   importBrowserCookies(
     payload: BrowserCookieImportRequest
   ): Promise<AppSettingsResponse> {

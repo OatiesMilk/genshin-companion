@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WelcomeModal } from "../components/WelcomeModal";
 import { SettingsModal } from "../components/SettingsModal";
-import { api } from "../lib/api";
+import { api, ApiError } from "../lib/api";
 import { resetSettingsCoordinatorForTests } from "../lib/welcomeState";
 import type { AppSettingsResponse, AppSettingsUpdate } from "../types/api";
 
@@ -108,6 +108,64 @@ describe("HoYoLAB onboarding and settings", () => {
   };
   const manualLabel = "Paste sign-in info manually";
 
+  it.each(["Welcome", "Settings"])("%s connects privately and discards abandoned manual input", async (modal) => {
+    const welcome = modal === "Welcome";
+    const connected = makeSettings({
+      has_hoyolab_cookies: true, cookie_storage: welcome ? "session" : "env",
+    });
+    const save = vi.spyOn(api, "updateSettings").mockResolvedValue(connected);
+    const login = vi.spyOn(api, "signInHoYoLab").mockResolvedValue(connected);
+    if (welcome) renderModal();
+    else await renderSettings();
+    await click(manualLabel);
+    paste("ltuid_v2=123456; ltoken_v2=abandoned-test-session");
+    const remember = container.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+    expect(remember.checked).toBe(false);
+    if (!welcome) act(() => remember.click());
+    await click("Connect HoYoLAB");
+    expect(login).toHaveBeenCalledWith(!welcome, expect.any(AbortSignal));
+    expect(container.textContent).toContain(welcome ? "RAM only" : "saved locally");
+    expect(container.textContent).not.toContain("Sign-in info ready");
+    await click(welcome ? "Start Using Companion" : "Save Preferences");
+    expect(save.mock.calls[0][0]).not.toHaveProperty("cookie_header");
+  });
+
+  it.each(["Welcome", "Settings"])("%s cancels an in-flight sign-in and allows retry", async (modal) => {
+    const login = vi.spyOn(api, "signInHoYoLab").mockImplementationOnce((_remember, signal) =>
+      new Promise((_resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason)))
+    ).mockRejectedValueOnce(new ApiError(503, "private failure"));
+    if (modal === "Welcome") renderModal();
+    else await renderSettings();
+    await click("Connect HoYoLAB");
+    expect(button("1-Click Import").disabled).toBe(true);
+    expect(button(manualLabel).disabled).toBe(true);
+    expect(container.querySelector<HTMLInputElement>('input[type="checkbox"]')!.disabled).toBe(true);
+    await click("Cancel sign-in");
+    expect(login.mock.calls[0][1].aborted).toBe(true);
+    expect(container.textContent).toContain("Sign-in cancelled");
+    await click("Connect HoYoLAB");
+    expect(container.textContent).toContain("WebView2");
+    expect(container.textContent).not.toContain("private failure");
+    expect(button("1-Click Import").disabled).toBe(false);
+    expect(button(manualLabel).disabled).toBe(false);
+  });
+
+  it("posts only the storage choice and handles a timeout without advancing", async () => {
+    const request = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(
+      JSON.stringify({ detail: "sensitive upstream detail" }), { status: 408 }
+    ));
+    renderModal();
+    await click("Connect HoYoLAB");
+    expect(request).toHaveBeenCalledWith("/api/settings/sign-in", expect.objectContaining({
+      method: "POST", body: JSON.stringify({persist_cookies: false}),
+      headers: expect.objectContaining({"X-Genshin-Companion-Action": "api"}),
+      signal: expect.any(AbortSignal),
+    }));
+    expect(container.textContent).toContain("timed out");
+    expect(container.textContent).not.toContain("sensitive upstream detail");
+    expect(button("Next").disabled).toBe(false);
+  });
+
   it("applies UI scale immediately and restores it before Settings opens", async () => {
     const key = "genshin-companion-ui-scale";
     localStorage.setItem(key, "unknown");
@@ -146,19 +204,21 @@ describe("HoYoLAB onboarding and settings", () => {
     expect(document.documentElement.dataset.uiScale).toBe("Compact");
   });
 
-  it.each(["Welcome", "Settings"])("%s recommends import and guides a private, complete paste", async (modal) => {
+  it.each(["Welcome", "Settings"])("%s puts private sign-in before Firefox and manual paste", async (modal) => {
     const update = vi.spyOn(api, "updateSettings").mockResolvedValue(makeSettings());
     vi.spyOn(api, "importBrowserCookies").mockRejectedValue(new Error("internal detail"));
     if (modal === "Welcome") renderModal();
     else await renderSettings();
     const next = modal === "Welcome" ? "Next" : "Save Preferences";
     const toggle = button(manualLabel);
-    expect(container.textContent).toContain("1-Click Browser Import");
-    expect(container.textContent).toContain("Recommended");
+    expect(button("Connect HoYoLAB").compareDocumentPosition(button("Firefox 1-Click Import")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(container.textContent).toContain("private window");
+    expect(container.querySelector('[aria-label="Browser signed in to HoYoLAB"]')).toBeNull();
     expect(button("1-Click Import").compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(container.querySelector('input[type="password"]')).toBeNull();
     await click("1-Click Import");
+    expect(api.importBrowserCookies).toHaveBeenCalledWith({browser: "firefox", persist_cookies: false});
     expect(container.querySelector('[role="alert"]')?.textContent).toContain(manualLabel);
     expect(container.textContent).not.toContain("internal detail");
     await click(manualLabel);

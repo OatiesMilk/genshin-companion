@@ -1,8 +1,5 @@
 import { useEffect, useState } from "react";
 
-export const browserImportHelp =
-  "Couldn’t import your sign-in. Check that you’re signed in to HoYoLAB in the selected browser. Try Firefox or choose “Paste sign-in info manually” below.";
-
 // Keep the minimum lengths in sync with the settings API for manual updates.
 function sessionHeader(text: string): string {
   const line = text.trim().replace(/^cookie:\s*/i, "");

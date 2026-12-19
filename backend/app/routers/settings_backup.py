@@ -25,6 +25,7 @@ from pydantic import (
     BaseModel,
     Field,
     SecretStr,
+    StrictBool,
     StrictInt,
     ValidationError,
     field_validator,
@@ -36,6 +37,7 @@ from app.dpapi import protect_secret
 from app.paths import _atomic_write_text, get_browser_import_temp_dir, get_env_file_path
 from app.security import require_local_action
 from app.services import backup as backup_service
+from app.services import hoyolab_signin
 from app.services.overlay import clamp_opacity
 
 router = APIRouter(prefix="/api", tags=["settings-backup"])
@@ -140,9 +142,12 @@ class AppSettingsUpdate(BaseModel):
         return cleaned
 
 
-class BrowserCookieImportRequest(BaseModel):
+class SignInRequest(BaseModel, extra="forbid"):
+    persist_cookies: StrictBool = False
+
+
+class BrowserCookieImportRequest(SignInRequest):
     browser: BrowserChoice = "auto"
-    persist_cookies: bool = False
 
 
 class BackupPayload(BaseModel):
@@ -908,6 +913,31 @@ async def update_app_settings(
     return _to_settings_response(request, settings)
 
 
+@router.post("/settings/sign-in", response_model=AppSettingsResponse)
+async def sign_in_hoyolab(payload: SignInRequest, request: Request) -> AppSettingsResponse:
+    state = request.app.state
+    if getattr(state, "signing_in", False):
+        raise HTTPException(409, detail="Sign-in already in progress.")
+    state.signing_in = True
+    start_gen = getattr(state, "settings_generation", 0)
+    try:
+        header = await hoyolab_signin.sign_in(request.is_disconnected)
+        if await request.is_disconnected():
+            raise hoyolab_signin.SignInCancelled
+        if getattr(state, "settings_generation", 0) != start_gen:
+            raise HTTPException(409, detail="Connection changed during sign-in.")
+        extracted = parse_hoyolab_cookie_header(header.get_secret_value())
+        return _connect_session(request, extracted, payload.persist_cookies)
+    except hoyolab_signin.SignInCancelled:
+        raise HTTPException(400, detail="Sign-in cancelled.") from None
+    except TimeoutError:
+        raise HTTPException(408, detail="Sign-in timed out.") from None
+    except hoyolab_signin.SignInUnavailable:
+        raise HTTPException(503, detail="WebView2 sign-in unavailable.") from None
+    finally:
+        state.signing_in = False
+
+
 @router.post("/settings/import-browser-cookies", response_model=AppSettingsResponse)
 async def import_browser_cookies(
     payload: BrowserCookieImportRequest,
@@ -937,6 +967,13 @@ async def import_browser_cookies(
     if current_gen != start_gen:
         return _to_settings_response(request, current_settings)
 
+    return _connect_session(request, extracted, payload.persist_cookies)
+
+
+def _connect_session(
+    request: Request, extracted: dict[str, str], persist: bool
+) -> AppSettingsResponse:
+    current_settings: Settings = request.app.state.settings
     env_updates: dict[str, str | None] = {}
     model_updates: dict[str, Any] = {
         model_field: None for _env_k, model_field in _HOYOLAB_COOKIE_MAP.values()
@@ -944,7 +981,7 @@ async def import_browser_cookies(
     for cookie_key, cookie_val in extracted.items():
         _env_k, model_field = _HOYOLAB_COOKIE_MAP[cookie_key]
         model_updates[model_field] = SecretStr(cookie_val)
-    if payload.persist_cookies:
+    if persist:
         env_updates.update(
             _build_persisted_cookie_env_updates(current_settings, model_updates)
         )
@@ -957,7 +994,7 @@ async def import_browser_cookies(
         current_settings,
         env_updates=env_updates,
         model_updates=model_updates,
-        cookie_storage="env" if payload.persist_cookies else "session",
+        cookie_storage="env" if persist else "session",
         invalidate_credentials=True,
     )
     return _to_settings_response(request, settings)

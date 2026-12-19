@@ -98,6 +98,7 @@ def _iter_runtime_files() -> list[Path]:
     if TRAY_LAUNCHER.is_file():
         files.append(TRAY_LAUNCHER)
     if PACKAGING_DIR.is_dir():
+        files.extend(sorted(PACKAGING_DIR.glob("*.cs")))
         files.extend(sorted(PACKAGING_DIR.glob("*.iss")))
         files.extend(sorted(PACKAGING_DIR.glob("*.ps1")))
     for pattern in ("launch*.ps1", "launch*.vbs", "launch*.bat"):

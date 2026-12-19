@@ -33,7 +33,9 @@ Download from **[GitHub Releases (Latest)](https://github.com/OatiesMilk/genshin
   - Captures Monitor 1 passively on hotkey (`F9`), scores artifacts via local OCR (`CV` / `RV%` + build weights), stores history, and exports GOOD v2 JSON.
 - **Real-Time HoYoLAB Notes & Timers:**
   - Resin recovery countdowns, Daily Commissions, Realm Currency, Parametric Transformer, Expeditions, and local specialty/boss respawn timers.
-  - 1-click **Firefox** cookie import or manual cookie paste (stored strictly in RAM by default unless *"Remember on this PC"* is enabled).
+  - **Connect HoYoLAB** opens the official site in a private Windows WebView2 window. Sign in there, then select **Connect** at the top to share the session with Companion. Closing the window cancels sign-in.
+  - Companion forgets the session when you quit unless you enable **Remember on this PC**. Saved sessions use Windows user encryption. Use **Disconnect** in Settings to remove the saved session.
+  - If you need a third-party login popup or the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) is unavailable, use **Firefox 1-Click Import** or **Paste sign-in info manually**.
 - **Backup & Updates:**
   - 1-click JSON export/restore for all local progress and an in-app **App Updates** checker (`Settings & Backup`).
 
@@ -68,9 +70,13 @@ Genshin Companion is built strictly around passive, read-only principles:
 <details>
 <summary><strong>Local Development (Developers Only — not needed to use the app)</strong></summary>
 
-**Requirements:** Python 3.11+, Node.js 20+
+**Requirements:** Python 3.11+, Node.js 20+, Windows x64 with .NET Framework 4.8 and the Microsoft Edge WebView2 Runtime for built-in sign-in.
 
 ```powershell
+# Build the private sign-in helper once and after changes to its C# source.
+# The first build downloads a checksum-pinned Microsoft WebView2 SDK from NuGet.
+powershell -ExecutionPolicy Bypass -File packaging/build_signin.ps1
+
 # 1. Backend
 cd backend
 python -m venv .venv

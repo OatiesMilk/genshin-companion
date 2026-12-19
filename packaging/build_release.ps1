@@ -31,6 +31,7 @@ if ($PathsPy -match 'APP_VERSION\s*=\s*"([^"]+)"') {
 }
 
 Write-Host "Building Genshin Companion v$AppVersion..." -ForegroundColor Cyan
+& (Join-Path $PSScriptRoot "build_signin.ps1")
 
 if (-not $SkipFrontend) {
     Push-Location $FrontendDir
