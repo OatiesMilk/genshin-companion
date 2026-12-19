@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Literal
 
 APP_NAME = "GenshinCompanion"
-APP_VERSION = "0.5.0"
+APP_VERSION = "0.5.1"
 
 # Synchronizes concurrent reads and transactional swaps of Teyvat map assets.
 MAP_ASSETS_IO_LOCK = threading.RLock()
