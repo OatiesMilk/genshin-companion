@@ -20,6 +20,7 @@ import {
   subscribeCommittedSettings,
 } from "../lib/welcomeState";
 import type { ThemeMode } from "../hooks/useTheme";
+import type { ArtifactError } from "../hooks/useArtifacts";
 import type { WsConnectionState } from "../hooks/useWebSocket";
 import { formatMS, interpolateResin } from "../lib/resin";
 import type {
@@ -130,14 +131,14 @@ interface SidebarProps {
   artifactsLoading: boolean;
   artifactScanning: boolean;
   artifactExporting: boolean;
-  artifactError: string | null;
+  artifactError: ArtifactError | null;
   artifactHotkeyLabel: string;
   onSelectArtifact: (artifactId: number) => void;
   onScanArtifact: (
     payload?: ArtifactScanRequest
   ) => Promise<ScannedArtifact | null>;
-  onDeleteArtifact: (artifactId: number) => Promise<void>;
-  onClearArtifactHistory: () => Promise<void>;
+  onDeleteArtifact: (artifactId: number) => Promise<boolean>;
+  onClearArtifactHistory: () => Promise<boolean>;
   onExportArtifactsGood: () => Promise<void>;
   nowMs: number;
   settingsOpen?: boolean;

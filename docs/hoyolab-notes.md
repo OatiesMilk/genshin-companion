@@ -13,7 +13,9 @@ Read this doc when modifying `backend/app/services/hoyolab.py`, `backend/app/rou
 
 Welcome and Settings call `POST /api/settings/sign-in` with only the storage preference. The backend starts one private WebView2 window at a time. It uses a temporary profile and accepts a session only after the user selects **Connect** inside the window. The helper sends only the selected HoYoLAB session fields over a private inherited pipe. The dashboard receives the same masked settings response as Firefox import.
 
-The window closes after five minutes or when the initiating client disconnects. A concurrent credential change invalidates the pending result. The helper blocks external windows, so use Firefox import or manual paste for providers that require them. The app never asks for a password.
+The window closes after five minutes or when the initiating client disconnects. The dashboard supplies a fresh UUID in the `attempt_id` query parameter. Cancel, modal close and page exit also send `POST /api/settings/sign-in/cancel` with that ID because a development proxy can keep the original request alive. Cancellation waits for the matching helper to close before retry.
+
+A concurrent credential or Remember change invalidates a pending sign-in or browser import with HTTP 409. Firefox skips malformed pairs using the same ID and token checks as manual paste. The helper blocks external windows, so use Firefox import or manual paste for providers that require them. The app never asks for a password.
 
 Run `powershell -ExecutionPolicy Bypass -File packaging/build_signin.ps1` to build and test the native helper. The release build runs this automatically. The SDK is cached in `build/webview-sdk`. Test the session lifecycle offline with `backend/tests/test_hoyolab_signin.py` and the two dialogs with `frontend/src/__tests__/WelcomeModal.dom.test.tsx`.
 

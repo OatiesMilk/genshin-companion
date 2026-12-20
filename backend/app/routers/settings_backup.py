@@ -15,6 +15,8 @@ import sys
 import tempfile
 import threading
 import time
+from collections import deque
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
@@ -22,6 +24,7 @@ from typing import Any, Literal
 import aiosqlite
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import (
+    UUID4,
     BaseModel,
     Field,
     SecretStr,
@@ -150,6 +153,13 @@ class BrowserCookieImportRequest(SignInRequest):
     browser: BrowserChoice = "auto"
 
 
+@dataclass
+class _PendingSignIn:
+    attempt_id: UUID4 | None
+    cancelled: bool = False
+    finished: asyncio.Event = field(default_factory=asyncio.Event)
+
+
 class BackupPayload(BaseModel):
     schema_version: StrictInt = Field(..., ge=1)
     exported_at: str | None = None
@@ -169,10 +179,16 @@ def _incomplete_session() -> HTTPException:
     )
 
 
+def _valid_cookie_value(name: str, value: str) -> bool:
+    if name in ("ltuid", "ltuid_v2"):
+        return re.fullmatch(r"[0-9]{6,}", value) is not None
+    if name in ("ltoken", "ltoken_v2"):
+        return re.fullmatch(r"[^\s;]{16,}", value) is not None
+    return True
+
+
 def _validate_manual_cookie(name: str, value: str) -> None:
-    if name in ("ltuid", "ltuid_v2") and not re.fullmatch(r"[0-9]{6,}", value):
-        raise _incomplete_session()
-    if name in ("ltoken", "ltoken_v2") and not re.fullmatch(r"[^\s;]{16,}", value):
+    if not _valid_cookie_value(name, value):
         raise _incomplete_session()
 
 
@@ -286,7 +302,9 @@ def _extract_firefox_container_cookies(raw_cookies: Any) -> dict[str, str]:
 def _has_valid_cookie_pair(found: dict[str, str]) -> bool:
     has_v2 = bool(found.get("ltuid_v2") and found.get("ltoken_v2"))
     has_legacy = bool(found.get("ltuid") and found.get("ltoken"))
-    return has_v2 or has_legacy
+    return (has_v2 or has_legacy) and all(
+        _valid_cookie_value(name, value) for name, value in found.items()
+    )
 
 
 def _get_default_firefox_roots() -> list[Path]:
@@ -740,6 +758,9 @@ def _apply_settings_update(
     cookie_storage: CookieStorageMode | None = None,
     invalidate_credentials: bool = False,
 ) -> Settings:
+    storage_changed = (
+        cookie_storage is not None and cookie_storage != _resolve_cookie_storage(request, settings)
+    )
     updated_settings = settings.model_copy(update=model_updates)
     with request.app.state.prepare_hotkeys(updated_settings, set(model_updates)):
         if env_updates:
@@ -771,7 +792,7 @@ def _apply_settings_update(
         settings = updated_settings
     if cookie_storage is not None:
         request.app.state.cookie_storage = cookie_storage
-    if invalidate_credentials:
+    if invalidate_credentials or storage_changed:
         prev_gen = int(getattr(request.app.state, "settings_generation", 0))
         request.app.state.settings_generation = prev_gen + 1
     return settings
@@ -913,16 +934,39 @@ async def update_app_settings(
     return _to_settings_response(request, settings)
 
 
-@router.post("/settings/sign-in", response_model=AppSettingsResponse)
-async def sign_in_hoyolab(payload: SignInRequest, request: Request) -> AppSettingsResponse:
+@router.post("/settings/sign-in/cancel", status_code=204)
+async def cancel_sign_in(request: Request, attempt_id: UUID4) -> Response:
     state = request.app.state
-    if getattr(state, "signing_in", False):
+    pending: _PendingSignIn | None = getattr(state, "pending_sign_in", None)
+    if pending is not None and pending.attempt_id == attempt_id:
+        pending.cancelled = True
+        await pending.finished.wait()
+    else:
+        # A proxy can deliver the cancellation before the original POST.
+        if not hasattr(state, "cancelled_sign_ins"):
+            state.cancelled_sign_ins = deque(maxlen=16)
+        state.cancelled_sign_ins.append(attempt_id)
+    return Response(status_code=204)
+
+
+@router.post("/settings/sign-in", response_model=AppSettingsResponse)
+async def sign_in_hoyolab(
+    payload: SignInRequest, request: Request, attempt_id: UUID4 | None = None
+) -> AppSettingsResponse:
+    state = request.app.state
+    if attempt_id in getattr(state, "cancelled_sign_ins", ()):
+        raise HTTPException(400, detail="Sign-in cancelled.")
+    if getattr(state, "pending_sign_in", None) is not None:
         raise HTTPException(409, detail="Sign-in already in progress.")
-    state.signing_in = True
+    pending = state.pending_sign_in = _PendingSignIn(attempt_id)
     start_gen = getattr(state, "settings_generation", 0)
+
+    async def cancelled() -> bool:
+        return await request.is_disconnected() or pending.cancelled
+
     try:
-        header = await hoyolab_signin.sign_in(request.is_disconnected)
-        if await request.is_disconnected():
+        header = await hoyolab_signin.sign_in(cancelled)
+        if await cancelled():
             raise hoyolab_signin.SignInCancelled
         if getattr(state, "settings_generation", 0) != start_gen:
             raise HTTPException(409, detail="Connection changed during sign-in.")
@@ -935,7 +979,8 @@ async def sign_in_hoyolab(payload: SignInRequest, request: Request) -> AppSettin
     except hoyolab_signin.SignInUnavailable:
         raise HTTPException(503, detail="WebView2 sign-in unavailable.") from None
     finally:
-        state.signing_in = False
+        state.pending_sign_in = None
+        pending.finished.set()
 
 
 @router.post("/settings/import-browser-cookies", response_model=AppSettingsResponse)
@@ -963,9 +1008,8 @@ async def import_browser_cookies(
     # If Disconnect or another credential update ran while the browser read was in flight,
     # discard this stale import result so it cannot undo Disconnect.
     current_gen = int(getattr(request.app.state, "settings_generation", 0))
-    current_settings: Settings = request.app.state.settings
     if current_gen != start_gen:
-        return _to_settings_response(request, current_settings)
+        raise HTTPException(409, detail="Connection changed during import.")
 
     return _connect_session(request, extracted, payload.persist_cookies)
 
@@ -973,6 +1017,8 @@ async def import_browser_cookies(
 def _connect_session(
     request: Request, extracted: dict[str, str], persist: bool
 ) -> AppSettingsResponse:
+    if not _has_valid_cookie_pair(extracted):
+        raise _incomplete_session()
     current_settings: Settings = request.app.state.settings
     env_updates: dict[str, str | None] = {}
     model_updates: dict[str, Any] = {

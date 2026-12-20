@@ -585,7 +585,7 @@ def test_delayed_browser_import_cannot_undo_disconnect(
         # Release delayed import and verify it does NOT restore RAM or .env credentials
         release.set()
         t.join(timeout=5.0)
-        assert result_holder.get("status") == 200
+        assert result_holder.get("status") == 409
 
         state_res = client.get("/api/settings")
         assert state_res.json()["has_hoyolab_cookies"] is False
@@ -869,7 +869,7 @@ def test_browser_auto_import_succeeds_with_firefox_despite_appbound_and_reports_
             },
             {
                 "name": "ltoken_v2",
-                "value": "v2_ff_ok",
+                "value": "v2_ff_ok_synthetic",
                 "expires": future_sec,
                 "originAttributes": "",
             },
@@ -878,7 +878,7 @@ def test_browser_auto_import_succeeds_with_firefox_despite_appbound_and_reports_
     monkeypatch.setitem(sys.modules, "rookiepy", fake_mod_with_ff)
     assert sb_router._read_hoyolab_browser_cookies("auto") == {
         "ltuid_v2": "334455",
-        "ltoken_v2": "v2_ff_ok",
+        "ltoken_v2": "v2_ff_ok_synthetic",
     }
 
     # 2. Selecting Chrome explicitly explains App-Bound Encryption + Manual cookie paste
@@ -1136,7 +1136,7 @@ def test_firefox_discovery_resilience_to_missing_wal_and_non_utf8_ini(
         "VALUES (?, ?, ?, ?, ?, ?)",
         [
             ("", "ltuid_v2", "998877", ".hoyolab.com", future_sec, 100),
-            ("", "ltoken_v2", "v2_healthy_tok", ".hoyolab.com", future_sec, 100),
+            ("", "ltoken_v2", "v2_healthy_token", ".hoyolab.com", future_sec, 100),
         ],
     )
     con_h.commit()
@@ -1149,7 +1149,7 @@ def test_firefox_discovery_resilience_to_missing_wal_and_non_utf8_ini(
     )
     assert err_bad_ini is None
     assert read_bad_ini is True
-    assert found_bad_ini == {"ltuid_v2": "998877", "ltoken_v2": "v2_healthy_tok"}
+    assert found_bad_ini == {"ltuid_v2": "998877", "ltoken_v2": "v2_healthy_token"}
 
     # 2. Simulated WAL disappearing race + vanished DB candidate must not abort discovery
     vanished_prof = ff_root / "Profiles" / "vanished.default"
@@ -1631,7 +1631,7 @@ def test_credential_replacement_clears_stale_cookie_keys_and_firefox_ro_import(
     )
     con.execute(
         "INSERT INTO moz_cookies (originAttributes, name, value, host, expiry, lastAccessed) "
-        "VALUES ('', 'ltoken_v2', 'v2_ff_ro_secret', '.hoyolab.com', 4102444800, 100);"
+        "VALUES ('', 'ltoken_v2', 'v2_ff_ro_secret1', '.hoyolab.com', 4102444800, 100);"
     )
     con.commit()
     con.close()
@@ -1642,7 +1642,7 @@ def test_credential_replacement_clears_stale_cookie_keys_and_firefox_ro_import(
     extracted = sb_router._read_firefox_sqlite_copy(ff_db)
     assert {c["name"]: c["value"] for c in extracted} == {
         "ltuid_v2": "987654",
-        "ltoken_v2": "v2_ff_ro_secret",
+        "ltoken_v2": "v2_ff_ro_secret1",
     }
     assert not stage_dir.exists()
 

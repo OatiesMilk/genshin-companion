@@ -71,7 +71,9 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export class SignInCancellationError extends Error {}
+
+async function requestResponse(path: string, init?: RequestInit): Promise<Response> {
   const url = `${API_BASE}${path}`;
   const method = (init?.method ?? "GET").toUpperCase();
   const isMutation = !["GET", "HEAD", "OPTIONS"].includes(method);
@@ -96,7 +98,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     }
     throw new ApiError(response.status, detail);
   }
+  return response;
+}
 
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await requestResponse(path, init);
   if (response.status === 204) {
     return undefined as T;
   }
@@ -311,10 +317,13 @@ export const api = {
     });
   },
 
-  clearArtifactHistory(): Promise<void> {
-    return request<void>("/api/artifacts/history", {
+  async clearArtifactHistory(): Promise<number | undefined> {
+    const response = await requestResponse("/api/artifacts/history", {
       method: "DELETE",
     });
+    const raw = response.headers.get("X-Artifact-Cleared-Through");
+    const through = Number(raw);
+    return raw !== null && Number.isSafeInteger(through) && through >= 0 ? through : undefined;
   },
 
   exportArtifactsGood(): Promise<GoodExportResponse> {
@@ -545,12 +554,31 @@ export const api = {
     });
   },
 
-  signInHoYoLab(remember: boolean, signal: AbortSignal): Promise<AppSettingsResponse> {
-    return request<AppSettingsResponse>("/api/settings/sign-in", {
-      method: "POST",
-      body: JSON.stringify({ persist_cookies: remember }),
-      signal,
-    });
+  async signInHoYoLab(remember: boolean, signal: AbortSignal): Promise<AppSettingsResponse> {
+    signal.throwIfAborted();
+    const query = new URLSearchParams({ attempt_id: crypto.randomUUID() });
+    let cleanup: Promise<boolean> | undefined;
+    // A development proxy may keep the upstream request open after fetch aborts.
+    const cancel = () => {
+      cleanup = request<void>(`/api/settings/sign-in/cancel?${query}`, {
+        method: "POST",
+        keepalive: true,
+        signal: AbortSignal.timeout(8000),
+      }).then(() => true, () => false);
+    };
+    signal.addEventListener("abort", cancel, { once: true });
+    try {
+      return await request<AppSettingsResponse>(`/api/settings/sign-in?${query}`, {
+        method: "POST",
+        body: JSON.stringify({ persist_cookies: remember }),
+        signal,
+      });
+    } catch (error) {
+      if (cleanup && !(await cleanup)) throw new SignInCancellationError();
+      throw error;
+    } finally {
+      signal.removeEventListener("abort", cancel);
+    }
   },
 
   importBrowserCookies(

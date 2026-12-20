@@ -229,6 +229,7 @@ def create_app(
         allow_credentials=False,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Content-Type", "X-Genshin-Companion-Action"],
+        expose_headers=["X-Artifact-Cleared-Through"],
     )
     application.add_middleware(LocalSecurityMiddleware)
 

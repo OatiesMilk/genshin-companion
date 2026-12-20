@@ -1,10 +1,16 @@
-import { useEffect, useRef, useState } from "react";
-import { api, ApiError } from "../lib/api";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api, ApiError, SignInCancellationError } from "../lib/api";
 import { enqueueSettingsMutation, publishCommittedSettings } from "../lib/welcomeState";
 
 export type ConnectionMethod = "signin" | "firefox";
 
 export function connectionError(method: ConnectionMethod, error: unknown): string {
+  if (error instanceof SignInCancellationError) {
+    return "Couldn’t confirm cancellation. Close the sign-in window before retrying.";
+  }
+  if (error instanceof ApiError && error.status === 409) {
+    return "Another connection is active or changed. Check your session before retrying.";
+  }
   if (method === "firefox") {
     return "Couldn’t import from Firefox. Check that you’re signed in to HoYoLAB in Firefox or choose “Paste sign-in info manually” below.";
   }
@@ -13,7 +19,6 @@ export function connectionError(method: ConnectionMethod, error: unknown): strin
     switch (error.status) {
       case 400: return "Sign-in cancelled.";
       case 408: return "Sign-in timed out. Select Connect HoYoLAB to try again.";
-      case 409: return "Another connection is active or changed. Check your session before retrying.";
       case 503: return "The sign-in window is unavailable. Check the Microsoft Edge WebView2 Runtime on Windows or use Firefox or manual paste.";
     }
   }
@@ -23,8 +28,15 @@ export function connectionError(method: ConnectionMethod, error: unknown): strin
 export function useHoYoLabConnection(open: boolean) {
   const [pending, setPending] = useState<ConnectionMethod | null>(null);
   const controller = useRef<AbortController | null>(null);
-  const cancel = () => controller.current?.abort();
-  useEffect(() => cancel, [open]);
+  const cancel = useCallback(() => controller.current?.abort(), []);
+  useEffect(() => {
+    if (!open) return;
+    window.addEventListener("pagehide", cancel);
+    return () => {
+      window.removeEventListener("pagehide", cancel);
+      cancel();
+    };
+  }, [open, cancel]);
 
   async function connect(method: ConnectionMethod, remember: boolean) {
     const attempt = new AbortController();

@@ -150,13 +150,70 @@ describe("HoYoLAB onboarding and settings", () => {
     expect(button(manualLabel).disabled).toBe(false);
   });
 
+  it.each(["button", "close", "pagehide"])("cancels the matching backend attempt on %s", async (action) => {
+    let finish!: () => void;
+    const cleanup = new Promise<Response>((resolve) => {
+      finish = () => resolve(new Response(null, { status: 204 }));
+    });
+    const request = vi.spyOn(globalThis, "fetch")
+      .mockImplementationOnce((_url, init) => new Promise((_resolve, reject) => {
+        init!.signal!.addEventListener("abort", () => reject(init!.signal!.reason));
+      }))
+      .mockReturnValueOnce(cleanup)
+      .mockResolvedValueOnce(new Response(JSON.stringify(makeSettings({
+        has_hoyolab_cookies: true, cookie_storage: "session",
+      }))));
+    renderModal();
+    await click("Connect HoYoLAB");
+    if (action === "button") await click("Cancel sign-in");
+    if (action === "close") {
+      await act(async () => root!.render(
+        <WelcomeModal open={false} settings={makeSettings()} onClose={vi.fn()} />
+      ));
+    }
+    if (action === "pagehide") {
+      await act(async () => { window.dispatchEvent(new Event("pagehide")); });
+    }
+    const start = String(request.mock.calls[0][0]);
+    expect(request.mock.calls[1]).toEqual([
+      start.replace("/sign-in?", "/sign-in/cancel?"),
+      expect.objectContaining({
+        method: "POST", keepalive: true,
+        headers: expect.objectContaining({ "X-Genshin-Companion-Action": "api" }),
+      }),
+    ]);
+    expect(request.mock.calls[1][1]?.signal?.aborted).toBe(false);
+    if (action === "button") expect(button("1-Click Import").disabled).toBe(true);
+    await act(async () => finish());
+    if (action === "button") {
+      await click("Connect HoYoLAB");
+      expect(request.mock.calls[2][0]).not.toBe(start);
+      expect(container.textContent).toContain("RAM only");
+    }
+  });
+
+  it("asks for native close when cancellation cannot be confirmed", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockImplementationOnce((_url, init) => new Promise((_resolve, reject) => {
+        init!.signal!.addEventListener("abort", () => reject(init!.signal!.reason));
+      }))
+      .mockRejectedValueOnce(new Error("private failure"));
+    renderModal();
+    await click("Connect HoYoLAB");
+    await click("Cancel sign-in");
+    expect(container.textContent).toContain("Close the sign-in window before retrying");
+    expect(container.textContent).not.toContain("private failure");
+  });
+
   it("posts only the storage choice and handles a timeout without advancing", async () => {
     const request = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(
       JSON.stringify({ detail: "sensitive upstream detail" }), { status: 408 }
     ));
     renderModal();
     await click("Connect HoYoLAB");
-    expect(request).toHaveBeenCalledWith("/api/settings/sign-in", expect.objectContaining({
+    expect(request).toHaveBeenCalledWith(expect.stringMatching(
+      /^\/api\/settings\/sign-in\?attempt_id=[a-f0-9-]{36}$/
+    ), expect.objectContaining({
       method: "POST", body: JSON.stringify({persist_cookies: false}),
       headers: expect.objectContaining({"X-Genshin-Companion-Action": "api"}),
       signal: expect.any(AbortSignal),

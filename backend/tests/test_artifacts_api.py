@@ -103,11 +103,36 @@ def test_mock_scan_history_pagination_delete_and_persistence(
         assert [item["id"] for item in h_json["items"]] == [d3["id"], d1["id"]]
 
         # Clear all history
-        clr = tc2.delete("/api/artifacts/history")
+        clr = tc2.delete("/api/artifacts/history", headers={"Origin": "http://127.0.0.1:5173"})
         assert clr.status_code == 204
+        assert clr.content == b""
+        assert clr.headers["X-Artifact-Cleared-Through"] == str(d3["id"])
+        assert "X-Artifact-Cleared-Through" in clr.headers["access-control-expose-headers"]
         after_clr = tc2.get("/api/artifacts/history").json()
         assert after_clr["total"] == 0
         assert after_clr["items"] == []
+        empty = tc2.delete("/api/artifacts/history")
+        assert empty.headers["X-Artifact-Cleared-Through"] == "0"
+        assert tc2.post("/api/artifacts/scan").json()["id"] > d3["id"]
+
+
+def test_clear_immediately_after_scan_commit(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    conn = client.app.state.db.connection
+    commit = conn.commit
+    deleted = []
+
+    async def commit_then_clear() -> None:
+        await commit()
+        monkeypatch.setattr(conn, "commit", commit)
+        deleted.append(await ocr_scorer.clear_scanned_artifacts(conn))
+
+    monkeypatch.setattr(conn, "commit", commit_then_clear)
+    scan = client.post("/api/artifacts/scan")
+    assert scan.status_code == 200
+    assert deleted == [scan.json()["id"]]
+    assert client.get("/api/artifacts/history").json()["total"] == 0
 
 
 def test_scan_precedence_and_validation_errors(tmp_path: Path) -> None:

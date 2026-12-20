@@ -133,8 +133,11 @@ async def remove_artifact_history_item(
 async def clear_artifact_history(
     db: aiosqlite.Connection = Depends(get_db),
 ) -> Response:
-    await clear_scanned_artifacts(db)
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+    through = await clear_scanned_artifacts(db)
+    return Response(
+        status_code=status.HTTP_204_NO_CONTENT,
+        headers={"X-Artifact-Cleared-Through": str(through)},
+    )
 
 
 @router.get("/export/good", response_model=GoodExportResponse, status_code=status.HTTP_200_OK)

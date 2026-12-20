@@ -2,17 +2,21 @@
 
 import asyncio
 import os
+import sqlite3
+import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
+from uuid import uuid4
 
 import pytest
 from pydantic import SecretStr
 
 from app import paths
 from app.config import Settings
+from app.routers import settings_backup
 from app.services import hoyolab_signin as signin
 
 ROUTE = "/api/settings/sign-in"
@@ -139,3 +143,125 @@ async def test_private_pipe_lifecycle(tmp_path, monkeypatch, outcome):
         with pytest.raises(error):
             await result
     assert len(folders) == 1 and not folders[0].exists()
+
+
+def test_cancel_matches_only_one_window_and_waits_for_cleanup(private_client, monkeypatch):
+    client = private_client
+    opened, cleaned = threading.Event(), threading.Event()
+
+    async def window(cancelled):
+        opened.set()
+        async with asyncio.timeout(5):
+            while not await cancelled():
+                await asyncio.sleep(0.01)
+        cleaned.set()
+        return SESSION
+
+    monkeypatch.setattr(signin, "sign_in", window)
+    attempt = {"attempt_id": str(uuid4())}
+    early = {"attempt_id": str(uuid4())}
+    cancel = ROUTE + "/cancel"
+    assert client.post(cancel, params=early).status_code == 204
+    assert client.post(ROUTE, params=early, json={}).status_code == 400
+    assert not opened.is_set()
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        pending = pool.submit(client.post, ROUTE, params=attempt, json={})
+        assert opened.wait(3)
+        assert client.post(cancel, params=attempt, headers={
+            "X-Genshin-Companion-Action": ""
+        }).status_code == 403
+        assert client.post(cancel, params=early).status_code == 204
+        assert not pending.done()
+        assert client.post(cancel, params=attempt).status_code == 204
+        assert cleaned.is_set()
+        assert pending.result(timeout=3).status_code == 400
+    assert not client.app.state.settings.has_valid_cookie_pair()
+    monkeypatch.setattr(signin, "sign_in", AsyncMock(return_value=SESSION))
+    assert client.post(ROUTE, params={"attempt_id": str(uuid4())}, json={}).is_success
+
+
+@pytest.mark.parametrize("remember", [True, False])
+@pytest.mark.parametrize("method", ["signin", "firefox"])
+def test_storage_change_supersedes_pending_connection(
+    private_client, monkeypatch, remember, method
+):
+    client = private_client
+    state = client.app.state
+    assert client.put("/api/settings", json={
+        "cookie_header": "ltuid=987654; ltoken=old-test-session-token",
+        "persist_cookies": remember,
+    }).is_success
+    previous = state.settings.get_hoyolab_cookies()
+    generation = state.settings_generation
+    started, release = threading.Event(), threading.Event()
+
+    def delayed_import(browser):
+        started.set()
+        assert release.wait(5)
+        return {"ltuid_v2": "123456", "ltoken_v2": TEST_TOKEN}
+
+    async def delayed_signin(cancelled):
+        await asyncio.to_thread(delayed_import, None)
+        return SESSION
+
+    monkeypatch.setattr(signin, "sign_in", delayed_signin)
+    monkeypatch.setattr(settings_backup, "_read_hoyolab_browser_cookies", delayed_import)
+    route = ROUTE if method == "signin" else "/api/settings/import-browser-cookies"
+    body = {"persist_cookies": remember}
+    if method == "firefox":
+        body["browser"] = method
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        pending = pool.submit(client.post, route, json=body)
+        try:
+            assert started.wait(3)
+            result = client.put("/api/settings", json={"persist_cookies": not remember})
+            assert result.status_code == 200
+            assert result.json()["cookie_storage"] == ("session" if remember else "env")
+            saved = state.env_file_path.read_bytes()
+        finally:
+            release.set()
+        assert pending.result(timeout=3).status_code == 409
+    assert state.settings_generation == generation + 1
+    assert state.settings.get_hoyolab_cookies() == previous
+    assert state.hoyolab_service.settings.get_hoyolab_cookies() == previous
+    assert state.env_file_path.read_bytes() == saved
+    reloaded = Settings(_env_file=state.env_file_path)
+    assert reloaded.get_hoyolab_cookies() == ({} if remember else previous)
+
+
+@pytest.mark.parametrize("suffix", ["", "_v2"])
+def test_firefox_skips_malformed_profile_without_replacing_session(
+    private_client, monkeypatch, tmp_path, suffix
+):
+    client = private_client
+    state = client.app.state
+    assert client.put("/api/settings", json={
+        "cookie_header": "ltuid=987654; ltoken=old-test-session-token", "persist_cookies": True,
+    }).is_success
+    previous = state.settings
+    generation = state.settings_generation
+    saved = state.env_file_path.read_bytes()
+    profiles = []
+    monkeypatch.setitem(sys.modules, "rookiepy", SimpleNamespace())
+    monkeypatch.setattr(settings_backup, "_discover_firefox_cookie_dbs", lambda _: profiles)
+
+    def add_profile(token):
+        path = tmp_path / f"profile-{len(profiles)}.sqlite"
+        with sqlite3.connect(path) as db:
+            db.execute("CREATE TABLE moz_cookies(host, name, value, expiry, originAttributes)")
+            db.executemany(
+                "INSERT INTO moz_cookies VALUES ('.hoyolab.com', ?, ?, 4102444800, '')",
+                [(f"ltuid{suffix}", "123456"), (f"ltoken{suffix}", token)],
+            )
+        db.close()
+        profiles.append(path)
+
+    add_profile("x")
+    route = "/api/settings/import-browser-cookies"
+    assert client.post(route, json={"browser": "firefox"}).status_code == 422
+    assert state.settings is previous
+    assert state.settings_generation == generation
+    assert state.env_file_path.read_bytes() == saved
+    add_profile(TEST_TOKEN)
+    assert client.post(route, json={"browser": "firefox"}).is_success
+    assert state.settings.get_hoyolab_cookies()[f"ltoken{suffix}"] == TEST_TOKEN

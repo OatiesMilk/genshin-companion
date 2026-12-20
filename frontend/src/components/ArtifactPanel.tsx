@@ -19,6 +19,7 @@ import {
   isCharacterInActiveBuilds,
 } from "../lib/artifactCompare";
 import { ElementIcon } from "./icons/TeyvatIcons";
+import type { ArtifactError } from "../hooks/useArtifacts";
 import type {
   ArtifactSourceMode,
   CharacterBuildResponse,
@@ -33,12 +34,12 @@ interface ArtifactPanelProps {
   loading: boolean;
   scanning: boolean;
   exporting: boolean;
-  error: string | null;
+  error: ArtifactError | null;
   hotkeyLabel: string;
   onSelectArtifact: (artifactId: number) => void;
   onScanNow: () => Promise<ScannedArtifact | null>;
-  onDeleteArtifact: (artifactId: number) => Promise<void>;
-  onClearHistory: () => Promise<void>;
+  onDeleteArtifact: (artifactId: number) => Promise<boolean>;
+  onClearHistory: () => Promise<boolean>;
   onExportGood: () => Promise<void>;
 }
 
@@ -149,9 +150,8 @@ export function ArtifactPanel({
   const handleDelete = async (artifactId: number) => {
     setDeletingIds((prev) => ({ ...prev, [artifactId]: true }));
     try {
-      await onDeleteArtifact(artifactId);
-      if (pinnedBaselineId === artifactId) {
-        setPinnedBaselineId(null);
+      if (await onDeleteArtifact(artifactId)) {
+        setPinnedBaselineId((pinned) => pinned === artifactId ? null : pinned);
       }
     } finally {
       setDeletingIds((prev) => ({ ...prev, [artifactId]: false }));
@@ -162,8 +162,7 @@ export function ArtifactPanel({
     if (clearing || artifacts.length === 0) return;
     setClearing(true);
     try {
-      await onClearHistory();
-      setPinnedBaselineId(null);
+      if (await onClearHistory()) setPinnedBaselineId(null);
     } finally {
       setClearing(false);
     }
@@ -216,7 +215,15 @@ export function ArtifactPanel({
           className="ui-badge-err flex items-start gap-2 rounded-xl border px-3 py-2.5 text-sm"
         >
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-          <span className="leading-relaxed">{error}</span>
+          <div className="leading-relaxed">
+            {error.kind === "scan" && (
+              <strong className="block">Scan failed. No new result.</strong>
+            )}
+            {error.message}
+            {error.kind === "scan" && error.operation && (
+              <span className="block">{error.operation.message}</span>
+            )}
+          </div>
         </div>
       )}
 
@@ -352,6 +359,15 @@ export function ArtifactPanel({
         </div>
       ) : (
         <section className="rounded-xl bg-ui-card border border-ui-subtle shadow-card overflow-hidden">
+          {error?.kind === "scan" && (
+            <div className="flex items-center gap-1.5 bg-ui-gold-soft px-3.5 py-2 text-sm font-semibold text-ui-gold-text">
+              <History className="h-4 w-4" aria-hidden="true" />
+              Previous scan
+              <time dateTime={selectedArtifact.scanned_at} className="ml-auto tabular-nums">
+                {formatScannedTime(selectedArtifact.scanned_at)}
+              </time>
+            </div>
+          )}
           {/* Artifact Identity + CV/RV Callouts */}
           <div className="p-3.5 border-b border-ui-subtle flex items-start justify-between gap-3">
             <div className="min-w-0">

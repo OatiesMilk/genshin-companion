@@ -10,6 +10,7 @@ import threading
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import lru_cache
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -112,7 +113,16 @@ _ELEMENTAL_DMG_STATS: tuple[tuple[str, str], ...] = (
     ("healing bonus", "heal_"),
 )
 
-_SET_SECTION_RE = re.compile(r"(?i)^(?:2|4)\s*[- ]?\s*(?:piece|pc)\b")
+_SHARED_MAIN_STATS = {"hp_", "atk_", "def_", "eleMas"}
+_MAIN_STATS_BY_SLOT = {
+    "flower": {"hp"},
+    "plume": {"atk"},
+    "sands": _SHARED_MAIN_STATS | {"enerRech_"},
+    "goblet": _SHARED_MAIN_STATS | {k for k in STAT_KEY_TO_MAIN_LABEL if k.endswith("_dmg_")},
+    "circlet": _SHARED_MAIN_STATS | {"critRate_", "critDMG_", "heal_"},
+}
+
+_SET_SECTION_RE = re.compile(r"(?i)^(?:2|4)\s*[- ]?\s*(?:piece|pc)(?:\b|(?=set\b))")
 _LEVEL_ONLY_RE = re.compile(r"(?i)^(?:lv\.?|level)?\s*\+\s*([0-9]{1,2})\s*$")
 _DATA_URL_PREFIX_RE = re.compile(r"^data:image/[a-zA-Z0-9.+-]+;base64,", re.IGNORECASE)
 
@@ -492,7 +502,8 @@ def parse_artifact_lines(
 
     for idx, line in enumerate(header_and_stats_lines):
         if _LEVEL_ONLY_RE.match(line):
-            continue
+            # An OCR bullet can disappear, making a substat look like a main stat.
+            break
         # Skip bullet-prefixed substat lines when looking for main stat
         if re.match(r"^[·•\-]", line):
             continue
@@ -549,13 +560,14 @@ def parse_artifact_lines(
         main_stat_key = "hp"
     elif slot == "plume" and main_stat_key == "atk_":
         main_stat_key = "atk"
+    if main_stat_key not in _MAIN_STATS_BY_SLOT[slot]:
+        raise ArtifactValidationError("Artifact main stat does not match the detected slot.")
 
     # Parse level (+0..+20) from standalone level line or line after main stat
     level = 0
     level_idx = -1
-    for idx, line in enumerate(header_and_stats_lines):
-        if idx <= main_stat_end_idx and idx == main_stat_end_idx:
-            continue
+    for idx in range(main_stat_end_idx + 1, len(header_and_stats_lines)):
+        line = header_and_stats_lines[idx]
         lvl_match = _LEVEL_ONLY_RE.match(line)
         if lvl_match:
             level = max(0, min(20, int(lvl_match.group(1))))
@@ -641,47 +653,122 @@ def parse_artifact_lines(
     )
 
 
-def _group_ocr_lines(ocr_results: list[Any]) -> list[str]:
-    if not ocr_results:
-        return []
+@dataclass(frozen=True)
+class _TextBox:
+    left: float
+    right: float
+    y: float
+    height: float
+    text: str
 
-    boxes: list[tuple[float, float, float, str]] = []
-    for item in ocr_results:
+
+def _artifact_column(boxes: list[_TextBox]) -> _TextBox | None:
+    """Locate the card by matching vertically ordered, left-aligned landmarks."""
+    levels = [
+        box for box in boxes
+        if (match := _LEVEL_ONLY_RE.fullmatch(box.text)) and int(match[1]) <= 20
+    ]
+    bonuses = [box for box in boxes if _SET_SECTION_RE.match(box.text)]
+    slots = [box for box in boxes if _detect_slot([box.text])]
+
+    def above(first: _TextBox, second: _TextBox) -> bool:
+        return first.y < second.y and abs(first.left - second.left) <= max(
+            first.height, second.height
+        )
+
+    # A previous scan can show both a slot and a level. Prefer the column
+    # with a set bonus beneath it, then the rightmost game panel.
+    candidates: list[tuple[bool, bool, _TextBox]] = []
+    for anchor in levels + slots:
+        has_bonus = any(above(anchor, bonus) for bonus in bonuses)
+        has_slot = anchor in levels and any(above(slot, anchor) for slot in slots)
+        if has_bonus or has_slot:
+            candidates.append((has_bonus, has_slot, anchor))
+    if candidates:
+        return max(candidates, key=lambda c: (c[0], c[1], c[2].left))[2]
+
+    # A cropped card may retain only the level. Require a main stat in that
+    # column so an isolated dashboard badge cannot supply a missing level.
+    aligned = [
+        level for level in levels
+        if any(
+            above(box, level) and (
+                _extract_stat_and_value_from_line(box.text, is_main_stat=True, slot=None)
+                or _is_main_stat_label(box.text)
+            )
+            for box in boxes
+        )
+    ]
+    if len(aligned) == 1:
+        return aligned[0]
+    return slots[0] if len(slots) == 1 else None
+
+
+def _is_main_stat_label(label: str) -> bool:
+    if re.search(r"\d\s*%?$", label):
+        return False
+    return _match_stat_name(
+        label, is_main_stat=True, slot=None, has_percent=False, has_decimal=False
+    ) is not None
+
+
+def _is_separate_stat_value(label: str, value: str) -> bool:
+    return _normalize_number_str(value) is not None and _is_main_stat_label(label)
+
+
+def _group_ocr_lines(ocr_results: list[Any]) -> list[str]:
+    boxes: list[_TextBox] = []
+    for item in ocr_results or ():
         if not item or len(item) < 2:
             continue
         coords, text = item[0], str(item[1]).strip()
-        if not text:
+        if not text or not len(coords):
             continue
         ys = [float(pt[1]) for pt in coords]
         xs = [float(pt[0]) for pt in coords]
-        y_mid = sum(ys) / len(ys)
-        box_h = max(ys) - min(ys)
-        x_left = min(xs)
-        boxes.append((y_mid, x_left, box_h, text))
+        boxes.append(_TextBox(min(xs), max(xs), sum(ys) / len(ys), max(ys) - min(ys), text))
 
-    if not boxes:
+    anchor = _artifact_column(boxes)
+    if anchor is None:
         return []
+    # Measure indentation in text heights so this also works on cropped uploads.
+    margin = 1.5 * anchor.height
+    boxes = [box for box in boxes if box.left >= anchor.left - margin]
 
-    boxes.sort(key=lambda b: (b[0], b[1]))
-    rows: list[list[tuple[float, float, float, str]]] = []
-    for box in boxes:
-        y_mid, _, box_h, _ = box
-        if not rows:
-            rows.append([box])
-            continue
-        prev_row = rows[-1]
-        row_y = sum(b[0] for b in prev_row) / len(prev_row)
-        row_h = max(b[2] for b in prev_row)
-        threshold = max(10.0, max(row_h, box_h) * 0.45)
-        if abs(y_mid - row_y) <= threshold:
-            prev_row.append(box)
-        else:
-            rows.append([box])
+    rows: list[list[_TextBox]] = []
+    for box in sorted(boxes, key=lambda b: (b.y, b.left)):
+        if rows:
+            previous = rows[-1]
+            row_y = sum(b.y for b in previous) / len(previous)
+            row_h = max(b.height for b in previous)
+            if abs(box.y - row_y) <= max(10.0, max(row_h, box.height) * 0.45):
+                previous.append(box)
+                continue
+        rows.append([box])
 
     lines: list[str] = []
+    before_level = True
     for row in rows:
-        row.sort(key=lambda b: b[1])
-        lines.append(" ".join(b[3] for b in row))
+        row.sort(key=lambda b: b.left)
+        if row[0].left > anchor.left + margin:
+            if (
+                before_level and len(row) == 1 and lines
+                and _is_separate_stat_value(lines[-1], row[0].text)
+            ):
+                lines.append(row[0].text)
+            continue
+        line = row[0].text
+        if _LEVEL_ONLY_RE.fullmatch(line):
+            before_level = False
+        for prev, box in pairwise(row):
+            # Main stat values can be right-aligned across a wide empty gap.
+            wide_gap = box.left - prev.right > 1.5 * max(prev.height, box.height)
+            if wide_gap and not (
+                before_level and _is_separate_stat_value(line, box.text)
+            ):
+                break
+            line += " " + box.text
+        lines.append(line)
     return lines
 
 
@@ -1416,7 +1503,8 @@ async def save_scanned_artifact(
     substats_json = json.dumps([s.model_dump(mode="json") for s in artifact.substats])
     top_chars_json = json.dumps([c.model_dump(mode="json") for c in artifact.top_characters])
 
-    async with conn.execute(
+    # Capture the saved row before a concurrent Clear can remove it.
+    rows = await conn.execute_fetchall(
         """
         INSERT INTO scanned_artifacts (
             set_name, set_key, slot, slot_label, rarity, level,
@@ -1427,6 +1515,7 @@ async def save_scanned_artifact(
             top_characters_json, source_mode, raw_ocr_text, scanned_at
         )
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        RETURNING *
         """,
         (
             artifact.set,
@@ -1452,25 +1541,9 @@ async def save_scanned_artifact(
             raw_ocr_text,
             scanned_iso,
         ),
-    ) as cursor:
-        artifact_id = int(cursor.lastrowid)
+    )
     await conn.commit()
-
-    saved = await get_scanned_artifact_by_id(conn, artifact_id)
-    assert saved is not None
-    return saved
-
-
-async def get_scanned_artifact_by_id(
-    conn: aiosqlite.Connection,
-    artifact_id: int,
-) -> ArtifactScanResponse | None:
-    async with conn.execute(
-        "SELECT * FROM scanned_artifacts WHERE id = ?",
-        (artifact_id,),
-    ) as cursor:
-        row = await cursor.fetchone()
-    return _row_to_artifact(row) if row is not None else None
+    return _row_to_artifact(rows[0])
 
 
 async def list_scanned_artifacts(
@@ -1515,10 +1588,10 @@ async def delete_scanned_artifact(
 
 
 async def clear_scanned_artifacts(conn: aiosqlite.Connection) -> int:
-    async with conn.execute("DELETE FROM scanned_artifacts") as cursor:
-        deleted_count = int(cursor.rowcount)
+    """Return the highest ID deleted by this statement, or zero for an empty history."""
+    rows = await conn.execute_fetchall("DELETE FROM scanned_artifacts RETURNING id")
     await conn.commit()
-    return deleted_count
+    return max((int(row[0]) for row in rows), default=0)
 
 
 async def export_scanned_artifacts_good(conn: aiosqlite.Connection) -> GoodExportResponse:
